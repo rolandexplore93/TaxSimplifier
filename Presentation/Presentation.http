@@ -1,0 +1,9 @@
+@Presentation_HostAddress = http://localhost:5013
+
+GET {{Presentation_HostAddress}}/api/user
+Accept: application/json
+###
+
+POST {{Presentation_HostAddress}}/api/user
+Accept: application/json
+###
