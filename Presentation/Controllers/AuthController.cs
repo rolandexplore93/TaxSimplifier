@@ -6,17 +6,8 @@ using Presentation.DTO.Common;
 using Presentation.DTO.User;
 
 namespace Presentation.Controllers;
-public class AuthController : ControllerBase
+public class AuthController(IMediator _mediator, IMapper _mapper) : ControllerBase
 {
-    private readonly IMediator _mediator;
-    private readonly IMapper _mapper;
-
-    public AuthController(IMediator mediator, IMapper mapper)
-    {
-        _mapper = mapper;
-        _mediator = mediator;
-    }
-
     [HttpPost("login")]
     public async Task<ActionResult<BaseResponse<LoginResponse>>> Login(LoginRequest request)
     {

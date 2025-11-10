@@ -1,4 +1,5 @@
 using Application;
+using Infrastructure;
 using System.Reflection;
 
 namespace Presentation;
@@ -16,6 +17,8 @@ public class Program
                 Assembly.GetExecutingAssembly()
                 //Assembly.GetAssembly(typeof(StoreHouse360.Infrastructure.DependencyInjection))!
             });
+
+        builder.Services.AddInfrastructure(builder.Configuration);
 
         builder.Services.AddControllers();
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
