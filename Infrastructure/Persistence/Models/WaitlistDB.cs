@@ -1,13 +1,16 @@
-﻿using System.ComponentModel.DataAnnotations.Schema;
+﻿using Application.Common.Mappings;
+using Domain.Entities;
+using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 
-namespace Infrastructure.Persistence.Models
+namespace Infrastructure.Persistence.Models;
+
+[Table("Waitlists")]
+public class WaitlistDB : IDatabaseModel<Guid>, IMapFrom<Waitlist>
 {
-    [Table("Waitlists")]
-    public class WaitlistDB : IDatabaseModel<int>
-    {
-        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
-        public int Id { get; set; }
-        public string Email { get; set; }
-        public DateTime CreatedAt { get; set; }
-    }
+    [Key]
+    [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+    public Guid Id { get; set; }
+    public string Email { get; set; }
+    public DateTime CreatedAt { get; set; }
 }

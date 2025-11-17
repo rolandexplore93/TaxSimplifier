@@ -15,23 +15,23 @@ public class WaitlistController(ILogger<UserController> logger, ApplicationDbCon
         return await _dbContext.Waitlists.ToListAsync();
     }
 
-    [HttpGet("{id}")]
-    public async Task<ActionResult<WaitlistDB>> GetWaitlist(int id)
-    {
-        return await _dbContext.Waitlists.FirstOrDefaultAsync(x => x.Id == id);
-    }
+    //[HttpGet("{id}")]
+    //public async Task<ActionResult<WaitlistDB>> GetWaitlist(int id)
+    //{
+    //    return await _dbContext.Waitlists.FirstOrDefaultAsync(x => x.Id == id);
+    //}
 
-    [HttpPost]
-    public async Task<ActionResult> CreateWaitlist([FromBody] WaitlistDB waitlist)
-    {
-        if (waitlist == null)
-        {
-            return BadRequest();
-        }
+    //[HttpPost]
+    //public async Task<ActionResult> CreateWaitlist([FromBody] WaitlistDB waitlist)
+    //{
+    //    if (waitlist == null)
+    //    {
+    //        return BadRequest();
+    //    }
 
-        await _dbContext.Waitlists.AddAsync(waitlist);
-        await _dbContext.SaveChangesAsync();
+    //    await _dbContext.Waitlists.AddAsync(waitlist);
+    //    await _dbContext.SaveChangesAsync();
 
-        return CreatedAtAction(nameof(GetWaitlist), new { id = waitlist.Id }, waitlist);
-    }
+    //    return CreatedAtAction(nameof(GetWaitlist), new { id = waitlist.Id }, waitlist);
+    //}
 }

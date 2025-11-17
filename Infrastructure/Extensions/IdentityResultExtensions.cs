@@ -6,7 +6,7 @@ public static class IdentityResultExtensions
 {
     public static string? GetErrorsAsString(this IdentityResult result)
     {
-        var error = result.Errors.Select(e => e.Description).ToString();
-        return error;
+        var errors = result.Errors.FirstOrDefault(result => true)?.Description;
+        return errors;
     }
 }

@@ -14,7 +14,6 @@
   <ItemGroup>
     <Folder Include="Persistence\Models\Common\" />
     <Folder Include="Persistence\Triggers\" />
-    <Folder Include="Repositories\" />
   </ItemGroup>
 
   <ItemGroup>
