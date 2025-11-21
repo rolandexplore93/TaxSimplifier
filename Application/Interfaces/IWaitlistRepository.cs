@@ -2,6 +2,6 @@
 
 namespace Application.Interfaces;
 
-public interface IWaitlistRepository : IRepositoryCrud<Waitlist, Guid>
+public interface IWaitlistRepository : IRepositoryCrud<Waitlist, int>
 {
 }

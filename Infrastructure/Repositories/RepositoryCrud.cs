@@ -7,9 +7,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public abstract class RepositoryCrud<TEntity, TModel> : RepositoryCrudBase<ApplicationDbContext, TEntity, Guid, TModel>
-    where TEntity : BaseEntity<Guid>
-    where TModel : class, IDatabaseModel<Guid>
+public abstract class RepositoryCrud<TEntity, TKey, TModel> : RepositoryCrudBase<ApplicationDbContext, TEntity, TKey, TModel>
+    where TEntity : BaseEntity<TKey>
+    where TModel : class, IDatabaseModel<TKey>
+    where TKey : IEquatable<TKey>
 {
     public RepositoryCrud(ApplicationDbContext dbContext, IMapper mapper) : base(dbContext, mapper)
     {
@@ -38,7 +39,7 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
         await _dbContext.SaveChangesAsync();
         return MapToEntity(model);
     }
-    public async Task<IEnumerable<TEntity>> GetAllAsync()
+    public async Task<IEnumerable<TEntity>> GetAllAsync(Func<TEntity, bool>? filter = null)
     {
         var models = await _dbSet.ToListAsync();
         return models.Select(MapToEntity);
@@ -69,6 +70,7 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
     protected TEntity MapToEntity(TModel model) => _mapper.Map<TEntity>(model);
 
     protected TModel MapToModel(TEntity entity) => _mapper.Map<TModel>(entity);
+
     #endregion
 
 }

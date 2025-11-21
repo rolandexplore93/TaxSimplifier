@@ -1,6 +1,8 @@
 ﻿using Application.Interfaces;
 using Infrastructure.Persistence;
+using Infrastructure.Persistence.Models;
 using Infrastructure.Repositories;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -33,14 +35,29 @@ public static class ConfigureServices
             );
         }
 
+        services.AddUserIdentityServer();
         services.AddRepositories();
 
         return services;
     }
 
+    private static void AddUserIdentityServer(this IServiceCollection services)
+    {
+        services.AddDefaultIdentity<ApplicationIdentityUser>(options =>
+        {
+            options.Password.RequiredLength = 6;
+            options.Password.RequireNonAlphanumeric = false;
+            options.Password.RequireUppercase = false;
+            options.Password.RequireLowercase = false;
+        })
+        .AddEntityFrameworkStores<ApplicationDbContext>()
+        .AddDefaultTokenProviders();
+    }
     private static void AddRepositories(this IServiceCollection services)
     {
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
         //services.AddTransient<IUnitOfWork, UnitOfWork>();
     }
+
 }

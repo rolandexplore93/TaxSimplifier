@@ -1,5 +1,7 @@
 using Application;
 using Infrastructure;
+using Presentation.DTO.Common.Responses.Validation;
+using Presentation.Filters;
 using System.Reflection;
 
 namespace Presentation;
@@ -9,18 +11,25 @@ public class Program
     public static void Main(string[] args)
     {
         var builder = WebApplication.CreateBuilder(args);
+        builder.Configuration.AddJsonFile("appsettings.development.json", true, true);
 
         builder.Services
             .AddApplication()
             .AddApplicationAutomapper(new[]
             {
-                Assembly.GetExecutingAssembly()
-                //Assembly.GetAssembly(typeof(StoreHouse360.Infrastructure.DependencyInjection))!
+                Assembly.GetExecutingAssembly(),
+                Assembly.GetAssembly(typeof(Infrastructure.ConfigureServices))!
             });
 
         builder.Services.AddInfrastructure(builder.Configuration);
 
-        builder.Services.AddControllers();
+        builder.Services
+            .AddControllers(options => { options.Filters.Add<ExceptionFilter>(); })
+            .ConfigureApiBehaviorOptions(options =>
+            {
+                options.InvalidModelStateResponseFactory = 
+                        actionContext => new BadRequestObjectResult(actionContext.ModelState);
+            });
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();

@@ -4,20 +4,20 @@ using MediatR;
 
 namespace Application.Commands.Waitlists;
 
-public class CreateWaitlistCommand : IRequest<Guid>
+public class CreateWaitlistCommand : IRequest<int>
 {
     public string Email { get; set; }
     public DateTime CreatedAt { get; set; } = DateTime.Now;
 }
 
-public class CreateWaitlistCommandHandler : IRequestHandler<CreateWaitlistCommand, Guid>
+public class CreateWaitlistCommandHandler : IRequestHandler<CreateWaitlistCommand, int>
 {
     private readonly IWaitlistRepository _waitlistRepository;
     public CreateWaitlistCommandHandler(IWaitlistRepository waitlistRepository)
     {
         _waitlistRepository = waitlistRepository;
     }
-    public async Task<Guid> Handle(CreateWaitlistCommand request, CancellationToken cancellationToken)
+    public async Task<int> Handle(CreateWaitlistCommand request, CancellationToken cancellationToken)
     {
         var waitlist = new Waitlist
         {

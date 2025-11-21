@@ -27,11 +27,11 @@ public class WaitlistController(ILogger<UserController> logger, IMapper _mapper,
     //}
 
     [HttpPost]
-    public async Task<ActionResult<BaseResponse<string>>> CreateWaitlist(CreateWaitlistDTO request)
+    public async Task<ActionResult<BaseResponse<int>>> CreateWaitlist(CreateWaitlistDTO request)
     {
         var command = _mapper.Map<CreateWaitlistCommand>(request);
         var waitlistId = await Mediator.Send(command);
-        var response = new BaseResponse<string>(true, "Waitlist entry created successfully.", waitlistId.ToString());
+        var response = new BaseResponse<int>(true, "Waitlist entry created successfully.", waitlistId);
 
         return Ok(response);
     }
