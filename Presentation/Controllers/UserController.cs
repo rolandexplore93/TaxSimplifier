@@ -22,7 +22,7 @@ public class UserController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<ActionResult> CreateUser(CreateUserRequestDTO request)
+    public async Task<ActionResult> CreateUser(CreateUserRequest request)
     {
         var user = _mapper.Map<Domain.Entities.User>(request);
         await _userRepository.CreateAsync(user);

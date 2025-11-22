@@ -12,5 +12,6 @@ public class WaitlistDB : IDatabaseModel<int>, IMapFrom<Waitlist>
     [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
     public int Id { get; set; }
     public string Email { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public string? IPAddress { get; set; }
+    public DateTime CreatedOn { get; set; }
 }

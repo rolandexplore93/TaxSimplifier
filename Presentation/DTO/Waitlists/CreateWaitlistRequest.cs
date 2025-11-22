@@ -4,8 +4,7 @@ using System.ComponentModel.DataAnnotations;
 
 namespace Presentation.DTO.Waitlists;
 
-public class CreateWaitlistDTO : IMapFrom<CreateWaitlistCommand>
+public class CreateWaitlistRequest : IMapFrom<CreateWaitlistCommand>
 {
-    [Required]
-    public string Email { get; set; }
+    [Required] public string Email { get; set; }
 }

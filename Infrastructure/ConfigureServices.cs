@@ -1,7 +1,9 @@
 ﻿using Application.Interfaces;
+using Application.Services.Identity;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Infrastructure.Repositories;
+using Infrastructure.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
@@ -36,6 +38,7 @@ public static class ConfigureServices
         }
 
         services.AddUserIdentityServer();
+        services.AddHttpContextAccessor();
         services.AddRepositories();
 
         return services;
@@ -57,6 +60,7 @@ public static class ConfigureServices
     {
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IUserIpAccessor, UserIpAccessor>();
         //services.AddTransient<IUnitOfWork, UnitOfWork>();
     }
 

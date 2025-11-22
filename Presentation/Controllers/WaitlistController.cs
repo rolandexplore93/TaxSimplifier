@@ -1,10 +1,7 @@
 ﻿using Application.Commands.Waitlists;
 using AutoMapper;
-using Infrastructure.Persistence;
-using Infrastructure.Persistence.Models;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 using Presentation.DTO.Common;
 using Presentation.DTO.Waitlists;
 
@@ -12,27 +9,25 @@ namespace Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-public class WaitlistController(ILogger<UserController> logger, IMapper _mapper, IMediator Mediator) : ControllerBase
+public class WaitlistController : ControllerBase
 {
-    //[HttpGet]
-    //public async Task<ActionResult<IEnumerable<WaitlistDB>>> GetWaitlist()
-    //{
-        
-    //}
+    private readonly ILogger<UserController> _logger;
+    private readonly IMapper _mapper;
+    private readonly IMediator Mediator;
 
-    //[HttpGet("{id}")]
-    //public async Task<ActionResult<WaitlistDB>> GetWaitlist(int id)
-    //{
-       
-    //}
+    public WaitlistController(ILogger<UserController> logger, IMapper mapper, IMediator mediator)
+    {
+        _logger = logger;
+        _mapper = mapper;
+        Mediator = mediator;
+    }
 
-    [HttpPost]
-    public async Task<ActionResult<BaseResponse<int>>> CreateWaitlist(CreateWaitlistDTO request)
+    [HttpPost("join")]
+    public async Task<ActionResult<BaseResponse<object>>> CreateWaitlist([FromBody]CreateWaitlistRequest request)
     {
         var command = _mapper.Map<CreateWaitlistCommand>(request);
-        var waitlistId = await Mediator.Send(command);
-        var response = new BaseResponse<int>(true, "Waitlist entry created successfully.", waitlistId);
-
+        var isSuccess = await Mediator.Send(command);
+        var response = new BaseResponse<object>(isSuccess, isSuccess ? "Thank you for joining our waitlist. We will be in touch!" : "Failed to join waitlist.", null);
         return Ok(response);
     }
 }

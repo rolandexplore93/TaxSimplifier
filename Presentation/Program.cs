@@ -2,6 +2,7 @@ using Application;
 using Infrastructure;
 using Presentation.DTO.Common.Responses.Validation;
 using Presentation.Filters;
+using Presentation.Middlewares;
 using System.Reflection;
 
 namespace Presentation;
@@ -47,6 +48,7 @@ public class Program
 
         app.UseAuthorization();
 
+        app.UseMiddleware<IpAddressMiddleware>();
 
         app.MapControllers();
 
