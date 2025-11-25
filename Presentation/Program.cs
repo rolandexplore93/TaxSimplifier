@@ -58,6 +58,7 @@ public class Program
         app.UseAuthorization();
 
         app.UseMiddleware<IpAddressMiddleware>();
+        app.UseMiddleware<FixedWindowRateLimitingMiddleware>();
 
         app.MapControllers();
 
