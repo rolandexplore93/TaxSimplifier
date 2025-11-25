@@ -3,6 +3,7 @@ using Infrastructure;
 using Presentation.DTO.Common.Responses.Validation;
 using Presentation.Filters;
 using Presentation.Middlewares;
+using Presentation.Middlewares.RateLimitingOptions;
 using System.Reflection;
 
 namespace Presentation;
@@ -25,12 +26,20 @@ public class Program
         builder.Services.AddInfrastructure(builder.Configuration);
 
         builder.Services
+            .AddMemoryCache()
+            .AddSingleton(new FixedWindowRateLimitOptions
+            {
+                MaxRequests = 5,
+                WindowMinutes = 1,
+                ProtectedPaths = RateLimitedEndpoints.All
+            })
             .AddControllers(options => { options.Filters.Add<ExceptionFilter>(); })
             .ConfigureApiBehaviorOptions(options =>
             {
                 options.InvalidModelStateResponseFactory = 
-                        actionContext => new BadRequestObjectResult(actionContext.ModelState);
+                    actionContext => new BadRequestObjectResult(actionContext.ModelState);
             });
+
         // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
         builder.Services.AddEndpointsApiExplorer();
         builder.Services.AddSwaggerGen();
