@@ -27,7 +27,7 @@ public class WaitlistController : ControllerBase
     {
         var command = _mapper.Map<CreateWaitlistCommand>(request);
         var isSuccess = await Mediator.Send(command);
-        var response = new BaseResponse<object>(isSuccess, isSuccess ? "Thank you for joining our waitlist. We will be in touch!" : "Failed to join waitlist.", null);
+        var response = new BaseResponse<object>(isSuccess, isSuccess ? "Thank you for joining our waitlist. We will be in touch!" : "Unable to add email to waitlist. Please contact support.", null);
         return Ok(response);
     }
 }
