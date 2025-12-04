@@ -1,4 +1,6 @@
-﻿namespace Presentation.Middlewares;
+﻿using Serilog.Context;
+
+namespace Presentation.Middlewares;
 
 public class IpAddressMiddleware(RequestDelegate _next)
 {
@@ -18,6 +20,9 @@ public class IpAddressMiddleware(RequestDelegate _next)
         context.Items[IpKey] = ipAddress;
         context.Items[CorrelationKey] = correlationId;
         context.Response.Headers[CorrelationIdHeader] = correlationId;
+
+        LogContext.PushProperty(CorrelationKey, correlationId);
+        LogContext.PushProperty(IpKey, ipAddress);
         await _next(context);
     }
 }

@@ -1,5 +1,7 @@
-﻿using Application.Interfaces;
+﻿using Application.Common.Logging;
+using Application.Interfaces;
 using Application.Services.Identity;
+using Infrastructure.Logging;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Infrastructure.Repositories;
@@ -37,6 +39,7 @@ public static class ConfigureServices
             );
         }
 
+        services.AddSingleton<ILoggerManager, LoggerManager>();
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();
         services.AddRepositories();
