@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Infrastructure.Repositories;
 
-public class UserRepository :IUserRepository
+public class UserRepository : IUserRepository
 {
     private readonly UserManager<ApplicationIdentityUser> _userManager;
     private readonly IMapper _mapper;
@@ -30,6 +30,28 @@ public class UserRepository :IUserRepository
             return _mapper.Map<ApplicationIdentityUser, User>(identityUser);
 
         throw new Exception(result.GetErrorsAsString());
+    }
+
+    public async Task<IEnumerable<User>> CreateBulkAsync(IEnumerable<User> users)
+    {
+        var createdUsers = new List<User>();
+        
+        foreach (var user in users)
+        {
+            var identityUser = _mapper.Map<User, ApplicationIdentityUser>(user);
+            var result = await _userManager.CreateAsync(identityUser);
+
+            if (result.Succeeded)
+            {
+                createdUsers.Add(_mapper.Map<ApplicationIdentityUser, User>(identityUser));
+            }
+            else
+            {
+                throw new Exception($"Failed to create user {user.UserName}: {result.GetErrorsAsString()}");
+            }
+        }
+
+        return createdUsers;
     }
 
     public async Task DeleteAsync(User user)

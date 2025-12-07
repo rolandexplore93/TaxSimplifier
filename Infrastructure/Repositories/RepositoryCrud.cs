@@ -39,6 +39,15 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
         await _dbContext.SaveChangesAsync();
         return MapToEntity(model);
     }
+
+    public async Task<IEnumerable<TEntity>> CreateBulkAsync(IEnumerable<TEntity> entities)
+    {
+        var models = entities.Select(MapToModel).ToList();
+        await _dbSet.AddRangeAsync(models);
+        await _dbContext.SaveChangesAsync();
+        return models.Select(MapToEntity);
+    }
+
     public async Task<IEnumerable<TEntity>> GetAllAsync(Func<TEntity, bool>? filter = null)
     {
         var models = await _dbSet.ToListAsync();
