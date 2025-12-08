@@ -92,7 +92,7 @@ public class CreateBulkWaitlistCommandHandler : IRequestHandler<CreateBulkWaitli
             var waitlist = new Waitlist
             {
                 Email = entry.Email.Trim().ToLowerInvariant(),
-                IPAddress = entry.IPAddress ?? ipAddress,
+                IPAddress = string.IsNullOrWhiteSpace(entry.IPAddress) ? ipAddress : entry.IPAddress,
                 CreatedOn = entry.CreatedOn ?? DateTime.UtcNow
             };
 
