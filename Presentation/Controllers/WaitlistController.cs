@@ -149,7 +149,7 @@ isSuccess ? "Thank you for joining our waitlist. We will be in touch!" : "Unable
     /// </summary>
     /// <param name="request">Bulk waitlist request containing multiple entries</param>
     /// <returns>Result summary with success/failure counts</returns>
-  [HttpPost("add-bulk")]
+    [HttpPost("add-bulk")]
     public async Task<ActionResult<BaseResponse<CreateBulkWaitlistResult>>> CreateBulkWaitlist([FromBody] CreateBulkWaitlistRequest request)
     {
         _loggerManager.LogInfo("Starting bulk waitlist import. Total entries: {TotalEntries}", request.Entries.Count);

@@ -1,0 +1,120 @@
+using Application.Common.Logging;
+using Application.Interfaces;
+using FluentValidation;
+using MediatR;
+
+namespace Application.Commands.Auth;
+
+public class LoginCommand : IRequest<LoginResult>
+{
+    public string Email { get; set; }
+    public string Password { get; set; }
+    public string IpAddress { get; set; }
+}
+
+public class LoginResult
+{
+    public Guid UserId { get; set; }
+    public string Email { get; set; }
+    public string FirstName { get; set; }
+    public string LastName { get; set; }
+    public string AccessToken { get; set; }
+    public string RefreshToken { get; set; }
+    public DateTime AccessTokenExpiration { get; set; }
+    public DateTime RefreshTokenExpiration { get; set; }
+    public IEnumerable<string> Roles { get; set; } = new List<string>();
+    public bool Success { get; set; }
+    public bool RequiresTwoFactor { get; set; }
+    public bool IsLockedOut { get; set; }
+    public IEnumerable<string> Errors { get; set; } = new List<string>();
+}
+
+public class LoginCommandValidator : AbstractValidator<LoginCommand>
+{
+    public LoginCommandValidator()
+    {
+        RuleFor(x => x.Email)
+           .NotEmpty()
+              .EmailAddress();
+
+        RuleFor(x => x.Password)
+       .NotEmpty();
+    }
+}
+
+public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
+{
+    private readonly IUserIdentityService _userIdentityService;
+    private readonly ITokenService _tokenService;
+    private readonly ILoggerManager _loggerManager;
+
+    public LoginCommandHandler(
+        IUserIdentityService userIdentityService,
+        ITokenService tokenService,
+        ILoggerManager loggerManager)
+    {
+        _userIdentityService = userIdentityService;
+        _tokenService = tokenService;
+        _loggerManager = loggerManager;
+    }
+
+    public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
+    {
+        _loggerManager.LogInfo("Login attempt for email: {Email} from IP: {IpAddress}",
+            request.Email, request.IpAddress);
+
+        try
+        {
+            var loginResult = await _userIdentityService.LoginAsync(request.Email, request.Password, request.IpAddress);
+
+            if (!loginResult.Succeeded)
+            {
+                _loggerManager.LogWarning("Login failed for {Email}: {Errors}",
+               request.Email, string.Join(", ", loginResult.Errors));
+
+                return new LoginResult
+                {
+                    Success = false,
+                    RequiresTwoFactor = loginResult.RequiresTwoFactor,
+                    IsLockedOut = loginResult.IsLockedOut,
+                    Errors = loginResult.Errors
+                };
+            }
+
+            // Generate JWT tokens
+            var accessToken = _tokenService.GenerateAccessToken(
+                 loginResult.UserId,
+                 loginResult.Email,
+                 loginResult.Roles);
+
+            var refreshToken = await _tokenService.CreateRefreshTokenAsync(
+                 loginResult.UserId,
+                 request.IpAddress);
+
+            _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
+
+            return new LoginResult
+            {
+                UserId = loginResult.UserId,
+                Email = loginResult.Email,
+                FirstName = loginResult.FirstName,
+                LastName = loginResult.LastName,
+                AccessToken = accessToken,
+                RefreshToken = refreshToken,
+                AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
+                RefreshTokenExpiration = DateTime.UtcNow.AddDays(7),
+                Roles = loginResult.Roles,
+                Success = true
+            };
+        }
+        catch (Exception ex)
+        {
+            _loggerManager.LogError("Error during login for {Email}", ex, request.Email);
+            return new LoginResult
+            {
+                Success = false,
+                Errors = new[] { "An error occurred during login. Please try again later." }
+            };
+        }
+    }
+}
