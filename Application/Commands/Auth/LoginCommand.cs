@@ -1,5 +1,7 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 
@@ -34,11 +36,11 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
     public LoginCommandValidator()
     {
         RuleFor(x => x.Email)
-           .NotEmpty()
-              .EmailAddress();
+            .NotEmpty()
+            .EmailAddress();
 
         RuleFor(x => x.Password)
-       .NotEmpty();
+            .NotEmpty();
     }
 }
 
@@ -47,15 +49,18 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
     private readonly IUserIdentityService _userIdentityService;
     private readonly ITokenService _tokenService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public LoginCommandHandler(
         IUserIdentityService userIdentityService,
         ITokenService tokenService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _tokenService = tokenService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -70,7 +75,19 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
             if (!loginResult.Succeeded)
             {
                 _loggerManager.LogWarning("Login failed for {Email}: {Errors}",
-               request.Email, string.Join(", ", loginResult.Errors));
+                    request.Email, string.Join(", ", loginResult.Errors));
+
+                await _auditService.LogAsync(
+                    AuditActionTags.USER_LOGIN_FAILED,
+                    null,
+                    request.Email,
+                    null, // userRole
+                    request.IpAddress,
+                    null, // userAgent
+                    null, // taxProfileId
+                    null, // requestObject
+                    AuditSeverity.Information
+                );
 
                 return new LoginResult
                 {
@@ -83,15 +100,27 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
             // Generate JWT tokens
             var accessToken = _tokenService.GenerateAccessToken(
-                 loginResult.UserId,
-                 loginResult.Email,
-                 loginResult.Roles);
+                loginResult.UserId,
+                loginResult.Email,
+                loginResult.Roles);
 
             var refreshToken = await _tokenService.CreateRefreshTokenAsync(
-                 loginResult.UserId,
-                 request.IpAddress);
+                loginResult.UserId,
+                request.IpAddress);
 
             _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
+
+            await _auditService.LogAsync(
+                    AuditActionTags.USER_LOGIN_SUCCESS,
+                    loginResult.UserId,
+                    request.Email,
+                    loginResult.Roles.ToList(), // userRole
+                    request.IpAddress,
+                    null, // userAgent
+                    null, // taxProfileId
+                    null, // requestObject
+                    AuditSeverity.Information
+                );
 
             return new LoginResult
             {
@@ -110,6 +139,19 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
         catch (Exception ex)
         {
             _loggerManager.LogError("Error during login for {Email}", ex, request.Email);
+
+            await _auditService.LogAsync(
+                    AuditActionTags.USER_LOGIN_FAILED,
+                    null,
+                    request.Email,
+                    null, // userRole
+                    request.IpAddress,
+                    null, // userAgent
+                    null, // taxProfileId
+                    null, // requestObject
+                    AuditSeverity.Information
+                );
+
             return new LoginResult
             {
                 Success = false,

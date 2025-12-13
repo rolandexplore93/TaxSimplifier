@@ -1,5 +1,6 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
@@ -48,9 +49,9 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
            .Equal(x => x.Password).WithMessage("Passwords do not match");
 
         RuleFor(x => x.FirstName)
-         .NotEmpty()
-         .MinimumLength(2)
-         .MaximumLength(100);
+            .NotEmpty()
+            .MinimumLength(2)
+            .MaximumLength(100);
 
         RuleFor(x => x.LastName)
           .NotEmpty()
@@ -63,13 +64,16 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public RegisterUserCommandHandler(
-         IUserIdentityService userIdentityService,
-           ILoggerManager loggerManager)
+        IUserIdentityService userIdentityService,
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
     public async Task<RegisterUserResult> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
@@ -91,6 +95,18 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 _loggerManager.LogInfo("User registered successfully: {Email} with role {Role}",
                     request.Email,
                     request.Role.ToString());
+
+                await _auditService.LogAsync(
+                    AuditActionTags.USER_REGISTERED,
+                    result.UserId,
+                    request.Email,
+                    new List<string> { request.Role.ToString() }, // userRoles
+                    null, // ipAddress
+                    null, // userAgent
+                    null, // taxProfileId
+                    null, // requestObject
+                    AuditSeverity.Information
+                );
 
                 return new RegisterUserResult
                 {

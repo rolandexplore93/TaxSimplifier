@@ -1,0 +1,78 @@
+namespace Domain.Enums;
+
+/// <summary>
+/// Predefined action tags for critical audit events
+/// </summary>
+public static class AuditActionTags
+{
+    // Authentication & Authorization
+    public const string USER_REGISTERED = "USER_REGISTERED";
+    public const string USER_LOGIN_SUCCESS = "USER_LOGIN_SUCCESS";
+    public const string USER_LOGIN_FAILED = "USER_LOGIN_FAILED";
+    public const string USER_LOGOUT = "USER_LOGOUT";
+    public const string PASSWORD_CHANGED = "PASSWORD_CHANGED";
+    public const string PASSWORD_RESET_REQUESTED = "PASSWORD_RESET_REQUESTED";
+    public const string PASSWORD_RESET_COMPLETED = "PASSWORD_RESET_COMPLETED";
+    public const string EMAIL_CONFIRMED = "EMAIL_CONFIRMED";
+    public const string ACCOUNT_LOCKED = "ACCOUNT_LOCKED";
+
+    // Two-Factor Authentication
+    public const string TWO_FA_ENABLED = "TWO_FA_ENABLED";
+    public const string TWO_FA_DISABLED = "TWO_FA_DISABLED";
+    public const string TWO_FA_VERIFIED = "TWO_FA_VERIFIED";
+    public const string TWO_FA_FAILED = "TWO_FA_FAILED";
+
+    // Token Management
+    public const string TOKEN_REFRESHED = "TOKEN_REFRESHED";
+    public const string TOKEN_REVOKED = "TOKEN_REVOKED";
+    public const string INVALID_TOKEN_ATTEMPT = "INVALID_TOKEN_ATTEMPT";
+
+    // User Management (Admin Actions)
+    public const string USER_CREATED_BY_ADMIN = "USER_CREATED_BY_ADMIN";
+    public const string USER_UPDATED_BY_ADMIN = "USER_UPDATED_BY_ADMIN";
+    public const string USER_DELETED_BY_ADMIN = "USER_DELETED_BY_ADMIN";
+    public const string USER_ROLE_CHANGED = "USER_ROLE_CHANGED";
+    public const string USER_PERMISSIONS_CHANGED = "USER_PERMISSIONS_CHANGED";
+
+    // Tax Profile Operations
+    public const string TAX_PROFILE_CREATED = "TAX_PROFILE_CREATED";
+    public const string TAX_PROFILE_UPDATED = "TAX_PROFILE_UPDATED";
+    public const string TAX_PROFILE_DELETED = "TAX_PROFILE_DELETED";
+    public const string TAX_PROFILE_VIEWED = "TAX_PROFILE_VIEWED";
+
+    // Tax Return Operations
+    public const string TAX_RETURN_CREATED = "TAX_RETURN_CREATED";
+    public const string TAX_RETURN_SUBMITTED = "TAX_RETURN_SUBMITTED";
+    public const string TAX_RETURN_APPROVED = "TAX_RETURN_APPROVED";
+    public const string TAX_RETURN_REJECTED = "TAX_RETURN_REJECTED";
+    public const string TAX_RETURN_DELETED = "TAX_RETURN_DELETED";
+
+    // Document Management
+    public const string DOCUMENT_UPLOADED = "DOCUMENT_UPLOADED";
+    public const string DOCUMENT_DOWNLOADED = "DOCUMENT_DOWNLOADED";
+    public const string DOCUMENT_DELETED = "DOCUMENT_DELETED";
+    public const string DOCUMENT_SHARED = "DOCUMENT_SHARED";
+
+    // Payment & Financial
+    public const string PAYMENT_INITIATED = "PAYMENT_INITIATED";
+    public const string PAYMENT_COMPLETED = "PAYMENT_COMPLETED";
+    public const string PAYMENT_FAILED = "PAYMENT_FAILED";
+    public const string REFUND_PROCESSED = "REFUND_PROCESSED";
+
+    // Data Export/Import
+    public const string DATA_EXPORTED = "DATA_EXPORTED";
+    public const string DATA_IMPORTED = "DATA_IMPORTED";
+    public const string BULK_OPERATION_STARTED = "BULK_OPERATION_STARTED";
+    public const string BULK_OPERATION_COMPLETED = "BULK_OPERATION_COMPLETED";
+
+    // Security Events
+    public const string SUSPICIOUS_ACTIVITY_DETECTED = "SUSPICIOUS_ACTIVITY_DETECTED";
+    public const string UNAUTHORIZED_ACCESS_ATTEMPT = "UNAUTHORIZED_ACCESS_ATTEMPT";
+    public const string RATE_LIMIT_EXCEEDED = "RATE_LIMIT_EXCEEDED";
+    public const string IP_BLOCKED = "IP_BLOCKED";
+
+    // System Administration
+    public const string SYSTEM_SETTINGS_CHANGED = "SYSTEM_SETTINGS_CHANGED";
+    public const string AUDIT_LOG_VIEWED = "AUDIT_LOG_VIEWED";
+    public const string REPORT_GENERATED = "REPORT_GENERATED";
+}

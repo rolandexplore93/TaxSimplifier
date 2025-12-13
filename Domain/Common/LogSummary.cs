@@ -6,4 +6,5 @@ public class LogSummary
     public string? UserAgent { get; set; }
     public object? RequestData { get; set; }
     public Guid? CorrelationId { get; set; }
+    public string? Details { get; set; } // For audit log details
 }
