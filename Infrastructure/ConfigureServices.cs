@@ -68,6 +68,7 @@ public static class ConfigureServices
 
         services.AddSingleton<ILoggerManager, LoggerManager>();
         services.AddServices();
+        services.AddScoped<Authorization.Behaviors.ICurrentUserService, CurrentUserService>();
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();
         services.AddRepositories();
@@ -75,6 +76,14 @@ public static class ConfigureServices
         return services;
     }
 
+    private static void AddServices(this IServiceCollection services)
+    {
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IUserIdentityService, IdentityService>();
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<ITwoFactorService, TwoFactorService>();
+        services.AddScoped<IAuditService, AuditService>();
+    }
     private static void AddUserIdentityServer(this IServiceCollection services)
     {
         services.AddDefaultIdentity<ApplicationIdentityUser>(options =>
@@ -94,14 +103,6 @@ public static class ConfigureServices
         .AddSignInManager<SignInManager<ApplicationIdentityUser>>();
     }
 
-    private static void AddServices(this IServiceCollection services)
-    {
-        services.AddScoped<ITokenService, TokenService>();
-        services.AddScoped<IUserIdentityService, IdentityService>();
-        services.AddScoped<IEmailService, EmailService>();
-        services.AddScoped<ITwoFactorService, TwoFactorService>();
-        services.AddScoped<IAuditService, AuditService>();
-    }
 
     private static void AddRepositories(this IServiceCollection services)
     {

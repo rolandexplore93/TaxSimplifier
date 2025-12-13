@@ -1,4 +1,5 @@
 ﻿using Application.Exceptions;
+using Authorization.Behaviors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Presentation.DTO.Common;
@@ -17,9 +18,10 @@ public class ExceptionFilter : ExceptionFilterAttribute
         _logger = logger;
         _exceptionHandlers = new Dictionary<Type, Action<ExceptionContext>>
         {
+            { typeof(ForbiddenAccessException), HandleForbiddenAccessException },
+            { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException }
             //{ typeof(ValidationException), HandleValidationException },
             //{ typeof(NotFoundException), HandleNotFoundException },
-            //{ typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException }
         };
     }
 
@@ -42,14 +44,53 @@ public class ExceptionFilter : ExceptionFilterAttribute
         base.OnException(context);
     }
 
+    private void HandleForbiddenAccessException(ExceptionContext context)
+    {
+        var exception = (ForbiddenAccessException)context.Exception;
+
+        _logger.LogWarning(
+            "Forbidden access attempt: {Message}. Required roles: {Roles}",
+            exception.Message,
+            string.Join(", ", exception.RequiredRoles));
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null,
+            exception.RequiredRoles);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleUnauthorizedAccessException(ExceptionContext context)
+    {
+        _logger.LogWarning("Unauthorized access attempt: {Message}", context.Exception.Message);
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            "You must be authenticated to access this resource.",
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
+        };
+        context.ExceptionHandled = true;
+    }
+
     private void HandleUnknownException(ExceptionContext context)
     {
         if (_hostEnvironment.IsDevelopment() || _hostEnvironment.IsStaging())
         {
             _logger.LogError(context.Exception, null);
         }
-            
+
         string message = $"Something went wrong, an unknown error occured, please try again later.";
+
         var responseBody = new BaseResponse<object>(false, message, null);
         context.Result = new ObjectResult(responseBody) { StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status500InternalServerError };
         context.ExceptionHandled = true;

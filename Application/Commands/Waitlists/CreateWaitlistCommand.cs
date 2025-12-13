@@ -6,6 +6,7 @@ using MediatR;
 
 namespace Application.Commands.Waitlists;
 
+// Public endpoint - no authorization required (anyone can join waitlist)
 public class CreateWaitlistCommand : IRequest<bool>
 {
     public string Email { get; set; }

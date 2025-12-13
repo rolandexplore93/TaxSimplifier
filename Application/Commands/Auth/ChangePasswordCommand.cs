@@ -1,10 +1,14 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Authorization.Attributes;
+using Authorization.Models;
 using FluentValidation;
 using MediatR;
 
 namespace Application.Commands.Auth;
 
+// User can only change their own password (owner access)
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class ChangePasswordCommand : IRequest<ChangePasswordResult>
 {
     public Guid UserId { get; set; }

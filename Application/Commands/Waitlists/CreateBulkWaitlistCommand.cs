@@ -1,11 +1,14 @@
 using Application.Interfaces;
 using Application.Services.Identity;
+using Authorization.Attributes;
+using Authorization.Models;
 using Domain.Entities;
 using FluentValidation;
 using MediatR;
 
 namespace Application.Commands.Waitlists;
 
+[Authorize(AuthorizationMethod.Write, AuthorizationResource.Waitlists)]
 public class CreateBulkWaitlistCommand : IRequest<CreateBulkWaitlistResult>
 {
     public List<WaitlistEntry> Entries { get; set; } = new();

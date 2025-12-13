@@ -1,10 +1,14 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Authorization.Attributes;
+using Authorization.Models;
 using FluentValidation;
 using MediatR;
 
 namespace Application.Queries.Auth;
 
+// User can only get their own details (owner access)
+[Authorize(AuthorizationMethod.Read, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class GetCurrentUserQuery : IRequest<UserDetailsResult?>
 {
     public Guid UserId { get; set; }

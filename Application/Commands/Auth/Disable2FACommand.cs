@@ -1,10 +1,14 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Authorization.Attributes;
+using Authorization.Models;
 using FluentValidation;
 using MediatR;
 
 namespace Application.Commands.Auth;
 
+// User can only disable 2FA for themselves
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class Disable2FACommand : IRequest<bool>
 {
     public Guid UserId { get; set; }

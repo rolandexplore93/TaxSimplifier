@@ -2,6 +2,8 @@
 using FluentValidation;
 using System.Reflection;
 using Application.Common.Mappings;
+using Authorization.Behaviors;
+using Authorization.Services;
 
 namespace Application;
 
@@ -10,7 +12,17 @@ public static class ConfigureServices
     public static IServiceCollection AddApplication(this IServiceCollection services)
     {
         services
-            .AddMediatR(config => config.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly()));
+            .AddMediatR(config =>
+            {
+                config.RegisterServicesFromAssembly(Assembly.GetExecutingAssembly());
+                
+                // Add Authorization Pipeline Behavior
+                config.AddOpenBehavior(typeof(AuthorizationBehavior<,>));
+            });
+
+        // Register Authorization Service
+        services.AddScoped<IAuthorizationService, AuthorizationService>();
+
         return services;
     }
 
@@ -18,5 +30,4 @@ public static class ConfigureServices
     {
         services.AddAutoMapper(config => config.AddProfile(new MappingProfiles(assemblies)));
     }
-
 }

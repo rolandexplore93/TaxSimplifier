@@ -8,6 +8,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Domain\Domain.csproj" />
+    <ProjectReference Include="..\Authorization\Authorization.csproj" />
   </ItemGroup>
 
   <ItemGroup>

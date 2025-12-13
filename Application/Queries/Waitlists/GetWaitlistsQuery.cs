@@ -1,10 +1,14 @@
 ﻿using Application.Interfaces;
+using Authorization.Attributes;
+using Authorization.Models;
 using Domain.Entities;
 using FluentValidation;
 using MediatR;
 
 namespace Application.Queries.Waitlists;
 
+// Authenticated users can view waitlists
+[Authorize(AuthorizationMethod.Read, AuthorizationResource.Waitlists)]
 public class GetWaitlistsQuery : IRequest<GetWaitlistsResult>
 {
     public string? EmailFilter { get; set; }
