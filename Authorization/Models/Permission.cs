@@ -53,11 +53,13 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Users),
                 new(AuthorizationMethod.Update, AuthorizationResource.Users),
                 new(AuthorizationMethod.Delete, AuthorizationResource.Users),
+    
+                // Role Management
                 new(AuthorizationMethod.Read, AuthorizationResource.Roles),
                 new(AuthorizationMethod.Write, AuthorizationResource.Roles),
                 new(AuthorizationMethod.Update, AuthorizationResource.Roles),
                 new(AuthorizationMethod.Delete, AuthorizationResource.Roles),
-     
+        
                 // Tax Management - Full access
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxProfiles),

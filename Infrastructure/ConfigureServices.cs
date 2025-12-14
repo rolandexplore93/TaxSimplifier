@@ -67,8 +67,14 @@ public static class ConfigureServices
         });
 
         services.AddSingleton<ILoggerManager, LoggerManager>();
-        services.AddServices();
+        services.AddScoped<ITokenService, TokenService>();
+        services.AddScoped<IUserIdentityService, IdentityService>();
+        services.AddScoped<IEmailService, EmailService>();
+        services.AddScoped<ITwoFactorService, TwoFactorService>();
+        services.AddScoped<IAuditService, AuditService>();
         services.AddScoped<Authorization.Behaviors.ICurrentUserService, CurrentUserService>();
+        services.AddScoped<IDataSeedingService, DataSeedingService>();
+        services.AddScoped<IRoleManagementService, RoleManagementService>();
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();
         services.AddRepositories();

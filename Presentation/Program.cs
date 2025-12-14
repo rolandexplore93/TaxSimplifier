@@ -1,4 +1,5 @@
 using Application;
+using Application.Settings;
 using Infrastructure;
 using Presentation.DTO.Common.Responses.Validation;
 using Presentation.Filters;
@@ -39,6 +40,7 @@ public class Program
             builder.Services.AddInfrastructure(builder.Configuration);
 
             builder.Services
+                .Configure<AdminSettings>(builder.Configuration.GetSection("AdminSettings"))
                 .AddMemoryCache()
                 .AddSingleton(new FixedWindowRateLimitOptions
                 {
@@ -61,7 +63,7 @@ public class Program
                 {
                     Title = "FileMyTax API",
                     Version = "v1",
-                    Description = "FileMyTax Authentication & Tax Management API"
+                    Description = "FileMyTax Management API"
                 });
 
                 // JWT Bearer authentication configuration for Swagger
@@ -94,6 +96,23 @@ public class Program
             builder.Host.UseSerilog();
 
             var app = builder.Build();
+
+            // Seed admin role and user on startup
+            using (var scope = app.Services.CreateScope())
+            {
+                var services = scope.ServiceProvider;
+                var logger = services.GetRequiredService<ILogger<Program>>();
+
+                try
+                {
+                    var seedingService = services.GetRequiredService<Application.Interfaces.IDataSeedingService>();
+                    //seedingService.SeedAdminRoleAndUserAsync().GetAwaiter().GetResult();
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "An error occurred during database seeding");
+                }
+            }
 
             // Configure the HTTP request pipeline.
             if (app.Environment.IsDevelopment())

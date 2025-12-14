@@ -14,6 +14,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<WaitlistDB> Waitlists { get; set; }
     public DbSet<AuditLogDB> AuditLogs { get; set; }
     public DbSet<RefreshTokenDB> RefreshTokens { get; set; }
+    public DbSet<SeedHistoryDB> SeedHistories { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -58,6 +59,18 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
             entity.HasIndex(e => e.ActionTag);
             entity.HasIndex(e => new { e.UserId, e.Timestamp });
             entity.HasIndex(e => new { e.UserEmail, e.Timestamp });
+        });
+
+        // SeedHistory configuration
+        builder.Entity<SeedHistoryDB>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+            entity.Property(e => e.SeedName).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.SeededBy).IsRequired().HasMaxLength(100);
+            entity.Property(e => e.ErrorMessage).HasMaxLength(1000);
+
+            entity.HasIndex(e => e.SeedName);
+            entity.HasIndex(e => new { e.SeedName, e.Success });
         });
     }
 }
