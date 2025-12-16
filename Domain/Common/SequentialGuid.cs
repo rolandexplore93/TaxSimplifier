@@ -9,48 +9,6 @@ namespace Domain.Common;
 public static class UUID
 {
     /// <summary>
-    /// Creates a time-ordered GUID similar to GUID Version 7
-    /// Format: timestamp (48 bits) + random (80 bits)
-    /// </summary>
-    //public static Guid Create()
-    //{
-    //    // Get current UTC timestamp in milliseconds since Unix epoch
-    //    var timestamp = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-
-    //    // Create a byte array for the GUID (16 bytes)
-    //    var guidBytes = new byte[16];
-
-    //    // Fill timestamp in first 6 bytes (48 bits) - big endian for sortability
-    //    guidBytes[0] = (byte)(timestamp >> 40);
-    //    guidBytes[1] = (byte)(timestamp >> 32);
-    //    guidBytes[2] = (byte)(timestamp >> 24);
-    //    guidBytes[3] = (byte)(timestamp >> 16);
-    //    guidBytes[4] = (byte)(timestamp >> 8);
-    //    guidBytes[5] = (byte)timestamp;
-
-    //    // Fill remaining 10 bytes with cryptographically secure random data
-    //    var randomBytes = new byte[10];
-    //    using (var rng = RandomNumberGenerator.Create())
-    //    {
-    //        rng.GetBytes(randomBytes);
-    //    }
-    //    Buffer.BlockCopy(randomBytes, 0, guidBytes, 6, 10);
-
-    //    // Set version to 7 (bits 48-51)
-    //    guidBytes[6] = (byte)((guidBytes[6] & 0x0F) | 0x70);
-
-    //    // Set variant to RFC 4122 (bits 64-65)
-    //    guidBytes[8] = (byte)((guidBytes[8] & 0x3F) | 0x80);
-
-    //    return new Guid(guidBytes);
-    //}
-
-    /// <summary>
-    /// Alias for Create() to match .NET 9 API
-    /// </summary>
-    //public static Guid CreateVersion7() => Create();
-
-    /// <summary>
     /// Creates a new Version 7 (timestamp+random) UUID.
     /// </summary>
     /// <returns>
