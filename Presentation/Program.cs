@@ -106,7 +106,7 @@ public class Program
                 try
                 {
                     var seedingService = services.GetRequiredService<Application.Interfaces.IDataSeedingService>();
-                    //seedingService.SeedAdminRoleAndUserAsync().GetAwaiter().GetResult();
+                    seedingService.SeedAdminRoleAndUserAsync().GetAwaiter().GetResult();
                 }
                 catch (Exception ex)
                 {

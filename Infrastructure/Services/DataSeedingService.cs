@@ -1,6 +1,7 @@
 using Application.Common.Logging;
 using Application.Interfaces;
 using Application.Settings;
+using Domain.Common;
 using Domain.Enums;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
@@ -62,7 +63,7 @@ public class DataSeedingService : IDataSeedingService
             {
                 var adminRole = new IdentityRole<Guid>
                 {
-                    Id = Guid.NewGuid(),
+                    Id = UUID.CreateVersion7(),
                     Name = adminRoleName,
                     NormalizedName = adminRoleName.ToUpperInvariant()
                 };
@@ -91,7 +92,7 @@ public class DataSeedingService : IDataSeedingService
             {
                 var adminUser = new ApplicationIdentityUser
                 {
-                    Id = Guid.NewGuid(),
+                    Id = UUID.CreateVersion7(),
                     UserName = adminEmail,
                     Email = adminEmail,
                     NormalizedEmail = adminEmail.ToUpperInvariant(),

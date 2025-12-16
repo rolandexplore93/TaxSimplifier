@@ -1,18 +1,12 @@
-using Domain.Enums;
+using Application.Commands.Auth;
 
 namespace Application.Interfaces;
 
 public interface IUserIdentityService
 {
-    Task<UserRegistrationResult> RegisterUserAsync(
-        string email,
-        string password,
-        string firstName,
-        string lastName,
-        string? phoneNumber,
-        UserRole role);
+    Task<UserRegistrationResult> RegisterUserAsync(RegisterUserCommand command);
     Task<UserLoginResult> LoginAsync(string email, string password, string ipAddress);
-    Task<bool> ConfirmEmailAsync(string userId, string token);
+    Task<ConfirmEmailResult> ConfirmEmailAsync(string encryptedUserId, string token);
     Task<bool> ResendEmailConfirmationAsync(string email);
     Task<bool> ForgotPasswordAsync(string email);
     Task<bool> ResetPasswordAsync(string email, string token, string newPassword);

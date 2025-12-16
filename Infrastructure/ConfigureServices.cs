@@ -2,17 +2,20 @@
 using Application.Interfaces;
 using Application.Services.Identity;
 using Application.Settings;
+using Domain.Entities;
 using Infrastructure.Logging;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
+using Infrastructure.Services.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
+using Resend;
 using System.Reflection;
 using System.Text;
 
@@ -45,6 +48,33 @@ public static class ConfigureServices
 
         services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
+        services.Configure<AdminSettings>(configuration.GetSection("AdminSettings"));
+
+        // Email Provider Registration
+        var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();
+
+        if (emailSettings?.Provider == EmailProvider.Resend)
+        {
+            var resendApiKey = emailSettings.ResendApiKey ?? Environment.GetEnvironmentVariable("RESEND_API_KEY");
+
+            if (string.IsNullOrEmpty(resendApiKey))
+                throw new InvalidOperationException("Resend API key is required.");
+
+            services.AddOptions<ResendClientOptions>().Configure(o => o.ApiToken = resendApiKey);
+            services.AddHttpClient<IResend, ResendClient>();
+            services.AddScoped<IEmailProvider, ResendEmailProvider>();
+        }
+        else if (emailSettings?.Provider == EmailProvider.SendGrid)
+        {
+            if (string.IsNullOrEmpty(emailSettings.SendGridApiKey))
+                throw new InvalidOperationException("SendGrid API key is required.");
+            services.AddScoped<IEmailProvider, SendGridEmailProvider>();
+        }
+        else
+        {
+            throw new InvalidOperationException("No email provider configured.");
+        }
+
         services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;
@@ -75,6 +105,7 @@ public static class ConfigureServices
         services.AddScoped<Authorization.Behaviors.ICurrentUserService, CurrentUserService>();
         services.AddScoped<IDataSeedingService, DataSeedingService>();
         services.AddScoped<IRoleManagementService, RoleManagementService>();
+        services.AddScoped<IUserIdEncryptionService, UserIdEncryptionService>();
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();
         services.AddRepositories();

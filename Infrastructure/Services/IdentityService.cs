@@ -1,4 +1,5 @@
-﻿using Application.Exceptions;
+﻿using Application.Commands.Auth;
+using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
@@ -6,6 +7,9 @@ using Domain.Enums;
 using Infrastructure.Extensions;
 using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
+using System.Data;
+using System.Net;
+using static QRCoder.PayloadGenerator;
 
 namespace Infrastructure.Services;
 
@@ -16,31 +20,28 @@ public class IdentityService : IUserIdentityService
     private readonly RoleManager<IdentityRole<Guid>> _roleManager;
     private readonly SignInManager<ApplicationIdentityUser> _signInManager;
     private readonly IEmailService _emailService;
+    private readonly IUserIdEncryptionService _encryptionService;
 
     public IdentityService(
         IMapper mapper,
         UserManager<ApplicationIdentityUser> userManager,
         RoleManager<IdentityRole<Guid>> roleManager,
         SignInManager<ApplicationIdentityUser> signInManager,
-        IEmailService emailService)
+        IEmailService emailService,
+        IUserIdEncryptionService encryptionService)
     {
         _mapper = mapper;
         _userManager = userManager;
         _roleManager = roleManager;
         _signInManager = signInManager;
         _emailService = emailService;
+        _encryptionService = encryptionService;
     }
 
-    public async Task<UserRegistrationResult> RegisterUserAsync(
-        string email,
-        string password,
-        string firstName,
-        string lastName,
-        string? phoneNumber,
-        UserRole role)
+    public async Task<UserRegistrationResult> RegisterUserAsync(RegisterUserCommand request)
     {
         // Check if user exists
-        var existingUser = await _userManager.FindByEmailAsync(email);
+        var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
         {
             return new UserRegistrationResult
@@ -52,17 +53,20 @@ public class IdentityService : IUserIdentityService
 
         var user = new ApplicationIdentityUser
         {
-            Id = Guid.NewGuid(),
-            UserName = email,
-            Email = email,
-            FirstName = firstName,
-            LastName = lastName,
-            PhoneNumber = phoneNumber,
+            Id = Domain.Common.UUID.CreateVersion7(),
+            UserName = request.Email,
+            Email = request.Email,
+            FirstName = request.FirstName,
+            LastName = request.LastName,
+            PhoneNumber = request.PhoneNumber,
             EmailConfirmed = false,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            FromPath = request.FromPath,
+            TermsAgreedAt = DateTime.UtcNow, // User agreed to terms during registration
+            RegistrationIpAddress = request.IpAddress
         };
 
-        var result = await _userManager.CreateAsync(user, password);
+        var result = await _userManager.CreateAsync(user, request.Password);
 
         if (!result.Succeeded)
         {
@@ -74,10 +78,10 @@ public class IdentityService : IUserIdentityService
         }
 
         // Ensure role exists
-        var roleName = role.ToString();
+        var roleName = request.Role.ToString();
         if (!await _roleManager.RoleExistsAsync(roleName))
         {
-            await _roleManager.CreateAsync(new IdentityRole<Guid> { Id = Guid.NewGuid(), Name = roleName });
+            await _roleManager.CreateAsync(new IdentityRole<Guid> { Id = Domain.Common.UUID.CreateVersion7(), Name = roleName });
         }
 
         // Assign role
@@ -85,7 +89,8 @@ public class IdentityService : IUserIdentityService
 
         // Generate and send email confirmation token
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, user.Id.ToString(), token);
+        var encryptedUserId = _encryptionService.Encrypt(user.Id);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
 
         return new UserRegistrationResult
         {
@@ -163,20 +168,48 @@ public class IdentityService : IUserIdentityService
         };
     }
 
-    public async Task<bool> ConfirmEmailAsync(string userId, string token)
+    public async Task<ConfirmEmailResult> ConfirmEmailAsync(string encryptedUserId, string token)
     {
-        var user = await _userManager.FindByIdAsync(userId);
-        if (user == null) return false;
-
-        var result = await _userManager.ConfirmEmailAsync(user, token);
-        
-        if (result.Succeeded)
+        try
         {
-            // Send welcome email after successful confirmation
-            await _emailService.SendWelcomeEmailAsync(user.Email, user.FirstName);
+            // Decrypt the user ID
+            var userId = _encryptionService.Decrypt(encryptedUserId);
+
+            var user = await _userManager.FindByIdAsync(userId.ToString());
+            if (user == null)
+            {
+                return new ConfirmEmailResult { Success = false };
+            }
+
+            var result = await _userManager.ConfirmEmailAsync(user, token);
+
+            if (result.Succeeded)
+            {
+                // Send welcome email after successful confirmation
+                await _emailService.SendWelcomeEmailAsync(user.Email, user.FirstName);
+
+                // Get user roles
+                var roles = await _userManager.GetRolesAsync(user);
+
+                // Return user data for frontend
+                return new ConfirmEmailResult
+                {
+                    Success = true,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Email = user.Email,
+                    FromPath = user.FromPath,
+                    Roles = roles
+                };
+            }
+
+            return new ConfirmEmailResult { Success = false };
         }
- 
-        return result.Succeeded;
+        catch (System.Security.Cryptography.CryptographicException)
+        {
+            // Invalid or tampered encrypted userId
+            return new ConfirmEmailResult { Success = false };
+        }
     }
 
     public async Task<bool> ResendEmailConfirmationAsync(string email)
@@ -185,7 +218,8 @@ public class IdentityService : IUserIdentityService
         if (user == null || user.EmailConfirmed) return false;
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, user.Id.ToString(), token);
+        var encryptedUserId = _encryptionService.Encrypt(user.Id);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
         return true;
     }
 
@@ -283,4 +317,5 @@ public class IdentityService : IUserIdentityService
 
         return _mapper.Map<ApplicationIdentityUser, User>(identityUser);
     }
+
 }

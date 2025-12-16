@@ -1,5 +1,6 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Domain.Common;
 using Domain.Enums;
 using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
@@ -51,7 +52,7 @@ public class RoleManagementService : IRoleManagementService
 
             var role = new IdentityRole<Guid>
             {
-                Id = Guid.NewGuid(),
+                Id = UUID.CreateVersion7(),
                 Name = name,
                 NormalizedName = name.ToUpperInvariant()
             };

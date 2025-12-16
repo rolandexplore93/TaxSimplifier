@@ -2,7 +2,22 @@ namespace Application.Settings;
 
 public class EmailSettings
 {
-    public string SendGridApiKey { get; set; }
+    /// <summary>
+    /// Email provider to use
+    /// </summary>
+    public EmailProvider Provider { get; set; } = EmailProvider.Resend;
+
+    /// <summary>
+    /// SendGrid API Key
+    /// </summary>
+    public string? SendGridApiKey { get; set; }
+
+    /// <summary>
+    /// Resend API Key
+    /// Can also be set via environment variable: RESEND_API_KEY
+    /// </summary>
+    public string? ResendApiKey { get; set; }
+
     public string FromEmail { get; set; }
     public string FromName { get; set; }
     public string BaseUrl { get; set; }
@@ -16,4 +31,13 @@ public class EmailTemplateSettings
     public string PasswordResetSubject { get; set; } = "Reset Your Password - FileMyTax";
     public string WelcomeSubject { get; set; } = "Welcome to FileMyTax";
     public string TwoFactorSubject { get; set; } = "Your Two-Factor Authentication Code";
+}
+
+/// <summary>
+/// Supported email providers
+/// </summary>
+public enum EmailProvider
+{
+    SendGrid = 1,
+    Resend = 2
 }

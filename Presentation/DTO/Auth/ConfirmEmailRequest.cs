@@ -1,11 +1,13 @@
+using Application.Commands.Auth;
+using Application.Common.Mappings;
 using System.ComponentModel.DataAnnotations;
 
 namespace Presentation.DTO.Auth;
 
-public class ConfirmEmailRequest
+public class ConfirmEmailRequest : IMapFrom<ConfirmEmailCommand>
 {
     [Required]
-    public string UserId { get; set; }
+    public string EncryptedUserId { get; set; }
 
     [Required]
     public string Token { get; set; }

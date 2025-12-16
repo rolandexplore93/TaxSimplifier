@@ -38,26 +38,27 @@ public class AuthController : ControllerBase
     /// Register a new user account
     /// </summary>
     [HttpPost("register")]
-    public async Task<ActionResult<BaseResponse<RegisterResponse>>> Register([FromBody] RegisterRequest request)
+    public async Task<ActionResult<BaseResponse<object>>> Register([FromBody] RegisterRequest request)
     {
         _loggerManager.LogInfo("Registration attempt for email: {Email}", request.Email);
 
         try
         {
             var command = _mapper.Map<RegisterUserCommand>(request);
+            
+            // Get IP address from middleware if not provided
+            command.IpAddress = _userIpAccessor.GetUserIp();
+
             var result = await _mediator.Send(command);
 
             if (result.Success)
             {
                 var response = new RegisterResponse
                 {
-                    UserId = result.UserId,
-                    Email = result.Email,
-                    Message = result.Message,
-                    EmailConfirmationRequired = true
+                    Message = "Registration successful! Please check your email to confirm your account."
                 };
 
-                return Ok(new BaseResponse<RegisterResponse>(true, result.Message, response));
+                return Ok(new BaseResponse<RegisterResponse>(true, response.Message, null));
             }
 
             return BadRequest(new BaseResponse<RegisterResponse>(false, result.Message, null, result.Errors));
@@ -80,12 +81,15 @@ public class AuthController : ControllerBase
         try
         {
             var ipAddress = _userIpAccessor.GetUserIp();
-            var command = new LoginCommand
-            {
-                Email = request.Email,
-                Password = request.Password,
-                IpAddress = ipAddress
-            };
+            var command = _mapper.Map<LoginCommand>(request);
+            command.IpAddress = ipAddress;
+
+            //var command = new LoginCommand
+            //{
+            //    Email = request.Email,
+            //    Password = request.Password,
+            //    IpAddress = ipAddress
+            //};
 
             var result = await _mediator.Send(command);
 
@@ -301,29 +305,43 @@ public class AuthController : ControllerBase
     /// Confirm email address
     /// </summary>
     [HttpPost("confirm-email")]
-    public async Task<ActionResult<BaseResponse<object>>> ConfirmEmail([FromBody] ConfirmEmailRequest request)
+    public async Task<ActionResult<BaseResponse<ConfirmEmailResponse>>> ConfirmEmail([FromBody] ConfirmEmailRequest request)
     {
         try
         {
-            var command = new ConfirmEmailCommand
-            {
-                UserId = request.UserId,
-                Token = request.Token
-            };
+            var command = _mapper.Map<ConfirmEmailCommand>(request);
 
             var result = await _mediator.Send(command);
 
-            if (result)
+            if (result.Success)
             {
-                return Ok(new BaseResponse<object>(true, "Email confirmed successfully. You can now login.", null));
+                var response = new ConfirmEmailResponse
+                {
+                    FirstName = result.FirstName,
+                    LastName = result.LastName,
+                    Email = result.Email,
+                    FromPath = result.FromPath,
+                    Roles = result.Roles
+                };
+
+                return Ok(new BaseResponse<ConfirmEmailResponse>(
+                    true,
+                    "Email confirmed successfully! Redirecting to your dashboard...",
+                    response));
             }
 
-            return BadRequest(new BaseResponse<object>(false, "Email confirmation failed. The link may be invalid or expired.", null));
+            return BadRequest(new BaseResponse<ConfirmEmailResponse>(
+                false,
+                "Email confirmation failed. The link may be invalid or expired.",
+                null));
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Confirm email error for user {UserId}", ex, request.UserId);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred. Please try again later.", null));
+            _loggerManager.LogError("Confirm email error", ex);
+            return StatusCode(500, new BaseResponse<ConfirmEmailResponse>(
+                false,
+                "An error occurred. Please try again later.",
+                null));
         }
     }
 
@@ -360,9 +378,9 @@ public class AuthController : ControllerBase
             var result = await _mediator.Send(query);
 
             return Ok(new BaseResponse<VerifyTokenResult>(
-          result.IsValid,
-               result.Message,
-         result));
+                result.IsValid,
+                result.Message,
+                result));
         }
         catch (Exception ex)
         {

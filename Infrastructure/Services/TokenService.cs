@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Application.Settings;
+using Domain.Common;
 using Domain.Entities;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
@@ -27,7 +28,7 @@ public class TokenService : ITokenService
         {
             new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
             new Claim(JwtRegisteredClaimNames.Email, email),
-            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new Claim(JwtRegisteredClaimNames.Jti, UUID.CreateVersion7().ToString()),
             new Claim(ClaimTypes.NameIdentifier, userId.ToString())
         };
 
@@ -95,7 +96,7 @@ public class TokenService : ITokenService
     {
         var refreshToken = new RefreshToken
         {
-            Id = Guid.NewGuid(),
+            Id = UUID.CreateVersion7(),
             UserId = userId,
             Token = GenerateRefreshToken(),
             ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
@@ -113,7 +114,7 @@ public class TokenService : ITokenService
 
         if (token == null || !token.IsActive)
         {
-            throw new UnauthorizedAccessException("Invalid or expired refresh token");
+            throw new UnauthorizedAccessException("Invalid or expired token");
         }
 
         // Revoke old token
@@ -127,7 +128,7 @@ public class TokenService : ITokenService
         // For now, we'll create a new refresh token
         var newRefreshToken = new RefreshToken
         {
-            Id = Guid.NewGuid(),
+            Id = UUID.CreateVersion7(),
             UserId = token.UserId,
             Token = GenerateRefreshToken(),
             ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
@@ -152,7 +153,7 @@ public class TokenService : ITokenService
 
         if (refreshToken == null || !refreshToken.IsActive)
         {
-            throw new UnauthorizedAccessException("Invalid or inactive refresh token");
+            throw new UnauthorizedAccessException("Invalid or inactive token");
         }
 
         refreshToken.RevokedAt = DateTime.UtcNow;

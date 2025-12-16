@@ -32,6 +32,7 @@ public class AuditService : IAuditService
         {
             var auditLog = new AuditLog
             {
+                Id = UUID.CreateVersion7(),
                 Timestamp = DateTimeOffset.UtcNow,
                 ActionTag = actionTag,
                 UserId = userId,
