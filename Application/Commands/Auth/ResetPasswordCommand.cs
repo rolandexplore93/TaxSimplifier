@@ -2,14 +2,34 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to reset password
+/// This class now serves as BOTH the DTO and Command (eliminating ResetPasswordRequest duplication)
+/// </summary>
 public class ResetPasswordCommand : IRequest<ResetPasswordResult>
 {
+    [Required]
+    [EmailAddress]
+    [MaxLength(255)]
     public string Email { get; set; }
+
+    [Required]
     public string Token { get; set; }
+
+    [Required]
+    [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
+    [MaxLength(100)]
+    [JsonIgnore]
     public string NewPassword { get; set; }
+
+    [Required]
+    [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
+    [JsonIgnore]
     public string ConfirmPassword { get; set; }
 }
 

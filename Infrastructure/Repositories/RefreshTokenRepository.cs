@@ -1,40 +1,37 @@
 using Application.Interfaces;
-using AutoMapper;
 using Domain.Entities;
 using Infrastructure.Persistence;
-using Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-public class RefreshTokenRepository : RepositoryCrud<RefreshToken, Guid, RefreshTokenDB>, IRefreshTokenRepository
+/// <summary>
+/// Repository for RefreshToken entity
+/// REFACTORED: Now uses 2-parameter pattern (no separate RefreshTokenDB model)
+/// </summary>
+public class RefreshTokenRepository : RepositoryCrud<RefreshToken, Guid>, IRefreshTokenRepository
 {
-    public RefreshTokenRepository(ApplicationDbContext dbContext, IMapper mapper) : base(dbContext, mapper)
+    public RefreshTokenRepository(ApplicationDbContext dbContext) : base(dbContext)
     {
     }
 
     public async Task<RefreshToken?> GetByTokenAsync(string token)
     {
-        var tokenDb = await _dbSet
-           .FirstOrDefaultAsync(t => t.Token == token);
-
-        return tokenDb == null ? null : MapToEntity(tokenDb);
+        return await _dbSet.FirstOrDefaultAsync(t => t.Token == token);
     }
 
     public async Task<IEnumerable<RefreshToken>> GetActiveTokensByUserIdAsync(Guid userId)
     {
-        var tokens = await _dbSet
-             .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow)
-             .ToListAsync();
-
-        return tokens.Select(MapToEntity);
+        return await _dbSet
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > DateTime.UtcNow)
+            .ToListAsync();
     }
 
     public async Task RevokeAllUserTokensAsync(Guid userId, string ipAddress, string reason)
     {
         var tokens = await _dbSet
-        .Where(t => t.UserId == userId && t.RevokedAt == null)
-        .ToListAsync();
+            .Where(t => t.UserId == userId && t.RevokedAt == null)
+            .ToListAsync();
 
         foreach (var token in tokens)
         {

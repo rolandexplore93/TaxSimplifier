@@ -4,15 +4,27 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to verify and complete 2FA setup
+/// This class now serves as BOTH the DTO and Command
+/// </summary>
 // User can only verify 2FA for themselves
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class Verify2FACommand : IRequest<bool>
 {
+    [JsonIgnore]
     public Guid UserId { get; set; }
+
+    [Required]
+    [StringLength(6, MinimumLength = 6, ErrorMessage = "Code must be 6 digits")]
     public string Code { get; set; }
+
+    [Required]
     public string Secret { get; set; }
 }
 

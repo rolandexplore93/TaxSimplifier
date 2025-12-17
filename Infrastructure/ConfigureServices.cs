@@ -2,7 +2,6 @@
 using Application.Interfaces;
 using Application.Services.Identity;
 using Application.Settings;
-using Domain.Entities;
 using Infrastructure.Logging;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
@@ -106,6 +105,7 @@ public static class ConfigureServices
         services.AddScoped<IDataSeedingService, DataSeedingService>();
         services.AddScoped<IRoleManagementService, RoleManagementService>();
         services.AddScoped<IUserIdEncryptionService, UserIdEncryptionService>();
+        services.AddScoped<IReferralService, ReferralService>();
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();
         services.AddRepositories();
@@ -144,9 +144,16 @@ public static class ConfigureServices
     private static void AddRepositories(this IServiceCollection services)
     {
         services.AddScoped<IWaitlistRepository, WaitlistRepository>();
-        services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<IUserIpAccessor, UserIpAccessor>();
+
+        // Referral System Repositories
+        services.AddScoped<IReferralCodeRepository, ReferralCodeRepository>();
+        services.AddScoped<IReferralRewardTierRepository, ReferralRewardTierRepository>();
+        services.AddScoped<IReferralTrackingRepository, ReferralTrackingRepository>();
+        services.AddScoped<IReferralTransactionRepository, ReferralTransactionRepository>();
+        services.AddScoped<IReferralAccountRepository, ReferralAccountRepository>();
     }
 }

@@ -7,6 +7,25 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
+// NEW: 2-parameter version for entities WITHOUT separate DB models
+/// <summary>
+/// Repository for entities that are used directly in the database (no separate DB model)
+/// Use this when Domain entity and DB schema are identical
+/// </summary>
+public abstract class RepositoryCrud<TEntity, TKey> : RepositoryCrudBase<ApplicationDbContext, TEntity, TKey, TEntity>
+    where TEntity : BaseEntity<TKey>
+    where TKey : IEquatable<TKey>
+{
+    public RepositoryCrud(ApplicationDbContext dbContext) : base(dbContext, null!) // No mapper needed
+    {
+    }
+}
+
+// EXISTING: 3-parameter version for entities WITH separate DB models (e.g., Referral system)
+/// <summary>
+/// Repository for entities that have a separate DB model
+/// Use this when Domain entity differs from DB schema (e.g., complex mappings)
+/// </summary>
 public abstract class RepositoryCrud<TEntity, TKey, TModel> : RepositoryCrudBase<ApplicationDbContext, TEntity, TKey, TModel>
     where TEntity : BaseEntity<TKey>
     where TModel : class, IDatabaseModel<TKey>
@@ -20,16 +39,18 @@ public abstract class RepositoryCrud<TEntity, TKey, TModel> : RepositoryCrudBase
 public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : RepositoryBase<TContext>, IRepositoryCrud<TEntity, TKey>
     where TContext : DbContext
     where TEntity : BaseEntity<TKey>
-    where TModel : class, IDatabaseModel<TKey>
+    where TModel : class
     where TKey : IEquatable<TKey>
 {
     protected readonly DbSet<TModel> _dbSet;
-    protected readonly IMapper _mapper;
+    protected readonly IMapper? _mapper;
+    private readonly bool _isSameType;
 
-    public RepositoryCrudBase(TContext dbContext, IMapper mapper) : base(dbContext)
+    public RepositoryCrudBase(TContext dbContext, IMapper? mapper) : base(dbContext)
     {
         _dbSet = _dbContext.Set<TModel>();
         _mapper = mapper;
+        _isSameType = typeof(TEntity) == typeof(TModel); // Check if entity and model are the same type
     }
 
     public async Task<TEntity> CreateAsync(TEntity entity)
@@ -76,10 +97,24 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
     }
 
     #region Mapping Methods
-    protected TEntity MapToEntity(TModel model) => _mapper.Map<TEntity>(model);
+    protected TEntity MapToEntity(TModel model)
+    {
+        // If Entity and Model are the same type, just cast
+        if (_isSameType)
+            return (TEntity)(object)model;
 
-    protected TModel MapToModel(TEntity entity) => _mapper.Map<TModel>(entity);
+        // Use AutoMapper
+        return _mapper!.Map<TEntity>(model);
+    }
 
+    protected TModel MapToModel(TEntity entity)
+    {
+        // If Entity and Model are the same type, just cast
+        if (_isSameType)
+            return (TModel)(object)entity;
+
+        // Use AutoMapper
+        return _mapper!.Map<TModel>(entity);
+    }
     #endregion
-
 }

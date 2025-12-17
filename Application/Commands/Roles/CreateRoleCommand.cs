@@ -3,13 +3,24 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.Commands.Roles;
 
+/// <summary>
+/// Command to create a new role
+/// This class now serves as BOTH the DTO and Command (eliminating CreateRoleRequest duplication)
+/// </summary>
 [Authorize(AuthorizationMethod.Write, AuthorizationResource.Roles)]
 public class CreateRoleCommand : IRequest<CreateRoleResult>
 {
+    [Required]
+    [MinLength(2)]
+    [MaxLength(50)]
+    [RegularExpression("^[a-zA-Z0-9_-]+$", ErrorMessage = "Role name can only contain letters, numbers, hyphens, and underscores")]
     public string Name { get; set; }
+
+    [MaxLength(500)]
     public string? Description { get; set; }
 }
 

@@ -4,14 +4,24 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to disable two-factor authentication
+/// This class now serves as BOTH the DTO and Command
+/// </summary>
 // User can only disable 2FA for themselves
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class Disable2FACommand : IRequest<bool>
 {
+    [JsonIgnore]
     public Guid UserId { get; set; }
+
+    [Required]
+    [StringLength(6, MinimumLength = 6, ErrorMessage = "Code must be 6 digits")]
     public string Code { get; set; }
 }
 

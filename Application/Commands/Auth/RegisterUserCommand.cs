@@ -4,25 +4,63 @@ using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to register a new user
+/// This class now serves as BOTH the DTO and Command (eliminating RegisterRequest duplication)
+/// </summary>
 public class RegisterUserCommand : IRequest<RegisterUserResult>
 {
+    [Required]
+    [MinLength(2)]
+    [MaxLength(100)]
     public string FirstName { get; set; }
+
+    [Required]
+    [MinLength(2)]
+    [MaxLength(100)]
     public string LastName { get; set; }
+
+    [Required]
+    [EmailAddress]
+    [MaxLength(255)]
     public string Email { get; set; }
+
+    [Phone]
+    [MaxLength(20)]
     public string? PhoneNumber { get; set; }
+
+    [Required]
+    [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
+    [MaxLength(100)]
     [JsonIgnore]
     public string Password { get; set; }
+
+    [Required]
+    [Compare(nameof(Password), ErrorMessage = "Passwords do not match")]
     [JsonIgnore]
     public string ConfirmPassword { get; set; }
+
+    [Required]
     public bool AgreeTermsAndConditions { get; set; }
+
     public RegistrationPath? FromPath { get; set; }
-    public UserRole Role { get; set; }
+
+    public UserRole Role { get; set; } = UserRole.TaxPayer;
+
+    [JsonIgnore] 
     public string? IpAddress { get; set; }
+
+    /// <summary>
+    /// Optional referral code (8 characters)
+    /// </summary>
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "Referral code must be 8 characters")]
+    public string? ReferralCode { get; set; }
 }
 
 public class RegisterUserResult
@@ -78,21 +116,29 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .IsInEnum()
             .When(x => x.FromPath.HasValue)
             .WithMessage("Invalid registration path");
+
+        RuleFor(x => x.ReferralCode)
+            .Length(8)
+            .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
+            .WithMessage("Referral code must be 8 characters");
     }
 }
 
 public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, RegisterUserResult>
 {
     private readonly IUserIdentityService _userIdentityService;
+    private readonly IReferralService _referralService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
 
     public RegisterUserCommandHandler(
         IUserIdentityService userIdentityService,
+        IReferralService referralService,
         ILoggerManager loggerManager,
         IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
+        _referralService = referralService;
         _loggerManager = loggerManager;
         _auditService = auditService;
     }
@@ -118,12 +164,55 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         _loggerManager.LogInfo("Starting user registration for email: {Email}", request.Email);
 
+        // Validate referral code if provided
+        Guid? referralCodeId = null;
+        Guid? referrerId = null;
+        if (!string.IsNullOrWhiteSpace(request.ReferralCode))
+        {
+            var referralCode = await _referralService.ValidateReferralCodeAsync(request.ReferralCode);
+            if (referralCode == null || !referralCode.IsValid())
+            {
+                _loggerManager.LogWarning("Invalid referral code provided during registration: {Code}", request.ReferralCode);
+                return new RegisterUserResult
+                {
+                    Success = false,
+                    Message = "Invalid or expired referral code",
+                    Errors = new[] { "The provided referral code is invalid or has expired" }
+                };
+            }
+
+            referralCodeId = referralCode.Id;
+            referrerId = referralCode.UserId;
+            _loggerManager.LogInfo("Valid referral code provided: {Code}", request.ReferralCode);
+        }
+
         try
         {
             var result = await _userIdentityService.RegisterUserAsync(request);
 
             if (result.Succeeded)
             {
+                // Track referral if code was provided
+                if (referralCodeId.HasValue && referrerId.HasValue)
+                {
+                    try
+                    {
+                        await _referralService.TrackReferralAsync(
+                            referralCodeId.Value,
+                            referrerId.Value,
+                            result.UserId,
+                            request.ReferralCode!);
+
+                        _loggerManager.LogInfo("Referral tracked: {ReferrerId} referred {RefereeId}",
+                            referrerId.Value, result.UserId);
+                    }
+                    catch (Exception ex)
+                    {
+                        _loggerManager.LogError("Failed to track referral for user {UserId}", ex, result.UserId);
+                        // Don't fail registration if referral tracking fails
+                    }
+                }
+
                 _loggerManager.LogInfo("User registered successfully: {Email} with role {Role} from path {FromPath}",
                     request.Email,
                     request.Role.ToString(),

@@ -3,14 +3,27 @@ using Application.Services.Identity;
 using Domain.Entities;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Waitlists;
 
+/// <summary>
+/// Command to join the waitlist
+/// This class now serves as BOTH the DTO and Command (eliminating CreateWaitlistRequest duplication)
+/// </summary>
 // Public endpoint - no authorization required (anyone can join waitlist)
 public class CreateWaitlistCommand : IRequest<bool>
 {
+    [Required]
+    [EmailAddress]
+    [MaxLength(255)]
     public string Email { get; set; }
+
+    [JsonIgnore] // Set by middleware
     public string IPAddress { get; set; }
+
+    [JsonIgnore] // Set automatically
     public DateTime CreatedOn { get; set; } = DateTime.Now;
 }
 

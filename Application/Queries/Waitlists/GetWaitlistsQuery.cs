@@ -4,17 +4,44 @@ using Authorization.Models;
 using Domain.Entities;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.Queries.Waitlists;
 
+/// <summary>
+/// Query to get waitlists with filtering and pagination
+/// This class now serves as BOTH the DTO and Query (eliminating GetWaitlistsRequest duplication)
+/// </summary>
 // Authenticated users can view waitlists
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.Waitlists)]
 public class GetWaitlistsQuery : IRequest<GetWaitlistsResult>
 {
+    /// <summary>
+    /// Filter waitlists by email (partial match)
+    /// </summary>
+    [EmailAddress]
     public string? EmailFilter { get; set; }
+
+    /// <summary>
+    /// Filter waitlists created from this date
+    /// </summary>
     public DateTime? FromDate { get; set; }
+
+    /// <summary>
+    /// Filter waitlists created up to this date
+    /// </summary>
     public DateTime? ToDate { get; set; }
+
+    /// <summary>
+    /// Page number (default: 1)
+    /// </summary>
+    [Range(1, int.MaxValue, ErrorMessage = "Page number must be at least 1")]
     public int PageNumber { get; set; } = 1;
+
+    /// <summary>
+    /// Page size (default: 100, max: 1000)
+    /// </summary>
+    [Range(1, 1000, ErrorMessage = "Page size must be between 1 and 1000")]
     public int PageSize { get; set; } = 100;
 }
 

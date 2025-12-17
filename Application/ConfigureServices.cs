@@ -1,9 +1,8 @@
-﻿using Microsoft.Extensions.DependencyInjection;
-using FluentValidation;
-using System.Reflection;
-using Application.Common.Mappings;
+﻿//using Application.Common.Mappings;
 using Authorization.Behaviors;
 using Authorization.Services;
+using Microsoft.Extensions.DependencyInjection;
+using System.Reflection;
 
 namespace Application;
 
@@ -28,6 +27,6 @@ public static class ConfigureServices
 
     public static void AddApplicationAutomapper(this IServiceCollection services, Assembly[] assemblies)
     {
-        services.AddAutoMapper(config => config.AddProfile(new MappingProfiles(assemblies)));
+        //services.AddAutoMapper(config => config.AddProfile(new MappingProfiles(assemblies)));
     }
 }

@@ -4,16 +4,36 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
+
+/// <summary>
+/// Command to change password for authenticated user
+/// This class now serves as BOTH the DTO and Command (eliminating ChangePasswordRequest duplication)
+/// </summary>
 
 // User can only change their own password (owner access)
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class ChangePasswordCommand : IRequest<ChangePasswordResult>
 {
+    [JsonIgnore] // Set from ClaimsPrincipal in controller
     public Guid UserId { get; set; }
+
+    [Required]
+    [JsonIgnore]
     public string CurrentPassword { get; set; }
+
+    [Required]
+    [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
+    [MaxLength(100)]
+    [JsonIgnore]
     public string NewPassword { get; set; }
+
+    [Required]
+    [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
+    [JsonIgnore]
     public string ConfirmNewPassword { get; set; }
 }
 

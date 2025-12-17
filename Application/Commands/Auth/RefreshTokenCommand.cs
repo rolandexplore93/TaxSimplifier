@@ -2,12 +2,21 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to refresh access token
+/// This class now serves as BOTH the DTO and Command (eliminating RefreshTokenRequest duplication)
+/// </summary>
 public class RefreshTokenCommand : IRequest<RefreshTokenResult>
 {
+    [Required]
     public string RefreshToken { get; set; }
+
+    [JsonIgnore]
     public string IpAddress { get; set; }
 }
 

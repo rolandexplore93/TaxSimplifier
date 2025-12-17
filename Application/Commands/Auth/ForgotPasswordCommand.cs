@@ -2,11 +2,19 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to request password reset
+/// This class now serves as BOTH the DTO and Command (eliminating ForgotPasswordRequest duplication)
+/// </summary>
 public class ForgotPasswordCommand : IRequest<bool>
 {
+    [Required]
+    [EmailAddress]
+    [MaxLength(255)]
     public string Email { get; set; }
 }
 

@@ -1,15 +1,27 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to confirm user email
+/// This class now serves as BOTH the DTO and Command (eliminating ConfirmEmailRequest duplication)
+/// </summary>
 public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 {
+    [Required]
     public string EncryptedUserId { get; set; }
+
+    [Required]
     public string Token { get; set; }
+
+    public string? FromPath { get; set; }
 }
 
 public class ConfirmEmailResult
@@ -18,7 +30,7 @@ public class ConfirmEmailResult
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public string Email { get; set; }
-    public RegistrationPath? FromPath { get; set; }
+    public string? FromPath { get; set; }
     public IEnumerable<string> Roles { get; set; } = new List<string>();
 }
 
@@ -27,51 +39,88 @@ public class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmailComman
     public ConfirmEmailCommandValidator()
     {
         RuleFor(x => x.EncryptedUserId)
-            .NotEmpty()
-            .WithMessage("Encrypted user ID is required");
+   .NotEmpty()
+   .WithMessage("User ID is required");
 
         RuleFor(x => x.Token)
-            .NotEmpty()
-            .WithMessage("Email confirmation token is required");
+         .NotEmpty()
+               .WithMessage("Confirmation token is required");
     }
 }
 
 public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, ConfirmEmailResult>
 {
     private readonly IUserIdentityService _userIdentityService;
+    private readonly IReferralService _referralService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public ConfirmEmailCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        IReferralService referralService,
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
+        _referralService = referralService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
     public async Task<ConfirmEmailResult> Handle(ConfirmEmailCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Email confirmation attempt for user: {UserId}", request.EncryptedUserId);
+        _loggerManager.LogInfo("Email confirmation attempt");
 
-        try
+        var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, request.Token);
+
+        if (result.Success)
         {
-            var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, request.Token);
+            _loggerManager.LogInfo("Email confirmed successfully for user: {Email}", result.Email);
 
-            if (result.Success)
+            // Generate referral code for the user
+            try
             {
-                _loggerManager.LogInfo("Email confirmed successfully for user: {UserId}", request.EncryptedUserId);
+                var userId = Guid.Parse(await ExtractUserIdFromEmailResultAsync(result.Email));
+                var referralCode = await _referralService.GenerateReferralCodeAsync(userId);
+                _loggerManager.LogInfo("Generated referral code {Code} for user {UserId}", referralCode.Code, userId);
             }
-            else
+            catch (Exception ex)
             {
-                _loggerManager.LogWarning("Email confirmation failed for user: {UserId}", request.EncryptedUserId);
+                _loggerManager.LogError("Failed to generate referral code after email confirmation", ex);
+                // Don't fail confirmation if referral code generation fails
             }
 
-            return result;
+            // Credit activation bonus if user was referred
+            try
+            {
+                var userId = Guid.Parse(await ExtractUserIdFromEmailResultAsync(result.Email));
+                await _referralService.CreditActivationBonusAsync(userId);
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError("Failed to credit activation bonus", ex);
+                // Don't fail confirmation if bonus crediting fails
+            }
+
+            await _auditService.LogAsync(
+                AuditActionTags.EMAIL_CONFIRMED,
+                null, // UserId not easily available here
+                result.Email,
+                result.Roles.ToList(),
+                null,
+                null,
+                null,
+                JsonSerializer.Serialize(new { result.Email, result.FirstName, result.LastName }),
+                AuditSeverity.Information
+            );
         }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Error during email confirmation for user {UserId}", ex, request.EncryptedUserId);
-            return new ConfirmEmailResult { Success = false };
-        }
+
+        return result;
+    }
+
+    private async Task<string> ExtractUserIdFromEmailResultAsync(string email)
+    {
+        var userDetails = await _userIdentityService.GetUserByEmailAsync(email);
+        return userDetails.Id.ToString();
     }
 }

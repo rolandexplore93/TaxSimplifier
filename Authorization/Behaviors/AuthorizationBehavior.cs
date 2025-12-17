@@ -1,11 +1,9 @@
 using Authorization.Attributes;
-using Authorization.Models;
 using Authorization.Requirements;
 using Authorization.Services;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using System.Reflection;
-using System.Security.Claims;
 
 namespace Authorization.Behaviors;
 

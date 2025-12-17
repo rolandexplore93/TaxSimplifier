@@ -4,14 +4,23 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
- // User can only enable 2FA for themselves
+/// <summary>
+/// Command to enable two-factor authentication
+/// This class now serves as BOTH the DTO and Command
+/// </summary>
+// User can only enable 2FA for themselves
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class Enable2FACommand : IRequest<Enable2FAResult>
 {
+    [JsonIgnore]
     public Guid UserId { get; set; }
+
+    [StringLength(6, MinimumLength = 6)]
     public string? VerificationCode { get; set; } // Optional: for verification after setup
 }
 

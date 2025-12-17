@@ -5,9 +5,14 @@ using MediatR;
 
 namespace Application.Queries.Waitlists;
 
-public class GetWaitlistByIdQuery : IRequest<Waitlist?>
+public class GetWaitlistByIdQuery : IRequest<GetWaitlistResult>
 {
     public int Id { get; set; }
+}
+
+public class GetWaitlistResult
+{
+    public Waitlist? Waitlist { get; set; }
 }
 
 public class GetWaitlistByIdQueryValidator : AbstractValidator<GetWaitlistByIdQuery>
@@ -20,7 +25,7 @@ public class GetWaitlistByIdQueryValidator : AbstractValidator<GetWaitlistByIdQu
     }
 }
 
-public class GetWaitlistByIdQueryHandler : IRequestHandler<GetWaitlistByIdQuery, Waitlist?>
+public class GetWaitlistByIdQueryHandler : IRequestHandler<GetWaitlistByIdQuery, GetWaitlistResult>
 {
     private readonly IWaitlistRepository _waitlistRepository;
 
@@ -29,7 +34,7 @@ public class GetWaitlistByIdQueryHandler : IRequestHandler<GetWaitlistByIdQuery,
         _waitlistRepository = waitlistRepository;
     }
 
-  public async Task<Waitlist?> Handle(GetWaitlistByIdQuery request, CancellationToken cancellationToken)
+  public async Task<GetWaitlistResult> Handle(GetWaitlistByIdQuery request, CancellationToken cancellationToken)
     {
         var waitlist = await _waitlistRepository.GetByIdAsync(request.Id);
         return waitlist;

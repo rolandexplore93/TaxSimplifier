@@ -2,12 +2,18 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 using System.IdentityModel.Tokens.Jwt;
 
 namespace Application.Queries.Auth;
 
+/// <summary>
+/// Query to verify if a token is valid
+/// This class now serves as BOTH the DTO and Query
+/// </summary>
 public class VerifyTokenQuery : IRequest<VerifyTokenResult>
 {
+    [Required]
     public string Token { get; set; }
 }
 

@@ -3,13 +3,10 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
-using Domain.Enums;
 using Infrastructure.Extensions;
 using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
 using System.Data;
-using System.Net;
-using static QRCoder.PayloadGenerator;
 
 namespace Infrastructure.Services;
 
@@ -198,7 +195,7 @@ public class IdentityService : IUserIdentityService
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Email = user.Email,
-                    FromPath = user.FromPath,
+                    FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
                     Roles = roles
                 };
             }

@@ -1,11 +1,11 @@
-﻿using Application.Common.Mappings;
+﻿//using Application.Common.Mappings;
 using Domain.Entities;
 using Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 
 namespace Infrastructure.Persistence.Models;
 
-public class ApplicationIdentityUser : IdentityUser<Guid>, IMapFrom<User>
+public class ApplicationIdentityUser : IdentityUser<Guid>
 {
     public string FirstName { get; set; }
     public string LastName { get; set; }

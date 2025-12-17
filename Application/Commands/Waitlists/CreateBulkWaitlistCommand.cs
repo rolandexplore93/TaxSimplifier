@@ -5,17 +5,28 @@ using Authorization.Models;
 using Domain.Entities;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
 
 namespace Application.Commands.Waitlists;
 
+/// <summary>
+/// Command to bulk add waitlist entries
+/// This class now serves as BOTH the DTO and Command (eliminating CreateBulkWaitlistRequest duplication)
+/// </summary>
 [Authorize(AuthorizationMethod.Write, AuthorizationResource.Waitlists)]
 public class CreateBulkWaitlistCommand : IRequest<CreateBulkWaitlistResult>
 {
+    [Required]
+    [MinLength(1, ErrorMessage = "At least one waitlist entry is required")]
+    [MaxLength(1000, ErrorMessage = "Cannot process more than 1000 entries at once")]
     public List<WaitlistEntry> Entries { get; set; } = new();
 }
 
 public class WaitlistEntry
 {
+    [Required]
+    [EmailAddress]
+    [MaxLength(255)]
     public string Email { get; set; }
     public string? IPAddress { get; set; }
     public DateTime? CreatedOn { get; set; }
@@ -34,9 +45,9 @@ public class CreateBulkWaitlistCommandValidator : AbstractValidator<CreateBulkWa
 {
     public CreateBulkWaitlistCommandValidator()
     {
-      RuleFor(x => x.Entries)
-       .NotEmpty()
-       .WithMessage("At least one waitlist entry is required");
+        RuleFor(x => x.Entries)
+         .NotEmpty()
+         .WithMessage("At least one waitlist entry is required");
 
         RuleFor(x => x.Entries)
         .Must(entries => entries.Count <= 1000)
@@ -65,7 +76,7 @@ public class CreateBulkWaitlistCommandHandler : IRequestHandler<CreateBulkWaitli
 
     public CreateBulkWaitlistCommandHandler(IWaitlistRepository waitlistRepository, IUserIpAccessor userIpAccessor)
     {
-       _waitlistRepository = waitlistRepository;
+        _waitlistRepository = waitlistRepository;
         _userIpAccessor = userIpAccessor;
     }
 
@@ -80,33 +91,33 @@ public class CreateBulkWaitlistCommandHandler : IRequestHandler<CreateBulkWaitli
         var duplicateEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var ipAddress = _userIpAccessor.GetUserIp();
 
-      foreach (var entry in request.Entries)
-      {
-        try
+        foreach (var entry in request.Entries)
         {
-            // Check for duplicates within the batch
-            if (!duplicateEmails.Add(entry.Email)) 
+            try
+            {
+                // Check for duplicates within the batch
+                if (!duplicateEmails.Add(entry.Email))
+                {
+                    result.FailedEmails.Add(entry.Email);
+                    result.Errors.Add($"Duplicate email in batch: {entry.Email}");
+                    continue;
+                }
+
+                var waitlist = new Waitlist
+                {
+                    Email = entry.Email.Trim().ToLowerInvariant(),
+                    IPAddress = string.IsNullOrWhiteSpace(entry.IPAddress) ? ipAddress : entry.IPAddress,
+                    CreatedOn = entry.CreatedOn ?? DateTime.UtcNow
+                };
+
+                waitlists.Add(waitlist);
+            }
+            catch (Exception ex)
             {
                 result.FailedEmails.Add(entry.Email);
-                result.Errors.Add($"Duplicate email in batch: {entry.Email}");
-                continue;
+                result.Errors.Add($"Error processing {entry.Email}: {ex.Message}");
             }
-
-            var waitlist = new Waitlist
-            {
-                Email = entry.Email.Trim().ToLowerInvariant(),
-                IPAddress = string.IsNullOrWhiteSpace(entry.IPAddress) ? ipAddress : entry.IPAddress,
-                CreatedOn = entry.CreatedOn ?? DateTime.UtcNow
-            };
-
-            waitlists.Add(waitlist);
         }
-        catch (Exception ex) 
-        {
-            result.FailedEmails.Add(entry.Email);
-            result.Errors.Add($"Error processing {entry.Email}: {ex.Message}");
-        }
-      }
 
         // Bulk insert
         if (waitlists.Any())
@@ -116,11 +127,11 @@ public class CreateBulkWaitlistCommandHandler : IRequestHandler<CreateBulkWaitli
                 await _waitlistRepository.CreateBulkAsync(waitlists);
                 result.SuccessCount = waitlists.Count;
             }
-            catch (Exception ex) 
+            catch (Exception ex)
             {
                 // If bulk insert fails, try individual inserts to identify problematic records
                 result.Errors.Add($"Bulk insert failed: {ex.Message}. Attempting individual inserts...");
-             
+
                 foreach (var waitlist in waitlists)
                 {
                     try

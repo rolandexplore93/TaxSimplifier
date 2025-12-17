@@ -3,13 +3,25 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Roles;
 
+/// <summary>
+/// Command to update an existing role
+/// This class now serves as BOTH the DTO and Command (eliminating UpdateRoleRequest duplication)
+/// </summary>
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Roles)]
 public class UpdateRoleCommand : IRequest<UpdateRoleResult>
 {
+    [JsonIgnore]
     public Guid RoleId { get; set; }
+
+    [Required]
+    [MinLength(2)]
+    [MaxLength(50)]
+    [RegularExpression("^[a-zA-Z0-9_-]+$", ErrorMessage = "Role name can only contain letters, numbers, hyphens, and underscores")]
     public string Name { get; set; }
 }
 

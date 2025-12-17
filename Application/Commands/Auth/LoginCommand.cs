@@ -4,13 +4,27 @@ using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
+/// <summary>
+/// Command to login a user
+/// This class now serves as BOTH the DTO and Command (eliminating LoginRequest duplication)
+/// </summary>
 public class LoginCommand : IRequest<LoginResult>
 {
+    [Required]
+    [EmailAddress]
+    [MaxLength(255)]
     public string Email { get; set; }
+
+    [Required]
+    [JsonIgnore]
     public string Password { get; set; }
+
+    [JsonIgnore]
     public string IpAddress { get; set; }
 }
 

@@ -1,11 +1,9 @@
 using Application.Commands.Roles;
 using Application.Queries.Roles;
-using AutoMapper;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.DTO.Common;
-using Presentation.DTO.Roles;
 
 namespace Presentation.Controllers;
 
@@ -15,12 +13,10 @@ namespace Presentation.Controllers;
 public class RoleController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IMapper _mapper;
 
-    public RoleController(IMediator mediator, IMapper mapper)
+    public RoleController(IMediator mediator)
     {
         _mediator = mediator;
-        _mapper = mapper;
     }
 
     /// <summary>
@@ -67,9 +63,8 @@ public class RoleController : ControllerBase
     [HttpPost]
     [ProducesResponseType(typeof(BaseResponse<CreateRoleResult>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(BaseResponse<CreateRoleResult>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<BaseResponse<CreateRoleResult>>> CreateRole([FromBody] CreateRoleRequest request)
+    public async Task<ActionResult<BaseResponse<CreateRoleResult>>> CreateRole([FromBody] CreateRoleCommand command)
     {
-        var command = _mapper.Map<CreateRoleCommand>(request);
         var result = await _mediator.Send(command);
 
         if (result.Success)
@@ -91,9 +86,8 @@ public class RoleController : ControllerBase
     [ProducesResponseType(typeof(BaseResponse<UpdateRoleResult>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<BaseResponse<UpdateRoleResult>>> UpdateRole(
         Guid roleId,
-        [FromBody] UpdateRoleRequest request)
+        [FromBody] UpdateRoleCommand command)
     {
-        var command = _mapper.Map<UpdateRoleCommand>(request);
         command.RoleId = roleId;
 
         var result = await _mediator.Send(command);
