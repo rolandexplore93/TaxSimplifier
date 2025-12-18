@@ -37,6 +37,6 @@ public class GetWaitlistByIdQueryHandler : IRequestHandler<GetWaitlistByIdQuery,
   public async Task<GetWaitlistResult> Handle(GetWaitlistByIdQuery request, CancellationToken cancellationToken)
     {
         var waitlist = await _waitlistRepository.GetByIdAsync(request.Id);
-        return waitlist;
+        return new GetWaitlistResult { Waitlist = waitlist };
     }
 }
