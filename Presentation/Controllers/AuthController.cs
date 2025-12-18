@@ -33,7 +33,7 @@ public class AuthController : ControllerBase
     /// Register a new user account
     /// </summary>
     [HttpPost("register")]
-    public async Task<ActionResult<BaseResponse<RegisterUserResult>>> Register([FromBody] RegisterUserCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> Register([FromBody] RegisterUserCommand command)
     {
         _loggerManager.LogInfo("Registration attempt for email: {Email}", command.Email);
 
@@ -46,18 +46,15 @@ public class AuthController : ControllerBase
 
             if (result.Success)
             {
-                return Ok(new BaseResponse<RegisterUserResult>(
-                    true,
-                    "Registration successful! Please check your email to confirm your account.",
-                    result));
+                return Ok(new BaseResponse<object>(true, result.Message, null));
             }
 
-            return BadRequest(new BaseResponse<RegisterUserResult>(false, result.Message, null, result.Errors));
+            return BadRequest(new BaseResponse<object>(false, result.Message, null, result.Errors));
         }
         catch (Exception ex)
         {
             _loggerManager.LogError("Registration error for {Email}", ex, command.Email);
-            return StatusCode(500, new BaseResponse<RegisterUserResult>(false, "An error occurred during registration. Please try again later.", null));
+            return StatusCode(500, new BaseResponse<object>(false, "An error occurred during registration. Please try again later.", null));
         }
     }
 

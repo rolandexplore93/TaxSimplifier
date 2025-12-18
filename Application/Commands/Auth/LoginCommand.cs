@@ -38,7 +38,7 @@ public class LoginResult
     public string RefreshToken { get; set; }
     public DateTime AccessTokenExpiration { get; set; }
     public DateTime RefreshTokenExpiration { get; set; }
-    public IEnumerable<string> Roles { get; set; } = new List<string>();
+    public IReadOnlyList<string> Roles { get; set; } = new List<string>();
     public bool Success { get; set; }
     public bool RequiresTwoFactor { get; set; }
     public bool IsLockedOut { get; set; }
@@ -146,7 +146,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 RefreshToken = refreshToken,
                 AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
                 RefreshTokenExpiration = DateTime.UtcNow.AddDays(7),
-                Roles = loginResult.Roles,
+                Roles = loginResult.Roles.ToList(),
                 Success = true
             };
         }

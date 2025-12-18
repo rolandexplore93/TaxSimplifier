@@ -6,6 +6,7 @@ using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
@@ -16,7 +17,11 @@ namespace Application.Commands.Auth;
 public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 {
     [Required]
-    public string EncryptedUserId { get; set; }
+    public string AltToks { get; set; }
+
+    //[Required]
+    [JsonIgnore]
+    public string EncryptedUserId => AltToks;
 
     [Required]
     public string Token { get; set; }
@@ -27,24 +32,25 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 public class ConfirmEmailResult
 {
     public bool Success { get; set; }
+    public Guid UserId { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public string Email { get; set; }
     public string? FromPath { get; set; }
-    public IEnumerable<string> Roles { get; set; } = new List<string>();
+    public IReadOnlyList<string> Roles { get; set; } = new List<string>();
 }
 
 public class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmailCommand>
 {
     public ConfirmEmailCommandValidator()
     {
-        RuleFor(x => x.EncryptedUserId)
-   .NotEmpty()
-   .WithMessage("User ID is required");
+        RuleFor(x => x.AltToks)
+            .NotEmpty()
+            .WithMessage("AltToks is required");
 
         RuleFor(x => x.Token)
-         .NotEmpty()
-               .WithMessage("Confirmation token is required");
+            .NotEmpty()
+                .WithMessage("Confirmation token is required");
     }
 }
 

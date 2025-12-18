@@ -28,7 +28,7 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
 
     [Required]
     [EmailAddress]
-    [MaxLength(255)]
+    [MaxLength(100)]
     public string Email { get; set; }
 
     [Phone]
@@ -38,12 +38,12 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     [Required]
     [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
     [MaxLength(100)]
-    [JsonIgnore]
+    //[JsonIgnore]
     public string Password { get; set; }
 
     [Required]
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match")]
-    [JsonIgnore]
+    //[JsonIgnore]
     public string ConfirmPassword { get; set; }
 
     [Required]
@@ -51,6 +51,7 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
 
     public RegistrationPath? FromPath { get; set; }
 
+    [JsonIgnore]
     public UserRole Role { get; set; } = UserRole.TaxPayer;
 
     [JsonIgnore] 
@@ -65,11 +66,11 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
 
 public class RegisterUserResult
 {
-    public Guid UserId { get; set; }
-    public string Email { get; set; }
+    //public Guid UserId { get; set; }
+    //public string Email { get; set; }
     public bool Success { get; set; }
     public string Message { get; set; }
-    public RegistrationPath? FromPath { get; set; }
+    //public RegistrationPath? FromPath { get; set; }
     public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
@@ -172,18 +173,17 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             var referralCode = await _referralService.ValidateReferralCodeAsync(request.ReferralCode);
             if (referralCode == null || !referralCode.IsValid())
             {
-                _loggerManager.LogWarning("Invalid referral code provided during registration: {Code}", request.ReferralCode);
+                _loggerManager.LogWarning("User {Email} registration: Invalid referral code {Code} provided", request.Email, request.ReferralCode);
                 return new RegisterUserResult
                 {
                     Success = false,
-                    Message = "Invalid or expired referral code",
+                    Message = "Invalid or expired referral code.",
                     Errors = new[] { "The provided referral code is invalid or has expired" }
                 };
             }
 
             referralCodeId = referralCode.Id;
             referrerId = referralCode.UserId;
-            _loggerManager.LogInfo("Valid referral code provided: {Code}", request.ReferralCode);
         }
 
         try
@@ -203,19 +203,19 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                             result.UserId,
                             request.ReferralCode!);
 
-                        _loggerManager.LogInfo("Referral tracked: {ReferrerId} referred {RefereeId}",
-                            referrerId.Value, result.UserId);
+                        _loggerManager.LogInfo("User {Email} registration - Referral tracked: {ReferrerId} referred {RefereeId}",
+                            request.Email, referrerId.Value, result.UserId);
                     }
                     catch (Exception ex)
                     {
-                        _loggerManager.LogError("Failed to track referral for user {UserId}", ex, result.UserId);
+                        _loggerManager.LogError("Failed to track referral for user {UserId}. [ReferralId {ReferralId} - ReferralCode {ReferralCode}]", ex, 
+                            result.UserId, referrerId.Value, referralCodeId.Value);
                         // Don't fail registration if referral tracking fails
                     }
                 }
 
-                _loggerManager.LogInfo("User registered successfully: {Email} with role {Role} from path {FromPath}",
+                _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ",
                     request.Email,
-                    request.Role.ToString(),
                     request.FromPath?.ToString() ?? "Unknown");
 
                 await _auditService.LogAsync(
@@ -226,17 +226,18 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                     request.IpAddress,
                     null, // userAgent
                     null, // taxProfileId
-                    JsonSerializer.Serialize(request),
+                    JsonSerializer.Serialize(SanitizeRequestForAudit(request)),
+                    //JsonSerializer.Serialize(request),
                     AuditSeverity.Information
                 );
 
                 return new RegisterUserResult
                 {
-                    UserId = result.UserId,
-                    Email = request.Email,
+                    //UserId = result.UserId,
+                    //Email = request.Email,
                     Success = true,
-                    Message = "User registered successfully. Please check your email to confirm your account.",
-                    FromPath = request.FromPath
+                    Message = "Account creation is successful. Please check your email to confirm your account.",
+                    //FromPath = request.FromPath
                 };
             }
 
@@ -247,18 +248,18 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             return new RegisterUserResult
             {
                 Success = false,
-                Message = "User registration failed",
+                Message = "Account creation failed. Try again later or contact support for help!",
                 Errors = result.Errors
             };
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error during user registration for {Email}", ex, request.Email);
+            _loggerManager.LogError("Error during user {Email} registration", ex, request.Email);
             return new RegisterUserResult
             {
                 Success = false,
-                Message = "An error occurred during registration",
-                Errors = new[] { "An unexpected error occurred. Please try again later." }
+                Message = "An unexpected error occurred. Please try again later.",
+                Errors = new[] { "An error occurred during account creation." }
             };
         }
     }

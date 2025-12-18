@@ -192,11 +192,12 @@ public class IdentityService : IUserIdentityService
                 return new ConfirmEmailResult
                 {
                     Success = true,
+                    UserId = user.Id,
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Email = user.Email,
                     FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
-                    Roles = roles
+                    Roles = roles.ToList().AsReadOnly()
                 };
             }
 

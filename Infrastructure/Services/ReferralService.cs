@@ -131,7 +131,7 @@ public class ReferralService : IReferralService
         var existingTracking = await _trackingRepository.GetByRefereeIdAsync(refereeId);
         if (existingTracking != null)
         {
-            throw new InvalidOperationException("This user has already been referred");
+            throw new InvalidOperationException($"User {refereeId} has already been referred by another user");
         }
 
         // Prevent self-referral

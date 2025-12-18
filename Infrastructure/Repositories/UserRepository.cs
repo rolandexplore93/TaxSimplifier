@@ -3,7 +3,6 @@ using AutoMapper;
 using AutoMapper.QueryableExtensions;
 using Domain.Entities;
 using Infrastructure.Extensions;
-using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
 

@@ -23,7 +23,7 @@ public class EmailService : IEmailService
 
     public async Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string encryptedUserId, string token)
     {
-        var confirmationUrl = $"{_emailSettings.BaseUrl}/auth/confirm-email?u={Uri.EscapeDataString(encryptedUserId)}&token={Uri.EscapeDataString(token)}";
+        var confirmationUrl = $"{_emailSettings.BaseUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(encryptedUserId)}&token={Uri.EscapeDataString(token)}";
 
         var htmlContent = $@"
         <!DOCTYPE html>
