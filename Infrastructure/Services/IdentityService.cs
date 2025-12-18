@@ -287,12 +287,255 @@ public class IdentityService : IUserIdentityService
             EmailConfirmed = user.EmailConfirmed,
             PhoneNumberConfirmed = user.PhoneNumberConfirmed,
             TwoFactorEnabled = user.TwoFactorEnabled,
+            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
             CreatedAt = user.CreatedAt,
             Roles = roles
         };
     }
 
-    // Legacy methods
+    // ========== USER MANAGEMENT METHODS ==========
+
+    public async Task<UserCreationResult> CreateUserAsync(
+        string email,
+        string password,
+        string firstName,
+        string lastName,
+        string? phoneNumber,
+        string role,
+        bool skipEmailConfirmation = false)
+    {
+        var existingUser = await _userManager.FindByEmailAsync(email);
+        if (existingUser != null)
+        {
+            return new UserCreationResult
+            {
+                Succeeded = false,
+                Errors = new[] { "A user with this email address already exists" }
+            };
+        }
+
+        var user = new ApplicationIdentityUser
+        {
+            Id = Domain.Common.UUID.CreateVersion7(),
+            UserName = email,
+            Email = email,
+            FirstName = firstName,
+            LastName = lastName,
+            PhoneNumber = phoneNumber,
+            EmailConfirmed = skipEmailConfirmation,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        var result = await _userManager.CreateAsync(user, password);
+
+        if (!result.Succeeded)
+        {
+            return new UserCreationResult
+            {
+                Succeeded = false,
+                Errors = result.Errors.Select(e => e.Description)
+            };
+        }
+
+        if (!await _roleManager.RoleExistsAsync(role))
+        {
+            await _roleManager.CreateAsync(new IdentityRole<Guid>
+            {
+                Id = Domain.Common.UUID.CreateVersion7(),
+                Name = role
+            });
+        }
+
+        await _userManager.AddToRoleAsync(user, role);
+
+        if (!skipEmailConfirmation)
+        {
+            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var encryptedUserId = _encryptionService.Encrypt(user.Id);
+            await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
+        }
+
+        return new UserCreationResult { Succeeded = true };
+    }
+
+    public async Task<UserUpdateResult> UpdateUserAsync(
+        Guid userId,
+        string? firstName = null,
+        string? lastName = null,
+        string? phoneNumber = null,
+        string? email = null)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+        {
+            return new UserUpdateResult
+            {
+                Succeeded = false,
+                Errors = new[] { "User not found" }
+            };
+        }
+
+        var hasChanges = false;
+
+        if (!string.IsNullOrWhiteSpace(firstName) && firstName != user.FirstName)
+        {
+            user.FirstName = firstName;
+            hasChanges = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(lastName) && lastName != user.LastName)
+        {
+            user.LastName = lastName;
+            hasChanges = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(phoneNumber) && phoneNumber != user.PhoneNumber)
+        {
+            user.PhoneNumber = phoneNumber;
+            hasChanges = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(email) && email != user.Email)
+        {
+            var existingUser = await _userManager.FindByEmailAsync(email);
+            if (existingUser != null && existingUser.Id != userId)
+            {
+                return new UserUpdateResult
+                {
+                    Succeeded = false,
+                    Errors = new[] { "This email address is already in use" }
+                };
+            }
+
+            user.Email = email;
+            user.UserName = email;
+            user.EmailConfirmed = false;
+            hasChanges = true;
+
+            var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            var encryptedUserId = _encryptionService.Encrypt(user.Id);
+            await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, token);
+        }
+
+        if (!hasChanges)
+        {
+            return new UserUpdateResult { Succeeded = true };
+        }
+
+        var result = await _userManager.UpdateAsync(user);
+
+        return new UserUpdateResult
+        {
+            Succeeded = result.Succeeded,
+            Errors = result.Errors.Select(e => e.Description)
+        };
+    }
+
+    public async Task<UserOperationResult> DeactivateUserAsync(Guid userId)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+        {
+            return new UserOperationResult
+            {
+                Succeeded = false,
+                Errors = new[] { "User not found" }
+            };
+        }
+
+        user.LockoutEnabled = true;
+        user.LockoutEnd = DateTimeOffset.MaxValue;
+
+        var result = await _userManager.UpdateAsync(user);
+
+        return new UserOperationResult
+        {
+            Succeeded = result.Succeeded,
+            Errors = result.Errors.Select(e => e.Description)
+        };
+    }
+
+    public async Task<IEnumerable<UserDetailsResult>> GetAllUsersAsync()
+    {
+        var users = _userManager.Users.ToList();
+        var userDetailsList = new List<UserDetailsResult>();
+
+        foreach (var user in users)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            var isActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow;
+
+            userDetailsList.Add(new UserDetailsResult
+            {
+                Id = user.Id,
+                Email = user.Email,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                PhoneNumber = user.PhoneNumber,
+                EmailConfirmed = user.EmailConfirmed,
+                PhoneNumberConfirmed = user.PhoneNumberConfirmed,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                IsActive = isActive,
+                CreatedAt = user.CreatedAt,
+                Roles = roles
+            });
+        }
+
+        return userDetailsList;
+    }
+
+    public async Task<UserOperationResult> AddUserToRoleAsync(Guid userId, string roleName)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+        {
+            return new UserOperationResult
+            {
+                Succeeded = false,
+                Errors = new[] { "User not found" }
+            };
+        }
+
+        if (!await _roleManager.RoleExistsAsync(roleName))
+        {
+            return new UserOperationResult
+            {
+                Succeeded = false,
+                Errors = new[] { $"Role '{roleName}' does not exist" }
+            };
+        }
+
+        var result = await _userManager.AddToRoleAsync(user, roleName);
+
+        return new UserOperationResult
+        {
+            Succeeded = result.Succeeded,
+            Errors = result.Errors.Select(e => e.Description)
+        };
+    }
+
+    public async Task<UserOperationResult> RemoveUserFromRoleAsync(Guid userId, string roleName)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+        {
+            return new UserOperationResult
+            {
+                Succeeded = false,
+                Errors = new[] { "User not found" }
+            };
+        }
+
+        var result = await _userManager.RemoveFromRoleAsync(user, roleName);
+
+        return new UserOperationResult
+        {
+            Succeeded = result.Succeeded,
+            Errors = result.Errors.Select(e => e.Description)
+        };
+    }
+
+    // ========== LEGACY METHODS ==========
     public async Task<User> CreateUserAsync(User user)
     {
         var identityUser = _mapper.Map<User, ApplicationIdentityUser>(user);

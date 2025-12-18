@@ -118,4 +118,53 @@ public class RoleController : ControllerBase
 
         return BadRequest(new BaseResponse<DeleteRoleResult>(false, result.Message, result, result.Errors));
     }
+
+    // ========== USER ROLE MANAGEMENT ENDPOINTS ==========
+
+    /// <summary>
+    /// Assign a role to a user (Admin operation)
+    /// </summary>
+    [HttpPost("users/{userId}/roles")]
+    [ProducesResponseType(typeof(BaseResponse<AssignUserRoleResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<AssignUserRoleResult>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<AssignUserRoleResult>>> AssignUserRole(
+        Guid userId,
+        [FromBody] AssignUserRoleCommand command)
+    {
+        command.UserId = userId;
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
+        {
+            return Ok(new BaseResponse<AssignUserRoleResult>(true, result.Message, result));
+        }
+
+        return BadRequest(new BaseResponse<AssignUserRoleResult>(false, result.Message, result, result.Errors));
+    }
+
+    /// <summary>
+    /// Remove a role from a user (Admin operation)
+    /// </summary>
+    [HttpDelete("users/{userId}/roles/{roleName}")]
+    [ProducesResponseType(typeof(BaseResponse<RemoveUserRoleResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<RemoveUserRoleResult>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<RemoveUserRoleResult>>> RemoveUserRole(
+        Guid userId,
+        string roleName)
+    {
+        var command = new RemoveUserRoleCommand
+        {
+            UserId = userId,
+            RoleName = roleName
+        };
+
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
+        {
+            return Ok(new BaseResponse<RemoveUserRoleResult>(true, result.Message, result));
+        }
+
+        return BadRequest(new BaseResponse<RemoveUserRoleResult>(false, result.Message, result, result.Errors));
+    }
 }
