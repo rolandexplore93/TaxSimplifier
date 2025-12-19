@@ -36,11 +36,12 @@ public class UserRegistrationResult
 public class UserLoginResult
 {
     public Guid UserId { get; set; }
-    public string Email { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
+    public string Email { get; set; }
     public bool EmailConfirmed { get; set; }
     public bool TwoFactorEnabled { get; set; }
+    public string? FromPath { get; set; }
     public IEnumerable<string> Roles { get; set; } = new List<string>();
     public bool Succeeded { get; set; }
     public bool RequiresTwoFactor { get; set; }

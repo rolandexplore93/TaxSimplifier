@@ -21,7 +21,7 @@ public class LoginCommand : IRequest<LoginResult>
     public string Email { get; set; }
 
     [Required]
-    [JsonIgnore]
+    //[JsonIgnore]
     public string Password { get; set; }
 
     [JsonIgnore]
@@ -30,19 +30,20 @@ public class LoginCommand : IRequest<LoginResult>
 
 public class LoginResult
 {
+    public bool Success { get; set; }
     public Guid UserId { get; set; }
-    public string Email { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
+    public string Email { get; set; }
+    public string? FromPath { get; set; }
+    public IReadOnlyList<string> Roles { get; set; } = new List<string>();
+    public bool RequiresTwoFactor { get; set; }
+    public bool IsLockedOut { get; set; }
+    public IEnumerable<string> Errors { get; set; } = new List<string>();
     public string AccessToken { get; set; }
     public string RefreshToken { get; set; }
     public DateTime AccessTokenExpiration { get; set; }
     public DateTime RefreshTokenExpiration { get; set; }
-    public IReadOnlyList<string> Roles { get; set; } = new List<string>();
-    public bool Success { get; set; }
-    public bool RequiresTwoFactor { get; set; }
-    public bool IsLockedOut { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class LoginCommandValidator : AbstractValidator<LoginCommand>
@@ -138,16 +139,17 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
             return new LoginResult
             {
+                Success = true,
                 UserId = loginResult.UserId,
-                Email = loginResult.Email,
                 FirstName = loginResult.FirstName,
                 LastName = loginResult.LastName,
+                Email = loginResult.Email,
+                FromPath = loginResult.FromPath,
+                Roles = loginResult.Roles.ToList(),
                 AccessToken = accessToken,
                 RefreshToken = refreshToken,
                 AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
-                RefreshTokenExpiration = DateTime.UtcNow.AddDays(7),
-                Roles = loginResult.Roles.ToList(),
-                Success = true
+                RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
             };
         }
         catch (Exception ex)

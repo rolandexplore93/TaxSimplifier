@@ -86,6 +86,8 @@ public class IdentityService : IUserIdentityService
 
         // Generate and send email confirmation token
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        // Base64 encode token
+        //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
         await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
 
@@ -128,11 +130,12 @@ public class IdentityService : IUserIdentityService
             return new UserLoginResult
             {
                 UserId = user.Id,
-                Email = user.Email,
                 FirstName = user.FirstName,
                 LastName = user.LastName,
+                Email = user.Email,
                 EmailConfirmed = user.EmailConfirmed,
                 TwoFactorEnabled = user.TwoFactorEnabled,
+                FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null, 
                 Roles = roles,
                 Succeeded = true
             };
@@ -178,11 +181,29 @@ public class IdentityService : IUserIdentityService
                 return new ConfirmEmailResult { Success = false };
             }
 
+            // If email is already confirmed, return success without re-processing
+            if (user.EmailConfirmed)
+            {
+                var roles = await _userManager.GetRolesAsync(user);
+
+                // Return success but don't send welcome email again
+                return new ConfirmEmailResult
+                {
+                    Success = true,
+                    UserId = user.Id,
+                    FirstName = user.FirstName,
+                    LastName = user.LastName,
+                    Email = user.Email,
+                    FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+                    Roles = roles.ToList().AsReadOnly()
+                };
+            }
+
             var result = await _userManager.ConfirmEmailAsync(user, token);
 
             if (result.Succeeded)
             {
-                // Send welcome email after successful confirmation
+                // Send welcome email ONLY on first confirmation
                 await _emailService.SendWelcomeEmailAsync(user.Email, user.FirstName);
 
                 // Get user roles
@@ -216,6 +237,8 @@ public class IdentityService : IUserIdentityService
         if (user == null || user.EmailConfirmed) return false;
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        // Base64 encode token
+        //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
         await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
         return true;
@@ -352,6 +375,8 @@ public class IdentityService : IUserIdentityService
         if (!skipEmailConfirmation)
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            // Base64 encode token
+            //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
             var encryptedUserId = _encryptionService.Encrypt(user.Id);
             await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
         }
@@ -414,6 +439,8 @@ public class IdentityService : IUserIdentityService
             hasChanges = true;
 
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+            // Base64 encode token
+            //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
             var encryptedUserId = _encryptionService.Encrypt(user.Id);
             await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, token);
         }

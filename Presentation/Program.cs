@@ -39,6 +39,25 @@ public class Program
 
             builder.Services.AddInfrastructure(builder.Configuration);
 
+            // CORS Configuration for HttpOnly Cookie Support
+            builder.Services.AddCors(options =>
+            {
+                options.AddPolicy("AllowFileMyTax", policy =>
+                {
+                    policy.WithOrigins(
+                        "https://filemytax.ng",
+                        "http://filemytax-staging.vercel.app", // frontend staging
+                        "https://www.filemytax.ng", // frontend production
+                        "http://localhost:3000",  // Frontend development
+                        "http://localhost:5173"   // Vite development
+                    )
+                    .AllowCredentials()  // Required for HttpOnly cookies
+                    .AllowAnyHeader()
+                    .AllowAnyMethod()
+                    .SetIsOriginAllowedToAllowWildcardSubdomains();
+                });
+            });
+
             builder.Services
                 .Configure<AdminSettings>(builder.Configuration.GetSection("AdminSettings"))
                 .AddMemoryCache()
@@ -51,8 +70,11 @@ public class Program
                 .AddControllers(options => { options.Filters.Add<ExceptionFilter>(); })
                 .ConfigureApiBehaviorOptions(options =>
                 {
-                    options.InvalidModelStateResponseFactory = 
-                        actionContext => new BadRequestObjectResult(actionContext.ModelState);
+                    // DISABLE automatic ModelState validation
+                    // This allows FluentValidation to handle all validation errors
+                    // Data Annotations are kept for Swagger documentation only
+                    //options.InvalidModelStateResponseFactory = actionContext => new BadRequestObjectResult(actionContext.ModelState);
+                    options.SuppressModelStateInvalidFilter = true;
                 });
 
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
@@ -74,7 +96,7 @@ public class Program
                     Scheme = "Bearer",
                     BearerFormat = "JWT",
                     In = Microsoft.OpenApi.Models.ParameterLocation.Header,
-                    Description = "JWT Authorization header using the Bearer scheme. Enter 'Bearer' [space] and then your token."
+                    Description = "JWT Authorization header using Bearer scheme. Paste ONLY the JWT token here (Swagger adds 'Bearer' automatically)."
                 });
 
                 options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
@@ -124,6 +146,15 @@ public class Program
             Log.Information("Starting Application");
 
             app.UseHttpsRedirection();
+
+            // Add Security Headers (first, before everything)
+            //app.UseMiddleware<SecurityHeadersMiddleware>();
+
+            // Enable CORS (must be before Authentication/Authorization)
+            app.UseCors("AllowFileMyTax");
+
+            // Add Input Sanitization Middleware (before authentication)
+            //app.UseMiddleware<InputSanitizationMiddleware>();
 
             app.UseAuthentication();
             app.UseAuthorization();

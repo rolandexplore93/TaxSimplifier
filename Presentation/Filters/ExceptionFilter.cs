@@ -19,9 +19,8 @@ public class ExceptionFilter : ExceptionFilterAttribute
         _exceptionHandlers = new Dictionary<Type, Action<ExceptionContext>>
         {
             { typeof(ForbiddenAccessException), HandleForbiddenAccessException },
-            { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException }
-            //{ typeof(ValidationException), HandleValidationException },
-            //{ typeof(NotFoundException), HandleNotFoundException },
+            { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException },
+            { typeof(FluentValidation.ValidationException), HandleFluentValidationException }
         };
     }
 
@@ -44,6 +43,30 @@ public class ExceptionFilter : ExceptionFilterAttribute
         base.OnException(context);
     }
 
+    private void HandleFluentValidationException(ExceptionContext context)
+    {
+        var exception = (FluentValidation.ValidationException)context.Exception;
+
+        // Extract validation errors
+        var errors = exception.Errors
+            .Select(e => e.ErrorMessage)
+            .ToList();
+
+        _logger.LogWarning("Validation failed: {Errors}", string.Join(", ", errors));
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            "One or more validation errors occurred.",
+            null,
+            errors);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest
+        };
+        context.ExceptionHandled = true;
+    }
+
     private void HandleForbiddenAccessException(ExceptionContext context)
     {
         var exception = (ForbiddenAccessException)context.Exception;
@@ -57,7 +80,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
             false,
             exception.Message,
             null,
-            exception.RequiredRoles);
+            null);
 
         context.Result = new ObjectResult(responseBody)
         {

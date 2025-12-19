@@ -19,14 +19,13 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
     [Required]
     public string AltToks { get; set; }
 
-    //[Required]
     [JsonIgnore]
     public string EncryptedUserId => AltToks;
 
     [Required]
     public string Token { get; set; }
 
-    public string? FromPath { get; set; }
+    //public string? FromPath { get; set; }
 }
 
 public class ConfirmEmailResult
@@ -38,6 +37,12 @@ public class ConfirmEmailResult
     public string Email { get; set; }
     public string? FromPath { get; set; }
     public IReadOnlyList<string> Roles { get; set; } = new List<string>();
+
+    // Authentication tokens for auto-login after email confirmation
+    public string AccessToken { get; set; }
+    public string RefreshToken { get; set; }
+    public DateTime AccessTokenExpiration { get; set; }
+    public DateTime RefreshTokenExpiration { get; set; }
 }
 
 public class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmailCommand>
@@ -50,7 +55,7 @@ public class ConfirmEmailCommandValidator : AbstractValidator<ConfirmEmailComman
 
         RuleFor(x => x.Token)
             .NotEmpty()
-                .WithMessage("Confirmation token is required");
+            .WithMessage("Confirmation token is required");
     }
 }
 
@@ -58,17 +63,20 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly IReferralService _referralService;
+    private readonly ITokenService _tokenService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
 
     public ConfirmEmailCommandHandler(
         IUserIdentityService userIdentityService,
         IReferralService referralService,
+        ITokenService tokenService,
         ILoggerManager loggerManager,
         IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _referralService = referralService;
+        _tokenService = tokenService;
         _loggerManager = loggerManager;
         _auditService = auditService;
     }
@@ -77,56 +85,84 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     {
         _loggerManager.LogInfo("Email confirmation attempt");
 
-        var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, request.Token);
+        // URL decode the token (handles %2B, %2F, %3D encoding)
+        var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
 
-        if (result.Success)
+        // Base64 decode token
+        //var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.Token));
+
+
+        var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, decodedToken);
+
+        if (!result.Success)
         {
-            _loggerManager.LogInfo("Email confirmed successfully for user: {Email}", result.Email);
-
-            // Generate referral code for the user
-            try
+            return new ConfirmEmailResult
             {
-                var userId = Guid.Parse(await ExtractUserIdFromEmailResultAsync(result.Email));
-                var referralCode = await _referralService.GenerateReferralCodeAsync(userId);
-                _loggerManager.LogInfo("Generated referral code {Code} for user {UserId}", referralCode.Code, userId);
-            }
-            catch (Exception ex)
-            {
-                _loggerManager.LogError("Failed to generate referral code after email confirmation", ex);
-                // Don't fail confirmation if referral code generation fails
-            }
-
-            // Credit activation bonus if user was referred
-            try
-            {
-                var userId = Guid.Parse(await ExtractUserIdFromEmailResultAsync(result.Email));
-                await _referralService.CreditActivationBonusAsync(userId);
-            }
-            catch (Exception ex)
-            {
-                _loggerManager.LogError("Failed to credit activation bonus", ex);
-                // Don't fail confirmation if bonus crediting fails
-            }
-
-            await _auditService.LogAsync(
-                AuditActionTags.EMAIL_CONFIRMED,
-                null, // UserId not easily available here
-                result.Email,
-                result.Roles.ToList(),
-                null,
-                null,
-                null,
-                JsonSerializer.Serialize(new { result.Email, result.FirstName, result.LastName }),
-                AuditSeverity.Information
-            );
+                Success = false
+            };
         }
 
-        return result;
-    }
+        _loggerManager.LogInfo("Email confirmed successfully for user: {Email}", result.Email);
 
-    private async Task<string> ExtractUserIdFromEmailResultAsync(string email)
-    {
-        var userDetails = await _userIdentityService.GetUserByEmailAsync(email);
-        return userDetails.Id.ToString();
+        // Generate authentication tokens for auto-login
+        var accessToken = _tokenService.GenerateAccessToken(
+            result.UserId,
+            result.Email,
+            result.Roles);
+
+        var refreshToken = await _tokenService.CreateRefreshTokenAsync(
+            result.UserId,
+            "email-confirmation"); // IP address placeholder for email confirmation
+
+        // Generate referral code for the user
+        try
+        {
+            var referralCode = await _referralService.GenerateReferralCodeAsync(result.UserId);
+            _loggerManager.LogInfo("Generated referral code {Code} for user {UserId}", referralCode.Code, result.UserId);
+        }
+        catch (Exception ex)
+        {
+            _loggerManager.LogError("Failed to generate referral code after email confirmation", ex);
+            // Don't fail confirmation if referral code generation fails
+        }
+
+        // Credit activation bonus if user was referred
+        try
+        {
+            await _referralService.CreditActivationBonusAsync(result.UserId);
+        }
+        catch (Exception ex)
+        {
+            _loggerManager.LogError("Failed to credit activation bonus", ex);
+            // Don't fail confirmation if bonus crediting fails
+        }
+
+        await _auditService.LogAsync(
+            AuditActionTags.EMAIL_CONFIRMED,
+            result.UserId,
+            result.Email,
+            result.Roles.ToList(),
+            null, // IP address
+            null, // User agent
+            null, // Tax profile ID
+            JsonSerializer.Serialize(new { result.Email, result.FirstName, result.LastName }),
+            AuditSeverity.Information
+  );
+
+        return new ConfirmEmailResult
+        {
+            Success = true,
+            UserId = result.UserId,
+            FirstName = result.FirstName,
+            LastName = result.LastName,
+            Email = result.Email,
+            FromPath = result.FromPath,
+            Roles = result.Roles,
+            // NEW: Include tokens for auto-login
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
+            RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
+        };
     }
 }

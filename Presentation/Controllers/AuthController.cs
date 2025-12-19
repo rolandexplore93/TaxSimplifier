@@ -6,7 +6,9 @@ using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Presentation.DTO.Auth;
 using Presentation.DTO.Common;
+using Presentation.Helpers;
 using System.Security.Claims;
 
 namespace Presentation.Controllers;
@@ -37,123 +39,156 @@ public class AuthController : ControllerBase
     {
         _loggerManager.LogInfo("Registration attempt for email: {Email}", command.Email);
 
-        try
+        command.IpAddress = _userIpAccessor.GetUserIp();
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
         {
-            // Get IP address from middleware if not provided
-            command.IpAddress = _userIpAccessor.GetUserIp();
-
-            var result = await _mediator.Send(command);
-
-            if (result.Success)
-            {
-                return Ok(new BaseResponse<object>(true, result.Message, null));
-            }
-
-            return BadRequest(new BaseResponse<object>(false, result.Message, null, result.Errors));
+            return Ok(new BaseResponse<object>(true, result.Message, null));
         }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Registration error for {Email}", ex, command.Email);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred during registration. Please try again later.", null));
-        }
+
+        return BadRequest(new BaseResponse<object>(false, result.Message, null, result.Errors));
     }
 
     /// <summary>
     /// Login with email and password
     /// </summary>
+    /// <remarks>
+    /// SECURITY: Refresh token is set as HttpOnly cookie (not in response body)
+    /// </remarks>
     [HttpPost("login")]
-    public async Task<ActionResult<BaseResponse<LoginResult>>> Login([FromBody] LoginCommand command)
+    public async Task<ActionResult<BaseResponse<LoginResultDto>>> Login([FromBody] LoginCommand command)
     {
         _loggerManager.LogInfo("Login attempt for email: {Email}", command.Email);
 
-        try
+        var ipAddress = _userIpAccessor.GetUserIp();
+        command.IpAddress = ipAddress;
+
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
         {
-            var ipAddress = _userIpAccessor.GetUserIp();
-            command.IpAddress = ipAddress;
 
-            var result = await _mediator.Send(command);
+            AuthCookieHelper.SetRefreshTokenCookie(
+                Response,
+                result.RefreshToken,
+                DateTimeOffset.UtcNow.AddDays(7));
 
-            if (result.Success)
+            var responseDto = new LoginResultDto
             {
-                return Ok(new BaseResponse<LoginResult>(true, "Login successful", result));
-            }
+                Success = true,
+                UserId = result.UserId,
+                FirstName = result.FirstName,
+                LastName = result.LastName,
+                Email = result.Email,
+                FromPath = result.FromPath,
+                Roles = result.Roles,
+                AccessToken = result.AccessToken,
+                AccessTokenExpiration = result.AccessTokenExpiration
+            };
 
-            if (result.RequiresTwoFactor)
-            {
-                return BadRequest(new BaseResponse<LoginResult>(false, "Two-factor authentication required", null, result.Errors));
-            }
-
-            if (result.IsLockedOut)
-            {
-                return BadRequest(new BaseResponse<LoginResult>(false, "Account locked. Please try again later.", null, result.Errors));
-            }
-
-            return Unauthorized(new BaseResponse<LoginResult>(
-                false,
-                "Login failed",
-                null,
-                result.Errors));
+            return Ok(new BaseResponse<LoginResultDto>(true, "Login successful", responseDto));
         }
-        catch (Exception ex)
+
+        if (result.RequiresTwoFactor)
         {
-            _loggerManager.LogError("Login error for {Email}", ex, command.Email);
-            return StatusCode(500, new BaseResponse<LoginResult>(false, "An error occurred during login. Please try again later.", null));
+            return BadRequest(new BaseResponse<LoginResultDto>(false, "Two-factor authentication required", null, result.Errors));
         }
+
+        if (result.IsLockedOut)
+        {
+            return BadRequest(new BaseResponse<LoginResultDto>(false, "Account locked. Please try again later.", null, result.Errors));
+        }
+
+        return Unauthorized(new BaseResponse<LoginResultDto>(
+            false,
+            "Login failed",
+            null,
+            result.Errors));
     }
 
     /// <summary>
-    /// Refresh access token using refresh token
+    /// Refresh access token using refresh token from HttpOnly cookie
     /// </summary>
+    /// <remarks>
+    /// SECURITY: Reads refresh token from HttpOnly cookie (not from request body)
+    /// </remarks>
     [HttpPost("refresh-token")]
-    public async Task<ActionResult<BaseResponse<RefreshTokenResult>>> RefreshToken([FromBody] RefreshTokenCommand command)
+    public async Task<ActionResult<BaseResponse<RefreshTokenResultDto>>> RefreshToken()
     {
-        try
+        var ipAddress = _userIpAccessor.GetUserIp();
+        var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
+
+        if (string.IsNullOrEmpty(refreshToken))
         {
-            var ipAddress = _userIpAccessor.GetUserIp();
-            command.IpAddress = ipAddress;
+            return Unauthorized(new BaseResponse<RefreshTokenResultDto>(
+                false,
+                "Refresh token not found. Please login again.",
+                null));
+        }
 
-            var result = await _mediator.Send(command);
+        var command = new RefreshTokenCommand
+        {
+            RefreshToken = refreshToken,
+            IpAddress = ipAddress
+        };
 
-            if (result.Success)
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
+        {
+
+            AuthCookieHelper.SetRefreshTokenCookie(
+                Response,
+                result.RefreshToken,
+                DateTimeOffset.UtcNow.AddDays(7));
+
+            var responseDto = new RefreshTokenResultDto
             {
-                return Ok(new BaseResponse<RefreshTokenResult>(true, "Token refreshed successfully", result));
-            }
+                AccessToken = result.AccessToken,
+                AccessTokenExpiration = result.AccessTokenExpiration,
+                Success = true
+            };
 
-            return Unauthorized(new BaseResponse<RefreshTokenResult>(false, "Token refresh failed", null, result.Errors));
+            return Ok(new BaseResponse<RefreshTokenResultDto>(true, "Token refreshed successfully", responseDto));
         }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Token refresh error", ex);
-            return StatusCode(500, new BaseResponse<RefreshTokenResult>(false, "An error occurred during token refresh. Please try again later.", null));
-        }
+
+        return Unauthorized(new BaseResponse<RefreshTokenResultDto>(false, "Token refresh failed", null, result.Errors));
     }
 
     /// <summary>
     /// Logout and revoke refresh token
     /// </summary>
+    /// <remarks>
+    /// SECURITY: Reads refresh token from HttpOnly cookie and clears it
+    /// </remarks>
     [Authorize]
     [HttpPost("logout")]
-    public async Task<ActionResult<BaseResponse<object>>> Logout([FromBody] LogoutCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> Logout()
     {
-        try
+        var ipAddress = _userIpAccessor.GetUserIp();
+        var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
+
+        if (string.IsNullOrEmpty(refreshToken))
         {
-            var ipAddress = _userIpAccessor.GetUserIp();
-            command.IpAddress = ipAddress;
-
-            var result = await _mediator.Send(command);
-
-            if (result)
-            {
-                return Ok(new BaseResponse<object>(true, "Logged out successfully", null));
-            }
-
-            return BadRequest(new BaseResponse<object>(false, "Logout failed", null));
+            return BadRequest(new BaseResponse<object>(false, "No active session found", null));
         }
-        catch (Exception ex)
+
+        var command = new LogoutCommand
         {
-            _loggerManager.LogError("Logout error", ex);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred during logout. Please try again later.", null));
+            RefreshToken = refreshToken,
+            IpAddress = ipAddress
+        };
+
+        var result = await _mediator.Send(command);
+
+        if (result)
+        {
+            AuthCookieHelper.ClearRefreshTokenCookie(Response);
+            return Ok(new BaseResponse<object>(true, "Logged out successfully", null));
         }
+
+        return BadRequest(new BaseResponse<object>(false, "Logout failed", null));
     }
 
     /// <summary>
@@ -162,18 +197,10 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<ActionResult<BaseResponse<object>>> ForgotPassword([FromBody] ForgotPasswordCommand command)
     {
-        try
-        {
-            var result = await _mediator.Send(command);
+        await _mediator.Send(command);
 
-            // Always return success for security (don't reveal if email exists)
-            return Ok(new BaseResponse<object>(true, "If the email exists, a password reset link has been sent.", null));
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Forgot password error for {Email}", ex, command.Email);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred. Please try again later.", null));
-        }
+        // Always return success for security (don't reveal if email exists)
+        return Ok(new BaseResponse<object>(true, "If the email exists, a password reset link has been sent.", null));
     }
 
     /// <summary>
@@ -182,22 +209,14 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     public async Task<ActionResult<BaseResponse<ResetPasswordResult>>> ResetPassword([FromBody] ResetPasswordCommand command)
     {
-        try
-        {
-            var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command);
 
-            if (result.Success)
-            {
-                return Ok(new BaseResponse<ResetPasswordResult>(true, result.Message, result));
-            }
-
-            return BadRequest(new BaseResponse<ResetPasswordResult>(false, result.Message, null, result.Errors));
-        }
-        catch (Exception ex)
+        if (result.Success)
         {
-            _loggerManager.LogError("Reset password error for {Email}", ex, command.Email);
-            return StatusCode(500, new BaseResponse<ResetPasswordResult>(false, "An error occurred. Please try again later.", null));
+            return Ok(new BaseResponse<ResetPasswordResult>(true, result.Message, result));
         }
+
+        return BadRequest(new BaseResponse<ResetPasswordResult>(false, result.Message, null, result.Errors));
     }
 
     /// <summary>
@@ -207,63 +226,66 @@ public class AuthController : ControllerBase
     [HttpPost("change-password")]
     public async Task<ActionResult<BaseResponse<ChangePasswordResult>>> ChangePassword([FromBody] ChangePasswordCommand command)
     {
-        try
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized(new BaseResponse<ChangePasswordResult>(false, "User not authenticated", null));
-            }
-
-            command.UserId = Guid.Parse(userId);
-
-            var result = await _mediator.Send(command);
-
-            if (result.Success)
-            {
-                return Ok(new BaseResponse<ChangePasswordResult>(true, result.Message, result));
-            }
-
-            return BadRequest(new BaseResponse<ChangePasswordResult>(false, result.Message, null, result.Errors));
+            return Unauthorized(new BaseResponse<ChangePasswordResult>(false, "User not authenticated", null));
         }
-        catch (Exception ex)
+
+        command.UserId = Guid.Parse(userId);
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
         {
-            _loggerManager.LogError("Change password error", ex);
-            return StatusCode(500, new BaseResponse<ChangePasswordResult>(false, "An error occurred. Please try again later.", null));
+            return Ok(new BaseResponse<ChangePasswordResult>(true, result.Message, result));
         }
+
+        return BadRequest(new BaseResponse<ChangePasswordResult>(false, result.Message, null, result.Errors));
     }
 
     /// <summary>
     /// Confirm email address
     /// </summary>
+    /// <remarks>
+    /// AUTO-LOGIN: After email confirmation, user is automatically logged in
+    /// SECURITY: Refresh token is set as HttpOnly cookie
+    /// </remarks>
     [HttpPost("confirm-email")]
-    public async Task<ActionResult<BaseResponse<ConfirmEmailResult>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
+    public async Task<ActionResult<BaseResponse<ConfirmEmailResultDto>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
-        try
-        {
-            var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command);
 
-            if (result.Success)
+        if (result.Success)
+        {
+
+            AuthCookieHelper.SetRefreshTokenCookie(
+                Response,
+                result.RefreshToken,
+                DateTimeOffset.UtcNow.AddDays(7));
+
+            var responseDto = new ConfirmEmailResultDto
             {
-                return Ok(new BaseResponse<ConfirmEmailResult>(
-                    true,
-                    "Email confirmed successfully! Redirecting to your dashboard...",
-                    result));
-            }
+                Success = true,
+                UserId = result.UserId,
+                FirstName = result.FirstName,
+                LastName = result.LastName,
+                Email = result.Email,
+                FromPath = result.FromPath,
+                Roles = result.Roles,
+                AccessToken = result.AccessToken,
+                AccessTokenExpiration = result.AccessTokenExpiration
+            };
 
-            return BadRequest(new BaseResponse<ConfirmEmailResult>(
-                false,
-                "Email confirmation failed. The link may be invalid or expired.",
-                null));
+            return Ok(new BaseResponse<ConfirmEmailResultDto>(
+                true,
+                "Email confirmed successfully! Redirecting to your dashboard...",
+                responseDto));
         }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Confirm email error", ex);
-            return StatusCode(500, new BaseResponse<ConfirmEmailResult>(
-                false,
-                    "An error occurred. Please try again later.",
-                null));
-        }
+
+        return BadRequest(new BaseResponse<ConfirmEmailResultDto>(
+            false,
+            "Email confirmation failed. The link may be invalid or expired.",
+            null));
     }
 
     /// <summary>
@@ -272,18 +294,10 @@ public class AuthController : ControllerBase
     [HttpPost("resend-confirmation")]
     public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
     {
-        try
-        {
-            var result = await _mediator.Send(command);
+        await _mediator.Send(command);
 
-            // Always return success for security
-            return Ok(new BaseResponse<object>(true, "If the email exists and is not confirmed, a confirmation link has been sent.", null));
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Resend confirmation error for {Email}", ex, command.Email);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred. Please try again later.", null));
-        }
+        // Always return success for security
+        return Ok(new BaseResponse<object>(true, "If the email exists and is not confirmed, a confirmation link has been sent.", null));
     }
 
     /// <summary>
@@ -292,20 +306,12 @@ public class AuthController : ControllerBase
     [HttpPost("verify-token")]
     public async Task<ActionResult<BaseResponse<VerifyTokenResult>>> VerifyToken([FromBody] VerifyTokenQuery query)
     {
-        try
-        {
-            var result = await _mediator.Send(query);
+        var result = await _mediator.Send(query);
 
-            return Ok(new BaseResponse<VerifyTokenResult>(
-                result.IsValid,
-                result.Message,
-                result));
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Verify token error", ex);
-            return StatusCode(500, new BaseResponse<VerifyTokenResult>(false, "An error occurred. Please try again later.", null));
-        }
+        return Ok(new BaseResponse<VerifyTokenResult>(
+            result.IsValid,
+            result.Message,
+            result));
     }
 
     /// <summary>
@@ -315,29 +321,21 @@ public class AuthController : ControllerBase
     [HttpGet("me")]
     public async Task<ActionResult<BaseResponse<UserDetailsResult>>> GetCurrentUser()
     {
-        try
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized(new BaseResponse<UserDetailsResult>(false, "User not authenticated", null));
-            }
-
-            var query = new GetCurrentUserQuery { UserId = Guid.Parse(userId) };
-            var result = await _mediator.Send(query);
-
-            if (result == null)
-            {
-                return NotFound(new BaseResponse<UserDetailsResult>(false, "User not found", null));
-            }
-
-            return Ok(new BaseResponse<UserDetailsResult>(true, "User details retrieved successfully", result));
+            return Unauthorized(new BaseResponse<UserDetailsResult>(false, "User not authenticated", null));
         }
-        catch (Exception ex)
+
+        var query = new GetCurrentUserQuery { UserId = Guid.Parse(userId) };
+        var result = await _mediator.Send(query);
+
+        if (result == null)
         {
-            _loggerManager.LogError("Get current user error", ex);
-            return StatusCode(500, new BaseResponse<UserDetailsResult>(false, "An error occurred. Please try again later.", null));
+            return NotFound(new BaseResponse<UserDetailsResult>(false, "User not found", null));
         }
+
+        return Ok(new BaseResponse<UserDetailsResult>(true, "User details retrieved successfully", result));
     }
 
     /// <summary>
@@ -347,29 +345,21 @@ public class AuthController : ControllerBase
     [HttpPost("2fa/enable")]
     public async Task<ActionResult<BaseResponse<Enable2FAResult>>> Enable2FA()
     {
-        try
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized(new BaseResponse<Enable2FAResult>(false, "User not authenticated", null));
-            }
-
-            var command = new Enable2FACommand { UserId = Guid.Parse(userId) };
-            var result = await _mediator.Send(command);
-
-            if (result.Success)
-            {
-                return Ok(new BaseResponse<Enable2FAResult>(true, result.Message, result));
-            }
-
-            return BadRequest(new BaseResponse<Enable2FAResult>(false, result.Message, null));
+            return Unauthorized(new BaseResponse<Enable2FAResult>(false, "User not authenticated", null));
         }
-        catch (Exception ex)
+
+        var command = new Enable2FACommand { UserId = Guid.Parse(userId) };
+        var result = await _mediator.Send(command);
+
+        if (result.Success)
         {
-            _loggerManager.LogError("Enable 2FA error", ex);
-            return StatusCode(500, new BaseResponse<Enable2FAResult>(false, "An error occurred. Please try again later.", null));
+            return Ok(new BaseResponse<Enable2FAResult>(true, result.Message, result));
         }
+
+        return BadRequest(new BaseResponse<Enable2FAResult>(false, result.Message, null));
     }
 
     /// <summary>
@@ -379,30 +369,21 @@ public class AuthController : ControllerBase
     [HttpPost("2fa/verify")]
     public async Task<ActionResult<BaseResponse<object>>> Verify2FA([FromBody] Verify2FACommand command)
     {
-        try
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
-            }
-
-            command.UserId = Guid.Parse(userId);
-
-            var result = await _mediator.Send(command);
-
-            if (result)
-            {
-                return Ok(new BaseResponse<object>(true, "Two-factor authentication enabled successfully", null));
-            }
-
-            return BadRequest(new BaseResponse<object>(false, "Invalid verification code", null));
+            return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
         }
-        catch (Exception ex)
+
+        command.UserId = Guid.Parse(userId);
+        var result = await _mediator.Send(command);
+
+        if (result)
         {
-            _loggerManager.LogError("Verify 2FA error", ex);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred. Please try again later.", null));
+            return Ok(new BaseResponse<object>(true, "Two-factor authentication enabled successfully", null));
         }
+
+        return BadRequest(new BaseResponse<object>(false, "Invalid verification code", null));
     }
 
     /// <summary>
@@ -412,29 +393,20 @@ public class AuthController : ControllerBase
     [HttpPost("2fa/disable")]
     public async Task<ActionResult<BaseResponse<object>>> Disable2FA([FromBody] Disable2FACommand command)
     {
-        try
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
         {
-            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-            if (string.IsNullOrEmpty(userId))
-            {
-                return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
-            }
-
-            command.UserId = Guid.Parse(userId);
-
-            var result = await _mediator.Send(command);
-
-            if (result)
-            {
-                return Ok(new BaseResponse<object>(true, "Two-factor authentication disabled successfully", null));
-            }
-
-            return BadRequest(new BaseResponse<object>(false, "Invalid verification code or 2FA not enabled", null));
+            return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
         }
-        catch (Exception ex)
+
+        command.UserId = Guid.Parse(userId);
+        var result = await _mediator.Send(command);
+
+        if (result)
         {
-            _loggerManager.LogError("Disable 2FA error", ex);
-            return StatusCode(500, new BaseResponse<object>(false, "An error occurred. Please try again later.", null));
+            return Ok(new BaseResponse<object>(true, "Two-factor authentication disabled successfully", null));
         }
+
+        return BadRequest(new BaseResponse<object>(false, "Invalid verification code or 2FA not enabled", null));
     }
 }

@@ -54,7 +54,7 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     [JsonIgnore]
     public UserRole Role { get; set; } = UserRole.TaxPayer;
 
-    [JsonIgnore] 
+    [JsonIgnore]
     public string? IpAddress { get; set; }
 
     /// <summary>
@@ -81,21 +81,32 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         RuleFor(x => x.FirstName)
             .NotEmpty()
             .MinimumLength(2)
-            .MaximumLength(100);
+            .MaximumLength(100)
+            .Matches(@"^[a-zA-Z\s\-'.]+$")
+            .WithMessage("First name can only contain letters, spaces, hyphens, apostrophes, and periods");
 
         RuleFor(x => x.LastName)
             .NotEmpty()
             .MinimumLength(2)
-            .MaximumLength(100);
+            .MaximumLength(100)
+            .Matches(@"^[a-zA-Z\s\-'.]+$")
+            .WithMessage("Last name can only contain letters, spaces, hyphens, apostrophes, and periods");
 
         RuleFor(x => x.Email)
             .NotEmpty()
             .EmailAddress()
-            .MaximumLength(255);
+            .MaximumLength(255)
+            .Matches(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+            .WithMessage("Email contains invalid characters");
 
         RuleFor(x => x.PhoneNumber)
             .MaximumLength(20)
-            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
+            // Support both Nigerian local (07037673423) and international (+2347037673423) formats
+            // Also supports other international formats for non-Nigerian residence users
+            .Must(BeValidPhoneNumber)
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
+            .WithMessage("Phone number must be a valid Nigerian number (e.g., 07037673423 or +2347037673423) or international format");
 
         RuleFor(x => x.Password)
             .NotEmpty()
@@ -121,7 +132,49 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         RuleFor(x => x.ReferralCode)
             .Length(8)
             .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Referral code must be 8 characters");
+            .WithMessage("Referral code must be 8 characters")
+            .Matches(@"^[a-zA-Z0-9]+$")
+            .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
+            .WithMessage("Referral code can only contain letters and numbers");
+    }
+
+    /// <summary>
+    /// Validates phone number format
+    /// Supports Nigerian local format (07037673423, 08012345678, 09087654321)
+    /// Supports Nigerian international format (+2347037673423, 2347037673423)
+    /// Supports other international formats (+1234567890, +447911123456)
+    /// </summary>
+    private bool BeValidPhoneNumber(string? phoneNumber)
+    {
+        if (string.IsNullOrWhiteSpace(phoneNumber))
+            return true;
+
+        // Remove spaces and dashes for validation
+        var cleaned = phoneNumber.Replace(" ", "").Replace("-", "");
+
+        // Nigerian local format (0[789]xxxxxxxxx) - 11 digits starting with 07, 08, or 09
+        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^0[789]\d{9}$"))
+            return true;
+
+        // Nigerian international format without + (234[789]xxxxxxxxx) - 13 digits
+        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^234[789]\d{9}$"))
+            return true;
+
+        // Nigerian international format with + (+234[789]xxxxxxxxx)
+        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+234[789]\d{9}$"))
+            return true;
+
+        // Other international formats (E.164 standard)
+        // Starts with + followed by 1-15 digits, first digit 1-9
+        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+[1-9]\d{1,14}$"))
+            return true;
+
+        // International format without + (loose validation for other countries)
+        // 10-15 digits, first digit 1-9
+        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^[1-9]\d{9,14}$"))
+            return true;
+
+        return false;
     }
 }
 
@@ -208,7 +261,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                     }
                     catch (Exception ex)
                     {
-                        _loggerManager.LogError("Failed to track referral for user {UserId}. [ReferralId {ReferralId} - ReferralCode {ReferralCode}]", ex, 
+                        _loggerManager.LogError("Failed to track referral for user {UserId}. [ReferralId {ReferralId} - ReferralCode {ReferralCode}]", ex,
                             result.UserId, referrerId.Value, referralCodeId.Value);
                         // Don't fail registration if referral tracking fails
                     }
