@@ -12,5 +12,7 @@ public interface IRepositoryCrud<TEntity, TKey> : IRepositoryBase where TEntity 
     Task<IEnumerable<TEntity>> GetAllAsync(Func<TEntity, bool>? filter = default);
     Task<TEntity?> GetByIdAsync(TKey id);
     Task UpdateAsync(TEntity entity);
+    Task UpdateBulkAsync(IEnumerable<TEntity> entities);
     Task DeleteAsync(TEntity entity);
+    Task DeleteBulkAsync(IEnumerable<TEntity> entities);
 }

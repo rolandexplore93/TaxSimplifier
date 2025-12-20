@@ -62,6 +62,17 @@ public class UserRepository : IUserRepository
             throw new Exception(result.GetErrorsAsString());
     }
 
+    public async Task DeleteBulkAsync(IEnumerable<User> entities)
+    {
+        foreach (var entity in entities)
+        {
+            var identityUser = _mapper.Map<User, ApplicationIdentityUser>(entity);
+            var result = await _userManager.DeleteAsync(identityUser);
+            if (!result.Succeeded)
+                throw new Exception(result.GetErrorsAsString());
+        }
+    }
+
     public async Task<IEnumerable<User>> GetAllAsync(Func<User, bool>? filter = null)
     {
         if (filter == null)
@@ -90,5 +101,16 @@ public class UserRepository : IUserRepository
 
         if (!result.Succeeded)
             throw new Exception(result.GetErrorsAsString());
+    }
+
+    public async Task UpdateBulkAsync(IEnumerable<User> entities)
+    {
+        foreach (var entity in entities)
+        {
+            var identityUser = _mapper.Map<User, ApplicationIdentityUser>(entity);
+            var result = await _userManager.UpdateAsync(identityUser);
+            if (!result.Succeeded)
+                throw new Exception(result.GetErrorsAsString());
+        }
     }
 }

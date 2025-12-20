@@ -253,6 +253,7 @@ public class AuthController : ControllerBase
     [HttpPost("confirm-email")]
     public async Task<ActionResult<BaseResponse<ConfirmEmailResultDto>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
 
         if (result.Success)

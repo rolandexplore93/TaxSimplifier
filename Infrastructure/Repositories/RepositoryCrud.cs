@@ -89,10 +89,24 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
         await _dbContext.SaveChangesAsync();
     }
 
+    public async Task UpdateBulkAsync(IEnumerable<TEntity> entities)
+    {
+        var models = entities.Select(MapToModel).ToList();
+        _dbSet.UpdateRange(models);
+        await _dbContext.SaveChangesAsync();
+    }
+
     public async Task DeleteAsync(TEntity entity)
     {
         var model = MapToModel(entity);
         _dbSet.Remove(model);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async Task DeleteBulkAsync(IEnumerable<TEntity> entities)
+    {
+        var models = entities.Select(MapToModel).ToList();
+        _dbSet.RemoveRange(models);
         await _dbContext.SaveChangesAsync();
     }
 
@@ -116,5 +130,6 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
         // Use AutoMapper
         return _mapper!.Map<TModel>(entity);
     }
+
     #endregion
 }

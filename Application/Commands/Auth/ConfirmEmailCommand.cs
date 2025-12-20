@@ -25,7 +25,7 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
     [Required]
     public string Token { get; set; }
 
-    //public string? FromPath { get; set; }
+    public string? IpAddress { get; set; }
 }
 
 public class ConfirmEmailResult
@@ -86,12 +86,10 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         _loggerManager.LogInfo("Email confirmation attempt");
 
         // URL decode the token (handles %2B, %2F, %3D encoding)
-        var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
+        //var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
 
         // Base64 decode token
-        //var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.Token));
-
-
+        var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.Token));
         var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, decodedToken);
 
         if (!result.Success)
@@ -112,7 +110,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
 
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(
             result.UserId,
-            "email-confirmation"); // IP address placeholder for email confirmation
+            request.IpAddress ?? "0");
 
         // Generate referral code for the user
         try
@@ -142,10 +140,10 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
             result.UserId,
             result.Email,
             result.Roles.ToList(),
-            null, // IP address
+            request.IpAddress, // IP address
             null, // User agent
             null, // Tax profile ID
-            JsonSerializer.Serialize(new { result.Email, result.FirstName, result.LastName }),
+            null, // Request object
             AuditSeverity.Information
   );
 
@@ -158,7 +156,6 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
             Email = result.Email,
             FromPath = result.FromPath,
             Roles = result.Roles,
-            // NEW: Include tokens for auto-login
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),

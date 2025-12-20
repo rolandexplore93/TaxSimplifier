@@ -230,8 +230,8 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 return new RegisterUserResult
                 {
                     Success = false,
-                    Message = "Invalid or expired referral code.",
-                    Errors = new[] { "The provided referral code is invalid or has expired" }
+                    Message = "Invalid or expired referral code. Enter a valid referral code or leave the referral code field as empty.",
+                    Errors = new[] { "Invalid or expired referral code. Enter a valid referral code or leave the referral code field as empty." }
                 };
             }
 

@@ -2,6 +2,8 @@ using Application.Interfaces;
 using Application.Settings;
 using Domain.Common;
 using Domain.Entities;
+using Infrastructure.Persistence.Models;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using System.IdentityModel.Tokens.Jwt;
@@ -15,11 +17,16 @@ public class TokenService : ITokenService
 {
     private readonly JwtSettings _jwtSettings;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly UserManager<ApplicationIdentityUser> _userManager;
+    private readonly RoleManager<IdentityRole<Guid>> _roleManager;
 
-    public TokenService(IOptions<JwtSettings> jwtSettings, IRefreshTokenRepository refreshTokenRepository)
+    public TokenService(IOptions<JwtSettings> jwtSettings, IRefreshTokenRepository refreshTokenRepository,
+        UserManager<ApplicationIdentityUser> userManager, RoleManager<IdentityRole<Guid>> roleManager)
     {
         _jwtSettings = jwtSettings.Value;
         _refreshTokenRepository = refreshTokenRepository;
+        _userManager = userManager;
+        _roleManager = roleManager;
     }
 
     public string GenerateAccessToken(Guid userId, string email, IEnumerable<string> roles)
@@ -99,11 +106,15 @@ public class TokenService : ITokenService
             Id = UUID.CreateVersion7(),
             UserId = userId,
             Token = GenerateRefreshToken(),
-            ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.RefreshTokenExpirationDays),
+            //ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
             CreatedAt = DateTime.UtcNow,
             CreatedByIp = ipAddress
         };
 
+        // revoke existing active tokens
+        var existingTokens = await _refreshTokenRepository.GetAllAsync(rt => rt.UserId == userId);
+        await RevokeTokensAsync(existingTokens, refreshToken.Token, ipAddress);
         await _refreshTokenRepository.CreateAsync(refreshToken);
         return refreshToken.Token;
     }
@@ -117,34 +128,43 @@ public class TokenService : ITokenService
             throw new UnauthorizedAccessException("Invalid or expired token");
         }
 
-        // Revoke old token
-        token.RevokedAt = DateTime.UtcNow;
-        token.RevokedByIp = ipAddress;
+        var user = await _userManager.FindByIdAsync(token.UserId.ToString());
+        var roles = await _userManager.GetRolesAsync(user);
 
-        // Get user and roles (you'll need to implement this)
-        //var user = await _userRepository.GetByIdAsync(token.UserId);
-        //var roles = await _userRepository.GetUserRolesAsync(token.UserId);
-
-        // For now, we'll create a new refresh token
         var newRefreshToken = new RefreshToken
         {
             Id = UUID.CreateVersion7(),
             UserId = token.UserId,
             Token = GenerateRefreshToken(),
-            ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
+            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.RefreshTokenExpirationDays),
+            //ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
             CreatedAt = DateTime.UtcNow,
             CreatedByIp = ipAddress
         };
 
-        token.ReplacedByToken = newRefreshToken.Token;
-        await _refreshTokenRepository.UpdateAsync(token);
+        await RevokeTokensAsync(new List<RefreshToken> { token }, newRefreshToken.Token, ipAddress);
         await _refreshTokenRepository.CreateAsync(newRefreshToken);
-
-        // Note: You'll need to get the user's email and roles here
-        // This is a placeholder - we'll update this when we integrate with UserRepository
-        var accessToken = GenerateAccessToken(token.UserId, "user@example.com", new[] { "User" });
+        var accessToken = GenerateAccessToken(token.UserId, user.Email, roles);
 
         return (accessToken, newRefreshToken.Token);
+    }
+
+    private async Task RevokeTokensAsync(IEnumerable<RefreshToken> existingTokens, string newToken, string ipAddress)
+    {
+        List<RefreshToken> tokensToRevoke = new List<RefreshToken>();
+        foreach (var existingToken in existingTokens)
+        {
+            if (existingToken.RevokedAt == null)
+            {
+                existingToken.RevokedAt = DateTime.UtcNow;
+                existingToken.RevokedByIp = ipAddress;
+                existingToken.ReplacedByToken = newToken;
+                tokensToRevoke.Add(existingToken);
+            }
+        }
+
+        if (tokensToRevoke.Count == 1) await _refreshTokenRepository.UpdateAsync(tokensToRevoke.FirstOrDefault());
+        else if (tokensToRevoke.Count > 1) await _refreshTokenRepository.UpdateBulkAsync(tokensToRevoke);
     }
 
     public async Task RevokeTokenAsync(string token, string ipAddress, string reason)

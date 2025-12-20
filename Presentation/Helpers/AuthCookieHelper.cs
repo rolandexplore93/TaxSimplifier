@@ -5,7 +5,7 @@ namespace Presentation.Helpers;
 /// </summary>
 public static class AuthCookieHelper
 {
-    public const string RefreshTokenCookieName = "refreshToken";
+    public const string RefreshTokenCookieName = "FMTrefreshToken";
 
     /// <summary>
     /// Creates secure cookie options for refresh token
@@ -15,9 +15,9 @@ public static class AuthCookieHelper
         return new CookieOptions
         {
             HttpOnly = true,  // XSS protection - JavaScript cannot access
-            Secure = true,    // HTTPS only (production)
-            SameSite = SameSiteMode.Strict,  // CSRF protection
-            Expires = expires ?? DateTimeOffset.UtcNow.AddDays(7),
+            Secure = false,    // HTTPS only (production - true), Dev (false)
+            SameSite = SameSiteMode.Lax,  // CSRF protection ... Prod (Strict), Dev (Lax)    
+            Expires = expires ?? DateTimeOffset.UtcNow.AddMinutes(15),
             Path = "/api/auth",        // Limit cookie scope to auth endpoints
             Domain = null,      // Same domain only
             IsEssential = true         // Essential for authentication (GDPR compliance)

@@ -87,9 +87,9 @@ public class IdentityService : IUserIdentityService
         // Generate and send email confirmation token
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         // Base64 encode token
-        //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+        var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
 
         return new UserRegistrationResult
         {
@@ -238,9 +238,9 @@ public class IdentityService : IUserIdentityService
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         // Base64 encode token
-        //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+        var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
         return true;
     }
 
@@ -250,7 +250,9 @@ public class IdentityService : IUserIdentityService
         if (user == null) return false;
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        await _emailService.SendPasswordResetAsync(user.Email, user.FirstName, token);
+        // Base64 encode token
+        var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+        await _emailService.SendPasswordResetAsync(user.Email, user.FirstName, encodedToken);
         return true;
     }
 
@@ -376,9 +378,9 @@ public class IdentityService : IUserIdentityService
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             // Base64 encode token
-            //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+            var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
             var encryptedUserId = _encryptionService.Encrypt(user.Id);
-            await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, token);
+            await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
         }
 
         return new UserCreationResult { Succeeded = true };
@@ -440,9 +442,9 @@ public class IdentityService : IUserIdentityService
 
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             // Base64 encode token
-            //var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+            var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
             var encryptedUserId = _encryptionService.Encrypt(user.Id);
-            await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, token);
+            await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, encodedToken);
         }
 
         if (!hasChanges)

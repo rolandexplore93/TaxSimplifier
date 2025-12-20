@@ -186,7 +186,7 @@ public class ReferralService : IReferralService
 
         if (tracking.ActivationBonusCredited)
         {
-            _logger.LogWarning("Activation bonus already credited for referee {RefereeId}", refereeId);
+            _logger.LogWarning("Activation bonus already credited to the referrer of referee {RefereeId}", refereeId);
             return;
         }
 
@@ -228,7 +228,7 @@ public class ReferralService : IReferralService
         account.UpdatedAt = DateTime.UtcNow;
         await _accountRepository.UpdateAsync(account);
 
-        _logger.LogInfo("Credited activation bonus of {Amount} NGN to {ReferrerId} for referee {RefereeId}",
+        _logger.LogInfo("Credited activation bonus of {Amount} NGN to the referrer of referee {RefereeId}",
             tier.RewardAmount, tracking.ReferrerId, refereeId);
 
         // Process pending transaction immediately
