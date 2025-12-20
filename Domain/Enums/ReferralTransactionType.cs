@@ -5,6 +5,7 @@ namespace Domain.Enums;
 /// </summary>
 public enum ReferralTransactionType
 {
+    Unknown = 0,
     /// <summary>
     /// Bonus credited when referee activates their account
     /// </summary>

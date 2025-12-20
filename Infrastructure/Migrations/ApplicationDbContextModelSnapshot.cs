@@ -242,8 +242,8 @@ namespace Infrastructure.Migrations
                     b.HasData(
                         new
                         {
-                            Id = new Guid("019b2ef8-3d3e-7927-ab3e-878af337fe51"),
-                            CreatedAt = new DateTime(2025, 12, 18, 0, 59, 39, 198, DateTimeKind.Utc).AddTicks(6957),
+                            Id = new Guid("019b3653-64eb-7cd2-8ad8-42f6ae8234d1"),
+                            CreatedAt = new DateTime(2025, 12, 19, 11, 16, 33, 643, DateTimeKind.Utc).AddTicks(2035),
                             Description = "Bonus for referee activation",
                             IsActive = true,
                             RewardAmount = 100.00m,
@@ -251,8 +251,8 @@ namespace Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("019b2ef8-3d3e-7af1-9297-ae64730b05bd"),
-                            CreatedAt = new DateTime(2025, 12, 18, 0, 59, 39, 198, DateTimeKind.Utc).AddTicks(6962),
+                            Id = new Guid("019b3653-64eb-7e1a-a9a7-2993b475e926"),
+                            CreatedAt = new DateTime(2025, 12, 19, 11, 16, 33, 643, DateTimeKind.Utc).AddTicks(2055),
                             Description = "Bonus for NIN subscription",
                             IsActive = true,
                             RewardAmount = 500.00m,
@@ -260,8 +260,8 @@ namespace Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("019b2ef8-3d3e-740d-981f-d2680c65222e"),
-                            CreatedAt = new DateTime(2025, 12, 18, 0, 59, 39, 198, DateTimeKind.Utc).AddTicks(6967),
+                            Id = new Guid("019b3653-64eb-7e83-9711-b2ab16696c87"),
+                            CreatedAt = new DateTime(2025, 12, 19, 11, 16, 33, 643, DateTimeKind.Utc).AddTicks(2060),
                             Description = "Bonus for TIN subscription",
                             IsActive = true,
                             RewardAmount = 500.00m,
@@ -269,8 +269,8 @@ namespace Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("019b2ef8-3d3e-7785-a979-298736f505e2"),
-                            CreatedAt = new DateTime(2025, 12, 18, 0, 59, 39, 198, DateTimeKind.Utc).AddTicks(6971),
+                            Id = new Guid("019b3653-64eb-7be7-91cc-512c557fae9f"),
+                            CreatedAt = new DateTime(2025, 12, 19, 11, 16, 33, 643, DateTimeKind.Utc).AddTicks(2103),
                             Description = "Bonus for CAC subscription",
                             IsActive = true,
                             RewardAmount = 1000.00m,
@@ -278,8 +278,8 @@ namespace Infrastructure.Migrations
                         },
                         new
                         {
-                            Id = new Guid("019b2ef8-3d3e-722a-96bc-8ce649bd2edf"),
-                            CreatedAt = new DateTime(2025, 12, 18, 0, 59, 39, 198, DateTimeKind.Utc).AddTicks(6975),
+                            Id = new Guid("019b3653-64eb-7236-8166-545d05043f32"),
+                            CreatedAt = new DateTime(2025, 12, 19, 11, 16, 33, 643, DateTimeKind.Utc).AddTicks(2123),
                             Description = "Bonus for Tax Returns subscription",
                             IsActive = true,
                             RewardAmount = 750.00m,

@@ -39,14 +39,12 @@ public class DataSeedingService : IDataSeedingService
     {
         try
         {
-            // Check if already seeded
             if (await HasBeenSeededAsync(ADMIN_SEED_NAME))
             {
                 _logger.LogInfo("Admin role and user already seeded. Skipping...");
                 return true;
             }
 
-            // Check if seeding is enabled
             if (!_adminSettings.EnableSeeding)
             {
                 _logger.LogInfo("Admin seeding is disabled in configuration");
@@ -55,7 +53,7 @@ public class DataSeedingService : IDataSeedingService
 
             _logger.LogInfo("Starting admin role and user seeding...");
 
-            // 1. Create Admin Role
+            // Create Admin Role
             var adminRoleName = UserRole.Admin.ToString();
             var adminRoleExists = await _roleManager.RoleExistsAsync(adminRoleName);
 
@@ -79,12 +77,8 @@ public class DataSeedingService : IDataSeedingService
 
                 _logger.LogInfo("Admin role created successfully");
             }
-            else
-            {
-                _logger.LogInfo("Admin role already exists");
-            }
 
-            // 2. Create Admin User
+            // Create Admin User
             var adminEmail = _adminSettings.Email;
             var existingAdmin = await _userManager.FindByEmailAsync(adminEmail);
 
@@ -118,7 +112,6 @@ public class DataSeedingService : IDataSeedingService
 
                 // Assign Admin role
                 await _userManager.AddToRoleAsync(adminUser, adminRoleName);
-
                 _logger.LogInfo("Admin user created successfully: {Email}", adminEmail);
             }
             else
@@ -126,7 +119,6 @@ public class DataSeedingService : IDataSeedingService
                 _logger.LogInfo("Admin user already exists: {Email}", adminEmail);
             }
 
-            // Record successful seeding
             await RecordSeedingAsync(ADMIN_SEED_NAME, true);
 
             _logger.LogInfo("Admin role and user seeding completed successfully");

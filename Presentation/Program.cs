@@ -1,6 +1,7 @@
 using Application;
 using Application.Settings;
 using Infrastructure;
+using Microsoft.EntityFrameworkCore;
 using Presentation.DTO.Common.Responses.Validation;
 using Presentation.Filters;
 using Presentation.Middlewares;
@@ -13,7 +14,7 @@ namespace Presentation;
 
 public class Program
 {
-    public static void Main(string[] args)
+    public static async Task Main(string[] args)
     {
         try
         {
@@ -47,9 +48,7 @@ public class Program
                     policy.WithOrigins(
                         "https://filemytax.ng",
                         "http://filemytax-staging.vercel.app", // frontend staging
-                        "https://www.filemytax.ng", // frontend production
-                        "http://localhost:3000",  // Frontend development
-                        "http://localhost:5173"   // Vite development
+                        "https://www.filemytax.ng" // frontend production
                     )
                     .AllowCredentials()  // Required for HttpOnly cookies
                     .AllowAnyHeader()
@@ -119,20 +118,78 @@ public class Program
 
             var app = builder.Build();
 
-            // Seed admin role and user on startup
+            // DATABASE INITIALIZATION: Run migrations and seeding on startup
             using (var scope = app.Services.CreateScope())
             {
                 var services = scope.ServiceProvider;
                 var logger = services.GetRequiredService<ILogger<Program>>();
+                var configuration = services.GetRequiredService<IConfiguration>();
 
                 try
                 {
-                    var seedingService = services.GetRequiredService<Application.Interfaces.IDataSeedingService>();
-                    seedingService.SeedAdminRoleAndUserAsync().GetAwaiter().GetResult();
+                    // Get database settings
+                    var autoMigrate = configuration.GetValue<bool>("DatabaseSettings:AutoMigrateOnStartup", true);
+                    var seedData = configuration.GetValue<bool>("DatabaseSettings:SeedDataOnStartup", true);
+
+                    if (autoMigrate)
+                    {
+                        logger.LogInformation(app.Environment.IsProduction() ? "Starting database migration check in Production environment." : "Starting database migration check in Development environment.");
+
+                        // Get DbContext
+                        var dbContext = services.GetRequiredService<Infrastructure.Persistence.ApplicationDbContext>();
+
+                        // Check if database exists
+                        var canConnect = await dbContext.Database.CanConnectAsync();
+                        if (!canConnect)
+                        {
+                            logger.LogWarning("Database does not exist or cannot connect. Creating database...");
+                        }
+
+                        // Get pending migrations
+                        var pendingMigrations = await dbContext.Database.GetPendingMigrationsAsync();
+
+                        if (pendingMigrations.Any())
+                        {
+                            logger.LogWarning("Found {Count} pending migrations. Applying migrations...", pendingMigrations.Count());
+
+                            foreach (var migration in pendingMigrations)
+                            {
+                                logger.LogInformation("  - {Migration}", migration);
+                            }
+
+                            await dbContext.Database.MigrateAsync(); // Apply migrations
+                            logger.LogInformation("Database migrations applied successfully!");
+                        }
+                    }
+                    else
+                    {
+                        logger.LogInformation("Auto-migration is disabled in configuration.");
+                    }
+
+                    if (seedData)
+                    {
+                        var seedingService = services.GetRequiredService<Application.Interfaces.IDataSeedingService>();
+                        await seedingService.SeedAdminRoleAndUserAsync();
+                    }
+                    else
+                    {
+                        logger.LogInformation("Data seeding is disabled in configuration.");
+                    }
                 }
                 catch (Exception ex)
                 {
-                    logger.LogError(ex, "An error occurred during database seeding");
+                    logger.LogError(ex, "An error occurred during database initialization");
+                    logger.LogError("Error Type: {Type}", ex.GetType().Name);
+                    logger.LogError("Error Message: {Message}", ex.Message);
+
+                    if (ex.InnerException != null)
+                    {
+                        logger.LogError("Inner Exception: {InnerMessage}", ex.InnerException.Message);
+                    }
+
+                    // Don't throw - let app start even if migration/seeding fails
+                    // This prevents complete app failure, but log the error prominently
+                    logger.LogCritical("Application starting with database initialization errors. Please check logs!");
                 }
             }
 
