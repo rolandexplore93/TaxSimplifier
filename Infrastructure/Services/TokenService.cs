@@ -106,8 +106,7 @@ public class TokenService : ITokenService
             Id = UUID.CreateVersion7(),
             UserId = userId,
             Token = GenerateRefreshToken(),
-            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.RefreshTokenExpirationDays),
-            //ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
+            ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
             CreatedAt = DateTime.UtcNow,
             CreatedByIp = ipAddress
         };
@@ -136,8 +135,7 @@ public class TokenService : ITokenService
             Id = UUID.CreateVersion7(),
             UserId = token.UserId,
             Token = GenerateRefreshToken(),
-            ExpiresAt = DateTime.UtcNow.AddMinutes(_jwtSettings.RefreshTokenExpirationDays),
-            //ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
+            ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
             CreatedAt = DateTime.UtcNow,
             CreatedByIp = ipAddress
         };

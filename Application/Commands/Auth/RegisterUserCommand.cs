@@ -38,12 +38,10 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     [Required]
     [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
     [MaxLength(100)]
-    //[JsonIgnore]
     public string Password { get; set; }
 
     [Required]
     [Compare(nameof(Password), ErrorMessage = "Passwords do not match")]
-    //[JsonIgnore]
     public string ConfirmPassword { get; set; }
 
     [Required]

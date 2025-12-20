@@ -85,12 +85,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     {
         _loggerManager.LogInfo("Email confirmation attempt");
 
-        // URL decode the token (handles %2B, %2F, %3D encoding)
-        //var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
-
-        // Base64 decode token
-        var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(request.Token));
-        var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, decodedToken);
+        var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, request.Token);
 
         if (!result.Success)
         {

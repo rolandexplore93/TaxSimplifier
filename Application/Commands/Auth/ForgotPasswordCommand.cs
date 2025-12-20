@@ -23,8 +23,11 @@ public class ForgotPasswordCommandValidator : AbstractValidator<ForgotPasswordCo
     public ForgotPasswordCommandValidator()
     {
         RuleFor(x => x.Email)
-         .NotEmpty()
-            .EmailAddress();
+            .NotEmpty()
+            .EmailAddress()
+            .MaximumLength(255)
+            .Matches(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+            .WithMessage("Email contains invalid characters");
     }
 }
 
@@ -52,14 +55,13 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
             if (result)
             {
                 _loggerManager.LogInfo("Password reset email sent successfully to: {Email}", request.Email);
+                return true;
             }
             else
             {
                 _loggerManager.LogWarning("Password reset requested for non-existent email: {Email}", request.Email);
+                return false;
             }
-
-            // Always return true for security (don't reveal if email exists)
-            return true;
         }
         catch (Exception ex)
         {

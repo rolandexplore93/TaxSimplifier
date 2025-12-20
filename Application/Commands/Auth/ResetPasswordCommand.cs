@@ -24,13 +24,13 @@ public class ResetPasswordCommand : IRequest<ResetPasswordResult>
     [Required]
     [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
     [MaxLength(100)]
-    [JsonIgnore]
     public string NewPassword { get; set; }
 
     [Required]
     [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
-    [JsonIgnore]
     public string ConfirmPassword { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class ResetPasswordResult
@@ -45,8 +45,11 @@ public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordComm
     public ResetPasswordCommandValidator()
     {
         RuleFor(x => x.Email)
-           .NotEmpty()
-           .EmailAddress();
+            .NotEmpty()
+            .EmailAddress()
+            .MaximumLength(255)
+            .Matches(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$")
+            .WithMessage("Email contains invalid characters");
 
         RuleFor(x => x.Token)
            .NotEmpty();
@@ -61,7 +64,7 @@ public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordComm
             .Matches("[^a-zA-Z0-9]").WithMessage("Password must contain at least one special character");
 
         RuleFor(x => x.ConfirmPassword)
-         .Equal(x => x.NewPassword).WithMessage("Passwords do not match");
+            .Equal(x => x.NewPassword).WithMessage("Passwords do not match");
     }
 }
 
@@ -80,7 +83,7 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
 
     public async Task<ResetPasswordResult> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Password reset attempt for email: {Email}", request.Email);
+        _loggerManager.LogInfo("Password reset attempt for email: {Email} from IP: {IpAddress}", request.Email, request.IpAddress ?? string.Empty);
 
         try
         {

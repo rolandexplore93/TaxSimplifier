@@ -199,7 +199,9 @@ public class IdentityService : IUserIdentityService
                 };
             }
 
-            var result = await _userManager.ConfirmEmailAsync(user, token);
+            // Base64 decode token
+            var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(token));
+            var result = await _userManager.ConfirmEmailAsync(user, decodedToken);
 
             if (result.Succeeded)
             {
@@ -261,7 +263,9 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null) return false;
 
-        var result = await _userManager.ResetPasswordAsync(user, token, newPassword);
+        // Base64 decode token
+        var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(token));
+        var result = await _userManager.ResetPasswordAsync(user, decodedToken, newPassword);
         return result.Succeeded;
     }
 

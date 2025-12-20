@@ -21,11 +21,10 @@ public class LoginCommand : IRequest<LoginResult>
     public string Email { get; set; }
 
     [Required]
-    //[JsonIgnore]
     public string Password { get; set; }
 
     [JsonIgnore]
-    public string IpAddress { get; set; }
+    public string? IpAddress { get; set; }
 }
 
 public class LoginResult

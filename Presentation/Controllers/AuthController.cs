@@ -202,10 +202,14 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<ActionResult<BaseResponse<object>>> ForgotPassword([FromBody] ForgotPasswordCommand command)
     {
-        await _mediator.Send(command);
+        var result = await _mediator.Send(command);
 
-        // Always return success for security (don't reveal if email exists)
-        return Ok(new BaseResponse<object>(true, "If the email exists, a password reset link has been sent.", null));
+        if (result)
+        {
+            return Ok(new BaseResponse<object>(true, "We have sent a password reset link to your email. Thank you.", null));
+        }
+
+        return BadRequest(new BaseResponse<object>(false, "We are sorry, the requested action cannot be completed due to technical reasons. Please try again later or contact our support team..", null));
     }
 
     /// <summary>
@@ -214,8 +218,9 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     public async Task<ActionResult<BaseResponse<ResetPasswordResult>>> ResetPassword([FromBody] ResetPasswordCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
-
+        
         if (result.Success)
         {
             return Ok(new BaseResponse<ResetPasswordResult>(true, result.Message, result));
