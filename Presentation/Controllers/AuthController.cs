@@ -20,15 +20,18 @@ public class AuthController : ControllerBase
     private readonly IMediator _mediator;
     private readonly IUserIpAccessor _userIpAccessor;
     private readonly ILoggerManager _loggerManager;
+    private readonly bool _isDevelopment;
 
     public AuthController(
         IMediator mediator,
         IUserIpAccessor userIpAccessor,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        Microsoft.Extensions.Hosting.IHostEnvironment env)
     {
         _mediator = mediator;
         _userIpAccessor = userIpAccessor;
         _loggerManager = loggerManager;
+        _isDevelopment = env.IsDevelopment();
     }
 
     /// <summary>
@@ -72,7 +75,8 @@ public class AuthController : ControllerBase
             AuthCookieHelper.SetRefreshTokenCookie(
                 Response,
                 result.RefreshToken,
-                DateTimeOffset.UtcNow.AddDays(7));
+                DateTimeOffset.UtcNow.AddDays(7),
+                _isDevelopment);
 
             var responseDto = new LoginResultDto
             {
@@ -141,7 +145,8 @@ public class AuthController : ControllerBase
             AuthCookieHelper.SetRefreshTokenCookie(
                 Response,
                 result.RefreshToken,
-                DateTimeOffset.UtcNow.AddDays(7));
+                DateTimeOffset.UtcNow.AddDays(7),
+                _isDevelopment);
 
             var responseDto = new RefreshTokenResultDto
             {
@@ -262,7 +267,8 @@ public class AuthController : ControllerBase
             AuthCookieHelper.SetRefreshTokenCookie(
                 Response,
                 result.RefreshToken,
-                DateTimeOffset.UtcNow.AddDays(7));
+                DateTimeOffset.UtcNow.AddDays(7),
+                _isDevelopment);
 
             var responseDto = new ConfirmEmailResultDto
             {

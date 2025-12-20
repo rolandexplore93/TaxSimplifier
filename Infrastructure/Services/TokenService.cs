@@ -167,7 +167,7 @@ public class TokenService : ITokenService
         else if (tokensToRevoke.Count > 1) await _refreshTokenRepository.UpdateBulkAsync(tokensToRevoke);
     }
 
-    public async Task RevokeTokenAsync(string token, string ipAddress, string reason)
+    public async Task<Guid> RevokeTokenAsync(string token, string ipAddress, string reason)
     {
         var refreshToken = await _refreshTokenRepository.GetByTokenAsync(token);
 
@@ -181,6 +181,7 @@ public class TokenService : ITokenService
         refreshToken.ReasonRevoked = reason;
 
         await _refreshTokenRepository.UpdateAsync(refreshToken);
+        return refreshToken.UserId;
     }
 
     public async Task<bool> ValidateRefreshTokenAsync(string token)

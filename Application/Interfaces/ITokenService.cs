@@ -9,6 +9,6 @@ public interface ITokenService
     ClaimsPrincipal? GetPrincipalFromExpiredToken(string token);
     Task<string> CreateRefreshTokenAsync(Guid userId, string ipAddress);
     Task<(string accessToken, string refreshToken)> RefreshTokenAsync(string refreshToken, string ipAddress);
-    Task RevokeTokenAsync(string token, string ipAddress, string reason);
+    Task<Guid> RevokeTokenAsync(string token, string ipAddress, string reason);
     Task<bool> ValidateRefreshTokenAsync(string token);
 }
