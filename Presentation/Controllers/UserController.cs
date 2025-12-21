@@ -1,6 +1,6 @@
 using Application.Commands.Users;
 using Application.Common.Logging;
-using Application.Interfaces;
+using Application.Common.Models;
 using Application.Queries.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -55,10 +55,10 @@ public class UserController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError("Error creating user", ex);
-                return StatusCode(500, new BaseResponse<CreateUserResult>(
-                false,
-                "An error occurred while creating the user",
-                null));
+            return StatusCode(500, new BaseResponse<CreateUserResult>(
+            false,
+            "An error occurred while creating the user",
+            null));
         }
     }
 
@@ -66,68 +66,36 @@ public class UserController : ControllerBase
     /// Get all users with optional filtering and pagination
     /// </summary>
     [HttpGet]
-    [ProducesResponseType(typeof(BaseResponse<GetAllUsersResult>), StatusCodes.Status200OK)]
-    public async Task<ActionResult<BaseResponse<GetAllUsersResult>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
+    [ProducesResponseType(typeof(BaseResponse<IEnumerable<UserDto>>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BaseResponse<IEnumerable<UserDto>>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
     {
-        _logger.LogInfo("Get all users request. Page: {PageNumber}, Size: {PageSize}",
-            query.PageNumber, query.PageSize);
+        _logger.LogInfo("Retrieving all users");
+        var result = await _mediator.Send(query);
 
-        try
-        {
-            var result = await _mediator.Send(query);
-
-            return Ok(new BaseResponse<GetAllUsersResult>(
-                true,
-                $"Retrieved {result.Users.Count()} users out of {result.TotalCount} total",
-                result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error retrieving users", ex);
-            return StatusCode(500, new BaseResponse<GetAllUsersResult>(
-              false,
-                      "An error occurred while retrieving users",
-            null));
-        }
+        _logger.LogInfo("Retrieved {Count} users", result.Count());
+        return Ok(new BaseResponse<IEnumerable<UserDto>>(
+            true,
+            $"Retrieved {result.Count()} users successfully",
+            result));
     }
 
     /// <summary>
     /// Get a specific user by ID
     /// </summary>
     [HttpGet("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<UserDetailsResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<UserDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BaseResponse<UserDetailsResult>>> GetUser(Guid id)
+    public async Task<ActionResult<BaseResponse<UserDto>>> GetUser(Guid id)
     {
-        _logger.LogInfo("Get user request for ID: {UserId}", id);
+        var query = new GetUserByIdQuery { UserId = id };
+        var result = await _mediator.Send(query);
 
-        try
+        if (result == null)
         {
-            var query = new GetUserByIdQuery { UserId = id };
-            var result = await _mediator.Send(query);
-
-            if (result == null)
-            {
-                _logger.LogWarning("User not found: {UserId}", id);
-                return NotFound(new BaseResponse<object>(
-                     false,
-                   $"User with ID {id} not found",
-                null));
-            }
-
-            return Ok(new BaseResponse<UserDetailsResult>(
-                true,
-                "User retrieved successfully",
-                result));
+            return NotFound(new BaseResponse<object>(false, "User not found", null));
         }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error retrieving user {UserId}", ex, id);
-            return StatusCode(500, new BaseResponse<UserDetailsResult>(
-                false,
-                "An error occurred while retrieving the user",
-                null));
-        }
+
+        return Ok(new BaseResponse<UserDto>(true, "User retrieved successfully", result));
     }
 
     /// <summary>
@@ -140,35 +108,15 @@ public class UserController : ControllerBase
     /// Roles are managed through /api/role/users/{userId}/roles.
     /// </remarks>
     [HttpPut("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<UpdateUserResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<UpdateUserResult>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<UpdateUserResult>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BaseResponse<UpdateUserResult>>> UpdateUser(
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<object>>> UpdateUser(
         Guid id,
         [FromBody] UpdateUserCommand command)
     {
-        _logger.LogInfo("Update user request for ID: {UserId}", id);
-
-        try
-        {
-            command.UserId = id;
-            var result = await _mediator.Send(command);
-
-            if (result.Success)
-            {
-                return Ok(new BaseResponse<UpdateUserResult>(true, result.Message, result));
-            }
-
-            return BadRequest(new BaseResponse<UpdateUserResult>(false, result.Message, result, result.Errors));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error updating user {UserId}", ex, id);
-            return StatusCode(500, new BaseResponse<UpdateUserResult>(
-                false,
-                "An error occurred while updating the user",
-                null));
-        }
+        command.UserId = id;
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "User updated successfully", null));
     }
 
     /// <summary>
@@ -179,32 +127,13 @@ public class UserController : ControllerBase
     /// Admin users cannot be deactivated through this endpoint.
     /// </remarks>
     [HttpDelete("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<DeactivateUserResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<DeactivateUserResult>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<DeactivateUserResult>), StatusCodes.Status404NotFound)]
-    public async Task<ActionResult<BaseResponse<DeactivateUserResult>>> DeactivateUser(Guid id)
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<BaseResponse<object>>> DeactivateUser(Guid id)
     {
-        _logger.LogInfo("Deactivate user request for ID: {UserId}", id);
-
-        try
-        {
-            var command = new DeactivateUserCommand { UserId = id };
-            var result = await _mediator.Send(command);
-
-            if (result.Success)
-            {
-                return Ok(new BaseResponse<DeactivateUserResult>(true, result.Message, result));
-            }
-
-            return BadRequest(new BaseResponse<DeactivateUserResult>(false, result.Message, result, result.Errors));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error deactivating user {UserId}", ex, id);
-            return StatusCode(500, new BaseResponse<DeactivateUserResult>(
-            false,
-            "An error occurred while deactivating the user",
-            null));
-        }
+        var command = new DeactivateUserCommand { UserId = id };
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "User deactivated successfully", null));
     }
 }

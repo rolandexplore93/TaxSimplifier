@@ -2,6 +2,7 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Entities;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -13,7 +14,7 @@ namespace Application.Commands.Users;
 /// Command to update user details (Admin/Staff operation)
 /// </summary>
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users)]
-public class UpdateUserCommand : IRequest<UpdateUserResult>
+public class UpdateUserCommand : IRequest<Unit>
 {
     [JsonIgnore]
     public Guid UserId { get; set; }
@@ -33,15 +34,6 @@ public class UpdateUserCommand : IRequest<UpdateUserResult>
     [EmailAddress(ErrorMessage = "Invalid email format")]
     [MaxLength(255)]
     public string? Email { get; set; }
-}
-
-public class UpdateUserResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public bool EmailChanged { get; set; }
-    public string? NewEmail { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
@@ -82,20 +74,23 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
     }
 }
 
-public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, UpdateUserResult>
+public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public UpdateUserCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
-    public async Task<UpdateUserResult> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Updating user: {UserId}", request.UserId);
 
@@ -106,72 +101,29 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Updat
             if (user == null)
             {
                 _loggerManager.LogWarning("User not found: {UserId}", request.UserId);
-                return new UpdateUserResult
-                {
-                    Success = false,
-                    Message = "User not found",
-                    Errors = new[] { "The specified user does not exist" }
-                };
+                return Unit.Value;
             }
 
             var emailChanged = false;
             var newEmail = user.Email;
 
             // Update fields if provided
-            var updateResult = await _userIdentityService.UpdateUserAsync(
-                userId: request.UserId,
-                firstName: request.FirstName,
-                lastName: request.LastName,
-                phoneNumber: request.PhoneNumber,
-                email: request.Email
+            await _userIdentityService.UpdateUserAsync(
+                request.UserId,
+                request.FirstName,
+                request.LastName,
+                request.PhoneNumber,
+                request.Email
             );
-
-            if (!updateResult.Succeeded)
-            {
-                _loggerManager.LogWarning("User update failed for {UserId}: {Errors}",
-                    request.UserId,
-                    string.Join(", ", updateResult.Errors));
-
-                return new UpdateUserResult
-                {
-                    Success = false,
-                    Message = "User update failed",
-                    Errors = updateResult.Errors
-                };
-            }
-
-            // Check if email was changed
-            if (!string.IsNullOrWhiteSpace(request.Email) && request.Email != user.Email)
-            {
-                emailChanged = true;
-                newEmail = request.Email;
-                _loggerManager.LogInfo("Email changed for user {UserId}. New email: {Email}. Confirmation required.",
-                     request.UserId, newEmail);
-            }
-
-            var message = emailChanged
-                ? "User updated successfully. Email confirmation required for the new email address."
-                : "User updated successfully";
 
             _loggerManager.LogInfo("User updated successfully: {UserId}", request.UserId);
 
-            return new UpdateUserResult
-            {
-                Success = true,
-                Message = message,
-                EmailChanged = emailChanged,
-                NewEmail = emailChanged ? newEmail : null
-            };
+            return Unit.Value;
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error updating user {UserId}", ex, request.UserId);
-            return new UpdateUserResult
-            {
-                Success = false,
-                Message = "An error occurred while updating the user",
-                Errors = new[] { ex.Message }
-            };
+            _loggerManager.LogError("Failed to update user: {UserId}", ex, request.UserId);
+            throw;
         }
     }
 }

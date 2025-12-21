@@ -83,41 +83,29 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
 
     public async Task<ResetPasswordResult> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Password reset attempt for email: {Email} from IP: {IpAddress}", request.Email, request.IpAddress ?? string.Empty);
+        _loggerManager.LogInfo("Password reset attempt for email: {Email} from IP: {IpAddress}", request.Email, request.IpAddress);
 
         try
         {
-            var result = await _userIdentityService.ResetPasswordAsync(
-                request.Email,
-                request.Token,
-                request.NewPassword);
+            await _userIdentityService.ResetUserPasswordAsync(request.Email, request.Token, request.NewPassword);
 
-            if (result)
-            {
-                _loggerManager.LogInfo("Password reset successful for email: {Email}", request.Email);
-                return new ResetPasswordResult
-                {
-                    Success = true,
-                    Message = "Password has been reset successfully. You can now login with your new password."
-                };
-            }
+            _loggerManager.LogInfo("Password reset successful for email: {Email}", request.Email);
 
-            _loggerManager.LogWarning("Password reset failed for email: {Email}", request.Email);
             return new ResetPasswordResult
             {
-                Success = false,
-                Message = "Password reset failed",
-                Errors = new[] { "Invalid or expired reset token" }
+                Success = true,
+                Message = "Password reset successful. You can now login with your new password."
             };
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error during password reset for {Email}", ex, request.Email);
+            _loggerManager.LogError("Password reset failed for email: {Email}", ex, request.Email);
+
             return new ResetPasswordResult
             {
                 Success = false,
-                Message = "An error occurred during password reset",
-                Errors = new[] { "An unexpected error occurred. Please try again later." }
+                Message = "Password reset failed. The link may be invalid or expired.",
+                Errors = new[] { ex.Message }
             };
         }
     }

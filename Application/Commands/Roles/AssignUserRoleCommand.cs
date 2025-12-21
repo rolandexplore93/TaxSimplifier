@@ -12,7 +12,7 @@ namespace Application.Commands.Roles;
 /// Command to assign a role to a user (Admin operation)
 /// </summary>
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users)]
-public class AssignUserRoleCommand : IRequest<AssignUserRoleResult>
+public class AssignUserRoleCommand : IRequest<Unit>
 {
     [Required]
     public Guid UserId { get; set; }
@@ -20,13 +20,6 @@ public class AssignUserRoleCommand : IRequest<AssignUserRoleResult>
     [Required]
     [MaxLength(50)]
     public string RoleName { get; set; } = string.Empty;
-}
-
-public class AssignUserRoleResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class AssignUserRoleCommandValidator : AbstractValidator<AssignUserRoleCommand>
@@ -55,7 +48,7 @@ public class AssignUserRoleCommandValidator : AbstractValidator<AssignUserRoleCo
     }
 }
 
-public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleCommand, AssignUserRoleResult>
+public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
@@ -68,7 +61,7 @@ public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleComman
         _loggerManager = loggerManager;
     }
 
-    public async Task<AssignUserRoleResult> Handle(AssignUserRoleCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(AssignUserRoleCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Assigning role {RoleName} to user {UserId}", request.RoleName, request.UserId);
 
@@ -79,61 +72,27 @@ public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleComman
             if (user == null)
             {
                 _loggerManager.LogWarning("User not found: {UserId}", request.UserId);
-                return new AssignUserRoleResult
-                {
-                    Success = false,
-                    Message = "User not found",
-                    Errors = new[] { "The specified user does not exist" }
-                };
+                throw new Exception("User not found");
             }
 
             // Check if user already has this role
             if (user.Roles.Contains(request.RoleName))
             {
                 _loggerManager.LogInfo("User {UserId} already has role {RoleName}", request.UserId, request.RoleName);
-                return new AssignUserRoleResult
-                {
-                    Success = true,
-                    Message = $"User already has the {request.RoleName} role"
-                };
+                throw new Exception($"User already has the {request.RoleName} role");
             }
 
             // Assign role
-            var assignResult = await _userIdentityService.AddUserToRoleAsync(request.UserId, request.RoleName);
+            await _userIdentityService.AddUserToRoleAsync(request.UserId, request.RoleName);
 
-            if (!assignResult.Succeeded)
-            {
-                _loggerManager.LogWarning("Role assignment failed for user {UserId}: {Errors}",
-                    request.UserId,
-                    string.Join(", ", assignResult.Errors));
+            _loggerManager.LogInfo("Role {RoleName} assigned successfully to user {UserId}", request.RoleName, request.UserId);
 
-                return new AssignUserRoleResult
-                {
-                    Success = false,
-                    Message = "Role assignment failed",
-                    Errors = assignResult.Errors
-                };
-            }
-
-            _loggerManager.LogInfo("Role {RoleName} assigned to user {UserId} successfully",
-                request.RoleName, request.UserId);
-
-            return new AssignUserRoleResult
-            {
-                Success = true,
-                Message = $"Role {request.RoleName} assigned successfully"
-            };
+            return Unit.Value;
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error assigning role {RoleName} to user {UserId}",
-                   ex, request.RoleName, request.UserId);
-            return new AssignUserRoleResult
-            {
-                Success = false,
-                Message = "An error occurred while assigning the role",
-                Errors = new[] { ex.Message }
-            };
+            _loggerManager.LogError("Failed to assign role {RoleName} to user {UserId}", ex, request.RoleName, request.UserId);
+            throw;
         }
     }
 }

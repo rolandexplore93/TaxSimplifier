@@ -1,4 +1,5 @@
 ﻿using Application.Commands.Auth;
+using Application.Common.Models;
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
@@ -35,17 +36,13 @@ public class IdentityService : IUserIdentityService
         _encryptionService = encryptionService;
     }
 
-    public async Task<UserRegistrationResult> RegisterUserAsync(RegisterUserCommand request)
+    public async Task<Guid> CreateUserAsync(RegisterUserCommand request)
     {
         // Check if user exists
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
         {
-            return new UserRegistrationResult
-            {
-                Succeeded = false,
-                Errors = new[] { "A user with this email address already exists" }
-            };
+            throw new InvalidOperationException("A user with this email address already exists");
         }
 
         var user = new ApplicationIdentityUser
@@ -67,11 +64,8 @@ public class IdentityService : IUserIdentityService
 
         if (!result.Succeeded)
         {
-            return new UserRegistrationResult
-            {
-                Succeeded = false,
-                Errors = result.Errors.Select(e => e.Description)
-            };
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"User creation failed: {errors}");
         }
 
         // Ensure role exists
@@ -91,34 +85,21 @@ public class IdentityService : IUserIdentityService
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
         await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
 
-        return new UserRegistrationResult
-        {
-            UserId = user.Id,
-            Succeeded = true
-        };
+        return user.Id;
     }
 
-    public async Task<UserLoginResult> LoginAsync(string email, string password, string ipAddress)
+    public async Task<UserDto?> AuthenticateUserAsync(string email, string password, string ipAddress)
     {
         var user = await _userManager.FindByEmailAsync(email);
 
         if (user == null)
         {
-            return new UserLoginResult
-            {
-                Succeeded = false,
-                Errors = new[] { "Invalid email or password" }
-            };
+            return null;
         }
 
-        // Check if email is confirmed
         if (!user.EmailConfirmed)
         {
-            return new UserLoginResult
-            {
-                Succeeded = false,
-                Errors = new[] { "Email not confirmed. Please check your email and confirm your account." }
-            };
+            throw new EmailNotConfirmedException();
         }
 
         var result = await _signInManager.PasswordSignInAsync(user, password, false, lockoutOnFailure: true);
@@ -127,109 +108,101 @@ public class IdentityService : IUserIdentityService
         {
             var roles = await _userManager.GetRolesAsync(user);
 
-            return new UserLoginResult
+            return new UserDto
             {
                 UserId = user.Id,
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
                 EmailConfirmed = user.EmailConfirmed,
+                PhoneNumberConfirmed = user.PhoneNumberConfirmed,
                 TwoFactorEnabled = user.TwoFactorEnabled,
-                FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null, 
-                Roles = roles,
-                Succeeded = true
+                FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+                Roles = roles.ToList(),
+                CreatedAt = user.CreatedAt,
+                IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
             };
         }
 
         if (result.RequiresTwoFactor)
         {
-            return new UserLoginResult
-            {
-                Succeeded = false,
-                RequiresTwoFactor = true,
-                Errors = new[] { "Two-factor authentication required" }
-            };
+            throw new TwoFactorRequiredException();
         }
 
         if (result.IsLockedOut)
         {
-            return new UserLoginResult
-            {
-                Succeeded = false,
-                IsLockedOut = true,
-                Errors = new[] { "Account locked due to multiple failed login attempts. Please try again later." }
-            };
+            throw new AccountLockedException();
         }
 
-        return new UserLoginResult
-        {
-            Succeeded = false,
-            Errors = new[] { "Invalid email or password" }
-        };
+        return null;
     }
 
-    public async Task<ConfirmEmailResult> ConfirmEmailAsync(string encryptedUserId, string token)
+    public async Task<UserDto> ConfirmUserEmailAsync(string encryptedUserId, string token)
     {
         try
         {
-            // Decrypt the user ID
             var userId = _encryptionService.Decrypt(encryptedUserId);
 
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
             {
-                return new ConfirmEmailResult { Success = false };
+                throw new EmailConfirmationFailedException("User not found");
             }
 
-            // If email is already confirmed, return success without re-processing
             if (user.EmailConfirmed)
             {
                 var roles = await _userManager.GetRolesAsync(user);
 
-                // Return success but don't send welcome email again
-                return new ConfirmEmailResult
+                return new UserDto
                 {
-                    Success = true,
                     UserId = user.Id,
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Email = user.Email,
+                    PhoneNumber = user.PhoneNumber,
+                    EmailConfirmed = user.EmailConfirmed,
+                    PhoneNumberConfirmed = user.PhoneNumberConfirmed,
+                    TwoFactorEnabled = user.TwoFactorEnabled,
                     FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
-                    Roles = roles.ToList().AsReadOnly()
+                    Roles = roles.ToList(),
+                    CreatedAt = user.CreatedAt,
+                    IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
                 };
             }
 
-            // Base64 decode token
             var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(token));
             var result = await _userManager.ConfirmEmailAsync(user, decodedToken);
 
-            if (result.Succeeded)
+            if (!result.Succeeded)
             {
-                // Send welcome email ONLY on first confirmation
-                await _emailService.SendWelcomeEmailAsync(user.Email, user.FirstName);
-
-                // Get user roles
-                var roles = await _userManager.GetRolesAsync(user);
-
-                // Return user data for frontend
-                return new ConfirmEmailResult
-                {
-                    Success = true,
-                    UserId = user.Id,
-                    FirstName = user.FirstName,
-                    LastName = user.LastName,
-                    Email = user.Email,
-                    FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
-                    Roles = roles.ToList().AsReadOnly()
-                };
+                throw new EmailConfirmationFailedException("Invalid or expired confirmation token");
             }
 
-            return new ConfirmEmailResult { Success = false };
+            // Send welcome email ONLY on first confirmation
+            await _emailService.SendWelcomeEmailAsync(user.Email, user.FirstName);
+
+            var roles2 = await _userManager.GetRolesAsync(user);
+
+            return new UserDto
+            {
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                EmailConfirmed = true,
+                PhoneNumberConfirmed = user.PhoneNumberConfirmed,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+                Roles = roles2.ToList(),
+                CreatedAt = user.CreatedAt,
+                IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
+            };
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
-            // Invalid or tampered encrypted userId
-            return new ConfirmEmailResult { Success = false };
+            throw new EmailConfirmationFailedException("Invalid confirmation link");
         }
     }
 
@@ -246,86 +219,155 @@ public class IdentityService : IUserIdentityService
         return true;
     }
 
-    public async Task<bool> ForgotPasswordAsync(string email)
+    public async Task SendEmailConfirmationAsync(string email)
     {
         var user = await _userManager.FindByEmailAsync(email);
-        if (user == null) return false;
+        if (user == null || user.EmailConfirmed)
+        {
+            return;
+        }
+
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+        var encryptedUserId = _encryptionService.Encrypt(user.Id);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
+    }
+
+    public async Task SendPasswordResetEmailAsync(string email)
+    {
+        var user = await _userManager.FindByEmailAsync(email);
+        if (user == null)
+        {
+            return;
+        }
 
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
-        // Base64 encode token
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         await _emailService.SendPasswordResetAsync(user.Email, user.FirstName, encodedToken);
-        return true;
     }
 
-    public async Task<bool> ResetPasswordAsync(string email, string token, string newPassword)
+    public async Task ResetUserPasswordAsync(string email, string token, string newPassword)
     {
         var user = await _userManager.FindByEmailAsync(email);
-        if (user == null) return false;
+        if (user == null)
+        {
+            throw new InvalidOperationException("User not found");
+        }
 
-        // Base64 decode token
         var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(token));
         var result = await _userManager.ResetPasswordAsync(user, decodedToken, newPassword);
-        return result.Succeeded;
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Password reset failed: {errors}");
+        }
     }
 
-    public async Task<bool> ChangePasswordAsync(Guid userId, string currentPassword, string newPassword)
+    public async Task ChangeUserPasswordAsync(Guid userId, string currentPassword, string newPassword)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user == null) return false;
+        if (user == null)
+        {
+            throw new InvalidOperationException("User not found");
+        }
 
         var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
-        return result.Succeeded;
+
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Password change failed: {errors}");
+        }
     }
 
-    public async Task<UserDetailsResult> GetUserByIdAsync(Guid userId)
+    public async Task<UserDto?> GetUserByIdAsync(Guid userId)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
-        if (user == null) return null;
+        if (user == null)
+        {
+            return null;
+        }
 
         var roles = await _userManager.GetRolesAsync(user);
 
-        return new UserDetailsResult
+        return new UserDto
         {
-            Id = user.Id,
-            Email = user.Email,
+            UserId = user.Id,
             FirstName = user.FirstName,
             LastName = user.LastName,
+            Email = user.Email,
             PhoneNumber = user.PhoneNumber,
             EmailConfirmed = user.EmailConfirmed,
             PhoneNumberConfirmed = user.PhoneNumberConfirmed,
             TwoFactorEnabled = user.TwoFactorEnabled,
+            FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+            Roles = roles.ToList(),
             CreatedAt = user.CreatedAt,
-            Roles = roles
+            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
         };
     }
 
-    public async Task<UserDetailsResult> GetUserByEmailAsync(string email)
+    public async Task<UserDto?> GetUserByEmailAsync(string email)
     {
         var user = await _userManager.FindByEmailAsync(email);
-        if (user == null) return null;
+        if (user == null)
+        {
+            return null;
+        }
 
         var roles = await _userManager.GetRolesAsync(user);
 
-        return new UserDetailsResult
+        return new UserDto
         {
-            Id = user.Id,
-            Email = user.Email,
+            UserId = user.Id,
             FirstName = user.FirstName,
             LastName = user.LastName,
+            Email = user.Email,
             PhoneNumber = user.PhoneNumber,
             EmailConfirmed = user.EmailConfirmed,
             PhoneNumberConfirmed = user.PhoneNumberConfirmed,
             TwoFactorEnabled = user.TwoFactorEnabled,
-            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+            FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+            Roles = roles.ToList(),
             CreatedAt = user.CreatedAt,
-            Roles = roles
+            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
         };
+    }
+
+    public async Task<IEnumerable<UserDto>> GetAllUsersAsync()
+    {
+        var users = _userManager.Users.ToList();
+        var userDtos = new List<UserDto>();
+
+        foreach (var user in users)
+        {
+            var roles = await _userManager.GetRolesAsync(user);
+            var isActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow;
+
+            userDtos.Add(new UserDto
+            {
+                UserId = user.Id,
+                FirstName = user.FirstName,
+                LastName = user.LastName,
+                Email = user.Email,
+                PhoneNumber = user.PhoneNumber,
+                EmailConfirmed = user.EmailConfirmed,
+                PhoneNumberConfirmed = user.PhoneNumberConfirmed,
+                TwoFactorEnabled = user.TwoFactorEnabled,
+                FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+                Roles = roles.ToList(),
+                CreatedAt = user.CreatedAt,
+                IsActive = isActive
+            });
+        }
+
+        return userDtos;
     }
 
     // ========== USER MANAGEMENT METHODS ==========
 
-    public async Task<UserCreationResult> CreateUserAsync(
+    public async Task<Guid> CreateUserWithRoleAsync(
         string email,
         string password,
         string firstName,
@@ -337,11 +379,7 @@ public class IdentityService : IUserIdentityService
         var existingUser = await _userManager.FindByEmailAsync(email);
         if (existingUser != null)
         {
-            return new UserCreationResult
-            {
-                Succeeded = false,
-                Errors = new[] { "A user with this email address already exists" }
-            };
+            throw new InvalidOperationException("A user with this email address already exists");
         }
 
         var user = new ApplicationIdentityUser
@@ -360,11 +398,8 @@ public class IdentityService : IUserIdentityService
 
         if (!result.Succeeded)
         {
-            return new UserCreationResult
-            {
-                Succeeded = false,
-                Errors = result.Errors.Select(e => e.Description)
-            };
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"User creation failed: {errors}");
         }
 
         if (!await _roleManager.RoleExistsAsync(role))
@@ -381,16 +416,15 @@ public class IdentityService : IUserIdentityService
         if (!skipEmailConfirmation)
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            // Base64 encode token
             var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
             var encryptedUserId = _encryptionService.Encrypt(user.Id);
             await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
         }
 
-        return new UserCreationResult { Succeeded = true };
+        return user.Id;
     }
 
-    public async Task<UserUpdateResult> UpdateUserAsync(
+    public async Task UpdateUserAsync(
         Guid userId,
         string? firstName = null,
         string? lastName = null,
@@ -400,11 +434,7 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            return new UserUpdateResult
-            {
-                Succeeded = false,
-                Errors = new[] { "User not found" }
-            };
+            throw new InvalidOperationException("User not found");
         }
 
         var hasChanges = false;
@@ -432,11 +462,7 @@ public class IdentityService : IUserIdentityService
             var existingUser = await _userManager.FindByEmailAsync(email);
             if (existingUser != null && existingUser.Id != userId)
             {
-                return new UserUpdateResult
-                {
-                    Succeeded = false,
-                    Errors = new[] { "This email address is already in use" }
-                };
+                throw new InvalidOperationException("This email address is already in use");
             }
 
             user.Email = email;
@@ -445,36 +471,28 @@ public class IdentityService : IUserIdentityService
             hasChanges = true;
 
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-            // Base64 encode token
             var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
             var encryptedUserId = _encryptionService.Encrypt(user.Id);
             await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, encodedToken);
         }
 
-        if (!hasChanges)
+        if (hasChanges)
         {
-            return new UserUpdateResult { Succeeded = true };
+            var result = await _userManager.UpdateAsync(user);
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+                throw new InvalidOperationException($"User update failed: {errors}");
+            }
         }
-
-        var result = await _userManager.UpdateAsync(user);
-
-        return new UserUpdateResult
-        {
-            Succeeded = result.Succeeded,
-            Errors = result.Errors.Select(e => e.Description)
-        };
     }
 
-    public async Task<UserOperationResult> DeactivateUserAsync(Guid userId)
+    public async Task DeactivateUserAsync(Guid userId)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            return new UserOperationResult
-            {
-                Succeeded = false,
-                Errors = new[] { "User not found" }
-            };
+            throw new InvalidOperationException("User not found");
         }
 
         user.LockoutEnabled = true;
@@ -482,94 +500,52 @@ public class IdentityService : IUserIdentityService
 
         var result = await _userManager.UpdateAsync(user);
 
-        return new UserOperationResult
+        if (!result.Succeeded)
         {
-            Succeeded = result.Succeeded,
-            Errors = result.Errors.Select(e => e.Description)
-        };
-    }
-
-    public async Task<IEnumerable<UserDetailsResult>> GetAllUsersAsync()
-    {
-        var users = _userManager.Users.ToList();
-        var userDetailsList = new List<UserDetailsResult>();
-
-        foreach (var user in users)
-        {
-            var roles = await _userManager.GetRolesAsync(user);
-            var isActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow;
-
-            userDetailsList.Add(new UserDetailsResult
-            {
-                Id = user.Id,
-                Email = user.Email,
-                FirstName = user.FirstName,
-                LastName = user.LastName,
-                PhoneNumber = user.PhoneNumber,
-                EmailConfirmed = user.EmailConfirmed,
-                PhoneNumberConfirmed = user.PhoneNumberConfirmed,
-                TwoFactorEnabled = user.TwoFactorEnabled,
-                IsActive = isActive,
-                CreatedAt = user.CreatedAt,
-                Roles = roles
-            });
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"User deactivation failed: {errors}");
         }
-
-        return userDetailsList;
     }
 
-    public async Task<UserOperationResult> AddUserToRoleAsync(Guid userId, string roleName)
+    public async Task AddUserToRoleAsync(Guid userId, string roleName)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            return new UserOperationResult
-            {
-                Succeeded = false,
-                Errors = new[] { "User not found" }
-            };
+            throw new InvalidOperationException("User not found");
         }
 
         if (!await _roleManager.RoleExistsAsync(roleName))
         {
-            return new UserOperationResult
-            {
-                Succeeded = false,
-                Errors = new[] { $"Role '{roleName}' does not exist" }
-            };
+            throw new InvalidOperationException($"Role '{roleName}' does not exist");
         }
 
         var result = await _userManager.AddToRoleAsync(user, roleName);
 
-        return new UserOperationResult
+        if (!result.Succeeded)
         {
-            Succeeded = result.Succeeded,
-            Errors = result.Errors.Select(e => e.Description)
-        };
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Add user to role failed: {errors}");
+        }
     }
 
-    public async Task<UserOperationResult> RemoveUserFromRoleAsync(Guid userId, string roleName)
+    public async Task RemoveUserFromRoleAsync(Guid userId, string roleName)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            return new UserOperationResult
-            {
-                Succeeded = false,
-                Errors = new[] { "User not found" }
-            };
+            throw new InvalidOperationException("User not found");
         }
 
         var result = await _userManager.RemoveFromRoleAsync(user, roleName);
 
-        return new UserOperationResult
+        if (!result.Succeeded)
         {
-            Succeeded = result.Succeeded,
-            Errors = result.Errors.Select(e => e.Description)
-        };
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new InvalidOperationException($"Remove user from role failed: {errors}");
+        }
     }
 
-    // ========== LEGACY METHODS ==========
     public async Task<User> CreateUserAsync(User user)
     {
         var identityUser = _mapper.Map<User, ApplicationIdentityUser>(user);
@@ -591,5 +567,4 @@ public class IdentityService : IUserIdentityService
 
         return _mapper.Map<ApplicationIdentityUser, User>(identityUser);
     }
-
 }

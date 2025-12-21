@@ -125,30 +125,24 @@ public class RoleController : ControllerBase
     /// Assign a role to a user (Admin operation)
     /// </summary>
     [HttpPost("users/{userId}/roles")]
-    [ProducesResponseType(typeof(BaseResponse<AssignUserRoleResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<AssignUserRoleResult>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<BaseResponse<AssignUserRoleResult>>> AssignUserRole(
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<object>>> AssignUserRole(
         Guid userId,
         [FromBody] AssignUserRoleCommand command)
     {
         command.UserId = userId;
-        var result = await _mediator.Send(command);
-
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<AssignUserRoleResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<AssignUserRoleResult>(false, result.Message, result, result.Errors));
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Role assigned successfully", null));
     }
 
     /// <summary>
     /// Remove a role from a user (Admin operation)
     /// </summary>
     [HttpDelete("users/{userId}/roles/{roleName}")]
-    [ProducesResponseType(typeof(BaseResponse<RemoveUserRoleResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<RemoveUserRoleResult>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<BaseResponse<RemoveUserRoleResult>>> RemoveUserRole(
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<object>>> RemoveUserRole(
         Guid userId,
         string roleName)
     {
@@ -158,13 +152,7 @@ public class RoleController : ControllerBase
             RoleName = roleName
         };
 
-        var result = await _mediator.Send(command);
-
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<RemoveUserRoleResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<RemoveUserRoleResult>(false, result.Message, result, result.Errors));
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Role removed successfully", null));
     }
 }

@@ -1,4 +1,6 @@
 using Application.Common.Logging;
+using Application.Common.Models;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -29,20 +31,18 @@ public class LoginCommand : IRequest<LoginResult>
 
 public class LoginResult
 {
-    public bool Success { get; set; }
+   
     public Guid UserId { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
     public string Email { get; set; }
     public string? FromPath { get; set; }
-    public IReadOnlyList<string> Roles { get; set; } = new List<string>();
-    public bool RequiresTwoFactor { get; set; }
-    public bool IsLockedOut { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
+    public IReadOnlyList<string> Roles { get; set; }
     public string AccessToken { get; set; }
     public string RefreshToken { get; set; }
     public DateTime AccessTokenExpiration { get; set; }
     public DateTime RefreshTokenExpiration { get; set; }
+
 }
 
 public class LoginCommandValidator : AbstractValidator<LoginCommand>
@@ -82,96 +82,63 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
         _loggerManager.LogInfo("Login attempt for email: {Email} from IP: {IpAddress}",
             request.Email, request.IpAddress);
 
-        try
+        var userDto = await _userIdentityService.AuthenticateUserAsync(request.Email, request.Password, request.IpAddress);
+
+        if (userDto == null)
         {
-            var loginResult = await _userIdentityService.LoginAsync(request.Email, request.Password, request.IpAddress);
-
-            if (!loginResult.Succeeded)
-            {
-                _loggerManager.LogWarning("Login failed for {Email}: {Errors}",
-                    request.Email, string.Join(", ", loginResult.Errors));
-
-                await _auditService.LogAsync(
-                    AuditActionTags.USER_LOGIN_FAILED,
-                    null,
-                    request.Email,
-                    null, // userRole
-                    request.IpAddress,
-                    null, // userAgent
-                    null, // taxProfileId
-                    null, // requestObject
-                    AuditSeverity.Information
-                );
-
-                return new LoginResult
-                {
-                    Success = false,
-                    RequiresTwoFactor = loginResult.RequiresTwoFactor,
-                    IsLockedOut = loginResult.IsLockedOut,
-                    Errors = loginResult.Errors
-                };
-            }
-
-            // Generate JWT tokens
-            var accessToken = _tokenService.GenerateAccessToken(
-                loginResult.UserId,
-                loginResult.Email,
-                loginResult.Roles);
-
-            var refreshToken = await _tokenService.CreateRefreshTokenAsync(
-                loginResult.UserId,
-                request.IpAddress);
-
-            _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
+            _loggerManager.LogWarning("Login failed for {Email}: Invalid credentials",
+                request.Email);
 
             await _auditService.LogAsync(
-                    AuditActionTags.USER_LOGIN_SUCCESS,
-                    loginResult.UserId,
-                    request.Email,
-                    loginResult.Roles.ToList(), // userRole
-                    request.IpAddress,
-                    null, // userAgent
-                    null, // taxProfileId
-                    null, // requestObject
-                    AuditSeverity.Information
-                );
+                AuditActionTags.USER_LOGIN_FAILED,
+                null,
+                request.Email,
+                null,
+                request.IpAddress,
+                null,
+                null,
+                null,
+                AuditSeverity.Information
+            );
 
-            return new LoginResult
-            {
-                Success = true,
-                UserId = loginResult.UserId,
-                FirstName = loginResult.FirstName,
-                LastName = loginResult.LastName,
-                Email = loginResult.Email,
-                FromPath = loginResult.FromPath,
-                Roles = loginResult.Roles.ToList(),
-                AccessToken = accessToken,
-                RefreshToken = refreshToken,
-                AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
-                RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
-            };
+            throw new InvalidCredentialsException();
         }
-        catch (Exception ex)
+
+        var accessToken = _tokenService.GenerateAccessToken(
+            userDto.UserId,
+            userDto.Email,
+            userDto.Roles);
+
+        var refreshToken = await _tokenService.CreateRefreshTokenAsync(
+            userDto.UserId,
+            request.IpAddress);
+
+        _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
+
+        await _auditService.LogAsync(
+                AuditActionTags.USER_LOGIN_SUCCESS,
+                userDto.UserId,
+                request.Email,
+                userDto.Roles.ToList(),
+                request.IpAddress,
+                null,
+                null,
+                null,
+                AuditSeverity.Information
+            );
+
+        return new LoginResult
         {
-            _loggerManager.LogError("Error during login for {Email}", ex, request.Email);
-
-            await _auditService.LogAsync(
-                    AuditActionTags.USER_LOGIN_FAILED,
-                    null,
-                    request.Email,
-                    null, // userRole
-                    request.IpAddress,
-                    null, // userAgent
-                    null, // taxProfileId
-                    null, // requestObject
-                    AuditSeverity.Information
-                );
-
-            return new LoginResult
-            {
-                Success = false,
-                Errors = new[] { "An error occurred during login. Please try again later." }
-            };
-        }
+            UserId = userDto.UserId,
+            FirstName = userDto.FirstName,
+            LastName = userDto.LastName,
+            Email = userDto.Email,
+            FromPath = userDto.FromPath,
+            Roles = userDto.Roles.ToList(),
+            AccessToken = accessToken,
+            RefreshToken = refreshToken,
+            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
+            RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
+        };
     }
 }

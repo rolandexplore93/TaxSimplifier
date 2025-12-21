@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Common.Models;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
@@ -9,7 +10,7 @@ namespace Application.Queries.Auth;
 
 // User can only get their own details (owner access)
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.Users, AllowOwnerAccess = true)]
-public class GetCurrentUserQuery : IRequest<UserDetailsResult?>
+public class GetCurrentUserQuery : IRequest<UserDto?>
 {
     public Guid UserId { get; set; }
 }
@@ -19,11 +20,12 @@ public class GetCurrentUserQueryValidator : AbstractValidator<GetCurrentUserQuer
     public GetCurrentUserQueryValidator()
     {
         RuleFor(x => x.UserId)
-        .NotEmpty();
+            .NotEqual(Guid.Empty)
+            .WithMessage("User ID cannot be empty");
     }
 }
 
-public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, UserDetailsResult?>
+public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, UserDto?>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
@@ -36,23 +38,10 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
         _loggerManager = loggerManager;
     }
 
-    public async Task<UserDetailsResult?> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
+    public async Task<UserDto?> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var user = await _userIdentityService.GetUserByIdAsync(request.UserId);
+        _loggerManager.LogInfo("Getting current user details for userId: {UserId}", request.UserId);
 
-            if (user == null)
-            {
-                _loggerManager.LogWarning("User not found: {UserId}", request.UserId);
-            }
-
-            return user;
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Error retrieving user {UserId}", ex, request.UserId);
-            return null;
-        }
+        return await _userIdentityService.GetUserByIdAsync(request.UserId);
     }
 }

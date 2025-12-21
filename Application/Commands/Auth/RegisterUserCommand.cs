@@ -225,93 +225,57 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             if (referralCode == null || !referralCode.IsValid())
             {
                 _loggerManager.LogWarning("User {Email} registration: Invalid referral code {Code} provided", request.Email, request.ReferralCode);
-                return new RegisterUserResult
-                {
-                    Success = false,
-                    Message = "Invalid or expired referral code. Enter a valid referral code or leave the referral code field as empty.",
-                    Errors = new[] { "Invalid or expired referral code. Enter a valid referral code or leave the referral code field as empty." }
-                };
+                throw new InvalidOperationException("Invalid or expired referral code. Enter a valid referral code or leave the referral code field as empty.");
             }
 
             referralCodeId = referralCode.Id;
             referrerId = referralCode.UserId;
         }
 
-        try
+        var userId = await _userIdentityService.CreateUserAsync(request);
+
+        if (referralCodeId.HasValue && referrerId.HasValue)
         {
-            var result = await _userIdentityService.RegisterUserAsync(request);
-
-            if (result.Succeeded)
+            try
             {
-                // Track referral if code was provided
-                if (referralCodeId.HasValue && referrerId.HasValue)
-                {
-                    try
-                    {
-                        await _referralService.TrackReferralAsync(
-                            referralCodeId.Value,
-                            referrerId.Value,
-                            result.UserId,
-                            request.ReferralCode!);
+                await _referralService.TrackReferralAsync(
+                    referralCodeId.Value,
+                    referrerId.Value,
+                    userId,
+                    request.ReferralCode);
 
-                        _loggerManager.LogInfo("User {Email} registration - Referral tracked: {ReferrerId} referred {RefereeId}",
-                            request.Email, referrerId.Value, result.UserId);
-                    }
-                    catch (Exception ex)
-                    {
-                        _loggerManager.LogError("Failed to track referral for user {UserId}. [ReferralId {ReferralId} - ReferralCode {ReferralCode}]", ex,
-                            result.UserId, referrerId.Value, referralCodeId.Value);
-                        // Don't fail registration if referral tracking fails
-                    }
-                }
-
-                _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ",
-                    request.Email,
-                    request.FromPath?.ToString() ?? "Unknown");
-
-                await _auditService.LogAsync(
-                    AuditActionTags.USER_REGISTERED,
-                    result.UserId,
-                    request.Email,
-                    new List<string> { request.Role.ToString() },
-                    request.IpAddress,
-                    null, // userAgent
-                    null, // taxProfileId
-                    JsonSerializer.Serialize(SanitizeRequestForAudit(request)),
-                    //JsonSerializer.Serialize(request),
-                    AuditSeverity.Information
-                );
-
-                return new RegisterUserResult
-                {
-                    //UserId = result.UserId,
-                    //Email = request.Email,
-                    Success = true,
-                    Message = "Account creation is successful. Please check your email to confirm your account.",
-                    //FromPath = request.FromPath
-                };
+                _loggerManager.LogInfo("User {Email} registration - Referral tracked: {ReferrerId} referred {RefereeId}",
+                    request.Email, referrerId.Value, userId);
             }
-
-            _loggerManager.LogWarning("User registration failed for {Email}: {Errors}",
-                request.Email,
-                string.Join(", ", result.Errors));
-
-            return new RegisterUserResult
+            catch (Exception ex)
             {
-                Success = false,
-                Message = "Account creation failed. Try again later or contact support for help!",
-                Errors = result.Errors
-            };
+                _loggerManager.LogError("Failed to track referral for user {UserId}. [ReferralId {ReferralId} - ReferralCode {ReferralCode}]", ex,
+                    userId, referrerId.Value, referralCodeId.Value);
+                // Don't fail registration if referral tracking fails
+            }
         }
-        catch (Exception ex)
+
+        _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ",
+            request.Email,
+            request.FromPath?.ToString() ?? "Unknown");
+
+        await _auditService.LogAsync(
+            AuditActionTags.USER_REGISTERED,
+            userId,
+            request.Email,
+            new List<string> { request.Role.ToString() },
+            request.IpAddress,
+            null, // userAgent
+            null, // taxProfileId
+            JsonSerializer.Serialize(SanitizeRequestForAudit(request)),
+            //JsonSerializer.Serialize(request),
+            AuditSeverity.Information
+        );
+
+        return new RegisterUserResult
         {
-            _loggerManager.LogError("Error during user {Email} registration", ex, request.Email);
-            return new RegisterUserResult
-            {
-                Success = false,
-                Message = "An unexpected error occurred. Please try again later.",
-                Errors = new[] { "An error occurred during account creation." }
-            };
-        }
+            Success = true,
+            Message = "Account creation is successful. Please check your email and confirm your account."
+        };
     }
 }

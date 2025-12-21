@@ -85,37 +85,25 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
         try
         {
-            var result = await _userIdentityService.ChangePasswordAsync(
-                 request.UserId,
-                 request.CurrentPassword,
-                 request.NewPassword);
+            await _userIdentityService.ChangeUserPasswordAsync(request.UserId, request.CurrentPassword, request.NewPassword);
 
-            if (result)
-            {
-                _loggerManager.LogInfo("Password changed successfully for user: {UserId}", request.UserId);
-                return new ChangePasswordResult
-                {
-                    Success = true,
-                    Message = "Password changed successfully"
-                };
-            }
+            _loggerManager.LogInfo("Password changed successfully for user: {UserId}", request.UserId);
 
-            _loggerManager.LogWarning("Password change failed for user: {UserId}", request.UserId);
             return new ChangePasswordResult
             {
-                Success = false,
-                Message = "Password change failed",
-                Errors = new[] { "Current password is incorrect" }
+                Success = true,
+                Message = "Password changed successfully."
             };
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error during password change for user {UserId}", ex, request.UserId);
+            _loggerManager.LogError("Password change failed for user: {UserId}", ex, request.UserId);
+
             return new ChangePasswordResult
             {
                 Success = false,
-                Message = "An error occurred during password change",
-                Errors = new[] { "An unexpected error occurred. Please try again later." }
+                Message = "Password change failed. Please check your current password.",
+                Errors = new[] { ex.Message }
             };
         }
     }

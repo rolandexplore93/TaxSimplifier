@@ -47,18 +47,8 @@ public class ResendEmailConfirmationCommandHandler : IRequestHandler<ResendEmail
 
         try
         {
-            var result = await _userIdentityService.ResendEmailConfirmationAsync(request.Email);
-
-            if (result)
-            {
-                _loggerManager.LogInfo("Confirmation email resent successfully to: {Email}", request.Email);
-            }
-            else
-            {
-                _loggerManager.LogWarning("Resend confirmation email failed for: {Email}", request.Email);
-            }
-
-            // Always return true for security (don't reveal if email exists or is already confirmed)
+            await _userIdentityService.SendEmailConfirmationAsync(request.Email);
+            _loggerManager.LogInfo("Confirmation email resent successfully to: {Email}", request.Email);
             return true;
         }
         catch (Exception ex)

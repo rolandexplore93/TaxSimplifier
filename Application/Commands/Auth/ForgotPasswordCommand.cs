@@ -48,25 +48,10 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     {
         _loggerManager.LogInfo("Password reset requested for email: {Email}", request.Email);
 
-        try
-        {
-            var result = await _userIdentityService.ForgotPasswordAsync(request.Email);
+        await _userIdentityService.SendPasswordResetEmailAsync(request.Email);
 
-            if (result)
-            {
-                _loggerManager.LogInfo("Password reset email sent successfully to: {Email}", request.Email);
-                return true;
-            }
-            else
-            {
-                _loggerManager.LogWarning("Password reset requested for non-existent email: {Email}", request.Email);
-                return false;
-            }
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Error during password reset request for {Email}", ex, request.Email);
-            return false;
-        }
+        _loggerManager.LogInfo("Password reset email sent successfully for email: {Email}", request.Email);
+
+        return true;
     }
 }

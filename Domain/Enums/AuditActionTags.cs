@@ -31,8 +31,15 @@ public static class AuditActionTags
     public const string USER_CREATED_BY_ADMIN = "USER_CREATED_BY_ADMIN";
     public const string USER_UPDATED_BY_ADMIN = "USER_UPDATED_BY_ADMIN";
     public const string USER_DELETED_BY_ADMIN = "USER_DELETED_BY_ADMIN";
+    public const string USER_DEACTIVATED = "USER_DEACTIVATED";
+    public const string USER_UPDATED = "USER_UPDATED";
+    public const string ROLE_ASSIGNED = "ROLE_ASSIGNED";
+    public const string ROLE_REMOVED = "ROLE_REMOVED";
     public const string USER_ROLE_CHANGED = "USER_ROLE_CHANGED";
     public const string USER_PERMISSIONS_CHANGED = "USER_PERMISSIONS_CHANGED";
+    public const string PASSWORD_RESET_SUCCESS = "PASSWORD_RESET_SUCCESS";
+    public const string PASSWORD_RESET_FAILED = "PASSWORD_RESET_FAILED";
+    public const string PASSWORD_CHANGE_FAILED = "PASSWORD_CHANGE_FAILED";
 
     // Tax Profile Operations
     public const string TAX_PROFILE_CREATED = "TAX_PROFILE_CREATED";

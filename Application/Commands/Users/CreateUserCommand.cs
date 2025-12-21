@@ -129,7 +129,6 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
 
         try
         {
-            // Check if user already exists
             var existingUser = await _userIdentityService.GetUserByEmailAsync(request.Email);
             if (existingUser != null)
             {
@@ -142,32 +141,17 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
                 };
             }
 
-            // Create user
-            var createResult = await _userIdentityService.CreateUserAsync(
-                email: request.Email,
-                password: request.Password,
-                firstName: request.FirstName,
-                lastName: request.LastName,
-                phoneNumber: request.PhoneNumber,
-                role: request.Role,
-                skipEmailConfirmation: request.SkipEmailConfirmation
+            var userId = await _userIdentityService.CreateUserWithRoleAsync(
+                request.Email,
+                request.Password,
+                request.FirstName,
+                request.LastName,
+                request.PhoneNumber,
+                request.Role,
+                request.SkipEmailConfirmation
             );
 
-            if (!createResult.Succeeded)
-            {
-                _loggerManager.LogWarning("User creation failed for {Email}: {Errors}",
-                    request.Email,
-                    string.Join(", ", createResult.Errors));
-
-                return new CreateUserResult
-                {
-                    Success = false,
-                    Message = "User creation failed",
-                    Errors = createResult.Errors
-                };
-            }
-
-            var user = await _userIdentityService.GetUserByEmailAsync(request.Email);
+            var user = await _userIdentityService.GetUserByIdAsync(userId);
             if (user == null)
             {
                 _loggerManager.LogWarning("User created but not found: {Email}", request.Email);
@@ -184,7 +168,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             return new CreateUserResult
             {
                 Success = true,
-                UserId = user.Id,
+                UserId = user.UserId,
                 Email = user.Email,
                 FullName = $"{user.FirstName} {user.LastName}",
                 Role = request.Role,

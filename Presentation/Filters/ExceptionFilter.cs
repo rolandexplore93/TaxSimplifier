@@ -20,7 +20,14 @@ public class ExceptionFilter : ExceptionFilterAttribute
         {
             { typeof(ForbiddenAccessException), HandleForbiddenAccessException },
             { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException },
-            { typeof(FluentValidation.ValidationException), HandleFluentValidationException }
+            { typeof(FluentValidation.ValidationException), HandleFluentValidationException },
+            { typeof(InvalidCredentialsException), HandleInvalidCredentialsException },
+            { typeof(AccountLockedException), HandleAccountLockedException },
+            { typeof(EmailNotConfirmedException), HandleEmailNotConfirmedException },
+            { typeof(TwoFactorRequiredException), HandleTwoFactorRequiredException },
+            { typeof(InvalidRefreshTokenException), HandleInvalidRefreshTokenException },
+            { typeof(EmailConfirmationFailedException), HandleEmailConfirmationFailedException },
+            { typeof(InvalidOperationException), HandleInvalidOperationException }
         };
     }
 
@@ -52,13 +59,141 @@ public class ExceptionFilter : ExceptionFilterAttribute
             .Select(e => e.ErrorMessage)
             .ToList();
 
-        _logger.LogWarning("Validation failed: {Errors}", string.Join(", ", errors));
+        _logger.LogWarning(
+            "Validation failed: {Errors}",
+            string.Join(", ", errors));
 
         var responseBody = new BaseResponse<object>(
             false,
             "One or more validation errors occurred.",
             null,
             errors);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleInvalidCredentialsException(ExceptionContext context)
+    {
+        var exception = (InvalidCredentialsException)context.Exception;
+
+        _logger.LogWarning("Invalid login credentials attempt");
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleAccountLockedException(ExceptionContext context)
+    {
+        var exception = (AccountLockedException)context.Exception;
+
+        _logger.LogWarning("Login attempt on locked account");
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleEmailNotConfirmedException(ExceptionContext context)
+    {
+        var exception = (EmailNotConfirmedException)context.Exception;
+
+        _logger.LogWarning("Login attempt with unconfirmed email");
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleTwoFactorRequiredException(ExceptionContext context)
+    {
+        var exception = (TwoFactorRequiredException)context.Exception;
+
+        _logger.LogInformation("Two-factor authentication required for login");
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleInvalidRefreshTokenException(ExceptionContext context)
+    {
+        var exception = (InvalidRefreshTokenException)context.Exception;
+
+        _logger.LogWarning("Invalid refresh token attempt");
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleEmailConfirmationFailedException(ExceptionContext context)
+    {
+        var exception = (EmailConfirmationFailedException)context.Exception;
+
+        _logger.LogWarning("Email confirmation failed");
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest
+        };
+        context.ExceptionHandled = true;
+    }
+
+    private void HandleInvalidOperationException(ExceptionContext context)
+    {
+        var exception = (InvalidOperationException)context.Exception;
+
+        _logger.LogWarning("Invalid operation: {Message}", exception.Message);
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.Message,
+            null);
 
         context.Result = new ObjectResult(responseBody)
         {

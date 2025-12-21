@@ -2,6 +2,8 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -12,20 +14,13 @@ namespace Application.Commands.Users;
 /// Command to deactivate/soft delete a user (Admin operation)
 /// </summary>
 [Authorize(AuthorizationMethod.Delete, AuthorizationResource.Users)]
-public class DeactivateUserCommand : IRequest<DeactivateUserResult>
+public class DeactivateUserCommand : IRequest<Unit>
 {
-    [Required]
+    [Required(ErrorMessage = "User ID is required")]
     public Guid UserId { get; set; }
 
     [MaxLength(500)]
     public string? Reason { get; set; }
-}
-
-public class DeactivateUserResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class DeactivateUserCommandValidator : AbstractValidator<DeactivateUserCommand>
@@ -42,24 +37,25 @@ public class DeactivateUserCommandValidator : AbstractValidator<DeactivateUserCo
     }
 }
 
-public class DeactivateUserCommandHandler : IRequestHandler<DeactivateUserCommand, DeactivateUserResult>
+public class DeactivateUserCommandHandler : IRequestHandler<DeactivateUserCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public DeactivateUserCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
-    public async Task<DeactivateUserResult> Handle(DeactivateUserCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(DeactivateUserCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Deactivating user: {UserId}, Reason: {Reason}",
-            request.UserId,
-            request.Reason ?? "Not specified");
+        _loggerManager.LogInfo("Deactivating user: {UserId}", request.UserId);
 
         try
         {
@@ -68,60 +64,39 @@ public class DeactivateUserCommandHandler : IRequestHandler<DeactivateUserComman
             if (user == null)
             {
                 _loggerManager.LogWarning("User not found: {UserId}", request.UserId);
-                return new DeactivateUserResult
-                {
-                    Success = false,
-                    Message = "User not found",
-                    Errors = new[] { "The specified user does not exist" }
-                };
+                throw new Exception("The specified user does not exist");
             }
 
             // Check if user has Admin role (cannot deactivate Admin users)
             if (user.Roles.Contains("Admin"))
             {
                 _loggerManager.LogWarning("Attempt to deactivate Admin user: {UserId}", request.UserId);
-                return new DeactivateUserResult
-                {
-                    Success = false,
-                    Message = "Cannot deactivate user",
-                    Errors = new[] { "Admin users cannot be deactivated through this endpoint" }
-                };
+                throw new Exception("Admin users cannot be deactivated through this endpoint");
             }
 
             // Soft delete user
-            var deactivateResult = await _userIdentityService.DeactivateUserAsync(request.UserId);
-
-            if (!deactivateResult.Succeeded)
-            {
-                _loggerManager.LogWarning("User deactivation failed for {UserId}: {Errors}",
-                     request.UserId,
-                    string.Join(", ", deactivateResult.Errors));
-
-                return new DeactivateUserResult
-                {
-                    Success = false,
-                    Message = "User deactivation failed",
-                    Errors = deactivateResult.Errors
-                };
-            }
+            await _userIdentityService.DeactivateUserAsync(request.UserId);
 
             _loggerManager.LogInfo("User deactivated successfully: {UserId}", request.UserId);
 
-            return new DeactivateUserResult
-            {
-                Success = true,
-                Message = "User deactivated successfully"
-            };
+            await _auditService.LogAsync(
+                AuditActionTags.USER_DEACTIVATED,
+                request.UserId,
+                null,
+                null,
+                null,
+                null,
+                null,
+                null,
+                AuditSeverity.Warning
+            );
+
+            return Unit.Value;
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error deactivating user {UserId}", ex, request.UserId);
-            return new DeactivateUserResult
-            {
-                Success = false,
-                Message = "An error occurred while deactivating the user",
-                Errors = new[] { ex.Message }
-            };
+            _loggerManager.LogError("Failed to deactivate user: {UserId}", ex, request.UserId);
+            throw;
         }
     }
 }

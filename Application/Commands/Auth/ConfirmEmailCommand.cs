@@ -5,7 +5,6 @@ using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
@@ -30,7 +29,6 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 
 public class ConfirmEmailResult
 {
-    public bool Success { get; set; }
     public Guid UserId { get; set; }
     public string FirstName { get; set; }
     public string LastName { get; set; }
@@ -85,33 +83,25 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     {
         _loggerManager.LogInfo("Email confirmation attempt");
 
-        var result = await _userIdentityService.ConfirmEmailAsync(request.EncryptedUserId, request.Token);
+        var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
 
-        if (!result.Success)
-        {
-            return new ConfirmEmailResult
-            {
-                Success = false
-            };
-        }
-
-        _loggerManager.LogInfo("Email confirmed successfully for user: {Email}", result.Email);
+        var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.EncryptedUserId, decodedToken);
 
         // Generate authentication tokens for auto-login
         var accessToken = _tokenService.GenerateAccessToken(
-            result.UserId,
-            result.Email,
-            result.Roles);
+            userDto.UserId,
+            userDto.Email,
+            userDto.Roles);
 
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(
-            result.UserId,
-            request.IpAddress ?? "0");
+            userDto.UserId,
+            request.IpAddress ?? "unknown");
 
         // Generate referral code for the user
         try
         {
-            var referralCode = await _referralService.GenerateReferralCodeAsync(result.UserId);
-            _loggerManager.LogInfo("Generated referral code {Code} for user {UserId}", referralCode.Code, result.UserId);
+            var referralCode = await _referralService.GenerateReferralCodeAsync(userDto.UserId);
+            _loggerManager.LogInfo("Generated referral code {Code} for user {UserId}", referralCode.Code, userDto.UserId);
         }
         catch (Exception ex)
         {
@@ -122,35 +112,33 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         // Credit activation bonus if user was referred
         try
         {
-            await _referralService.CreditActivationBonusAsync(result.UserId);
+            await _referralService.CreditActivationBonusAsync(userDto.UserId);
         }
         catch (Exception ex)
         {
             _loggerManager.LogError("Failed to credit activation bonus", ex);
-            // Don't fail confirmation if bonus crediting fails
         }
 
         await _auditService.LogAsync(
             AuditActionTags.EMAIL_CONFIRMED,
-            result.UserId,
-            result.Email,
-            result.Roles.ToList(),
-            request.IpAddress, // IP address
-            null, // User agent
-            null, // Tax profile ID
-            null, // Request object
+            userDto.UserId,
+            userDto.Email,
+            userDto.Roles.ToList(),
+            request.IpAddress,
+            null,
+            null,
+            null,
             AuditSeverity.Information
-  );
+        );
 
         return new ConfirmEmailResult
         {
-            Success = true,
-            UserId = result.UserId,
-            FirstName = result.FirstName,
-            LastName = result.LastName,
-            Email = result.Email,
-            FromPath = result.FromPath,
-            Roles = result.Roles,
+            UserId = userDto.UserId,
+            FirstName = userDto.FirstName,
+            LastName = userDto.LastName,
+            Email = userDto.Email,
+            FromPath = userDto.FromPath,
+            Roles = userDto.Roles,
             AccessToken = accessToken,
             RefreshToken = refreshToken,
             AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),

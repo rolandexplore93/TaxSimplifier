@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Exceptions;
 using Application.Interfaces;
 using FluentValidation;
 using MediatR;
@@ -26,8 +27,7 @@ public class RefreshTokenResult
     public string RefreshToken { get; set; }
     public DateTime AccessTokenExpiration { get; set; }
     public DateTime RefreshTokenExpiration { get; set; }
-    public bool Success { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
+
 }
 
 public class RefreshTokenCommandValidator : AbstractValidator<RefreshTokenCommand>
@@ -62,69 +62,48 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
     {
         _loggerManager.LogInfo("Refresh token request from IP: {IpAddress}", request.IpAddress);
 
-        try
+        // Validate refresh token
+        var existingToken = await _refreshTokenRepository.GetByTokenAsync(request.RefreshToken);
+
+        if (existingToken == null || !existingToken.IsActive)
         {
-            // Validate refresh token
-            var existingToken = await _refreshTokenRepository.GetByTokenAsync(request.RefreshToken);
-
-            if (existingToken == null || !existingToken.IsActive)
-            {
-                _loggerManager.LogWarning("Invalid or expired refresh token from IP: {IpAddress}", request.IpAddress);
-                return new RefreshTokenResult
-                {
-                    Success = false,
-                    Errors = new[] { "Invalid or expired refresh token" }
-                };
-            }
-
-            // Get user details
-            var userDetails = await _userIdentityService.GetUserByIdAsync(existingToken.UserId);
-            if (userDetails == null)
-            {
-                _loggerManager.LogWarning("User not found for refresh token. UserId: {UserId}", existingToken.UserId);
-                return new RefreshTokenResult
-                {
-                    Success = false,
-                    Errors = new[] { "User not found" }
-                };
-            }
-
-            // Generate new tokens
-            var accessToken = _tokenService.GenerateAccessToken(
-                userDetails.Id,
-                userDetails.Email,
-                userDetails.Roles);
-
-            // Revoke old token and create new one
-            existingToken.RevokedAt = DateTime.UtcNow;
-            existingToken.RevokedByIp = request.IpAddress;
-
-            var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(
-                 userDetails.Id,
-                 request.IpAddress);
-
-            existingToken.ReplacedByToken = newRefreshToken;
-            await _refreshTokenRepository.UpdateAsync(existingToken);
-
-            _loggerManager.LogInfo("Tokens refreshed successfully for user: {Email}", userDetails.Email);
-
-            return new RefreshTokenResult
-            {
-                AccessToken = accessToken,
-                RefreshToken = newRefreshToken,
-                AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
-                RefreshTokenExpiration = DateTime.UtcNow.AddDays(7),
-                Success = true
-            };
+            _loggerManager.LogWarning("Invalid or expired refresh token from IP: {IpAddress}", request.IpAddress);
+            throw new InvalidRefreshTokenException();
         }
-        catch (Exception ex)
+
+        // Get user details
+        var userDetails = await _userIdentityService.GetUserByIdAsync(existingToken.UserId);
+        if (userDetails == null)
         {
-            _loggerManager.LogError("Error during token refresh from IP: {IpAddress}", ex, request.IpAddress);
-            return new RefreshTokenResult
-            {
-                Success = false,
-                Errors = new[] { "An error occurred during token refresh. Please try again later." }
-            };
+            _loggerManager.LogWarning("User not found for refresh token. UserId: {UserId}", existingToken.UserId);
+            throw new InvalidRefreshTokenException("User account not found");
         }
+
+        // Generate new tokens
+        var accessToken = _tokenService.GenerateAccessToken(
+            userDetails.UserId,
+            userDetails.Email,
+            userDetails.Roles);
+
+        // Revoke old token and create new one
+        existingToken.RevokedAt = DateTime.UtcNow;
+        existingToken.RevokedByIp = request.IpAddress;
+
+        var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(
+             userDetails.UserId,
+             request.IpAddress);
+
+        existingToken.ReplacedByToken = newRefreshToken;
+        await _refreshTokenRepository.UpdateAsync(existingToken);
+
+        _loggerManager.LogInfo("Tokens refreshed successfully for user: {Email}", userDetails.Email);
+
+        return new RefreshTokenResult
+        {
+            AccessToken = accessToken,
+            RefreshToken = newRefreshToken,
+            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
+            RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
+        };
     }
 }

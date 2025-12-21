@@ -1,12 +1,11 @@
 ﻿using Application.Commands.Auth;
 using Application.Common.Logging;
-using Application.Interfaces;
+using Application.Common.Models;
 using Application.Queries.Auth;
 using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Presentation.DTO.Auth;
 using Presentation.DTO.Common;
 using Presentation.Helpers;
 using System.Security.Claims;
@@ -60,7 +59,7 @@ public class AuthController : ControllerBase
     /// SECURITY: Refresh token is set as HttpOnly cookie (not in response body)
     /// </remarks>
     [HttpPost("login")]
-    public async Task<ActionResult<BaseResponse<LoginResultDto>>> Login([FromBody] LoginCommand command)
+    public async Task<ActionResult<BaseResponse<LoginResult>>> Login([FromBody] LoginCommand command)
     {
         _loggerManager.LogInfo("Login attempt for email: {Email}", command.Email);
 
@@ -69,46 +68,13 @@ public class AuthController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        if (result.Success)
-        {
+        AuthCookieHelper.SetRefreshTokenCookie(
+            Response,
+            result.RefreshToken,
+            result.RefreshTokenExpiration,
+            _isDevelopment);
 
-            AuthCookieHelper.SetRefreshTokenCookie(
-                Response,
-                result.RefreshToken,
-                DateTimeOffset.UtcNow.AddDays(7),
-                _isDevelopment);
-
-            var responseDto = new LoginResultDto
-            {
-                Success = true,
-                UserId = result.UserId,
-                FirstName = result.FirstName,
-                LastName = result.LastName,
-                Email = result.Email,
-                FromPath = result.FromPath,
-                Roles = result.Roles,
-                AccessToken = result.AccessToken,
-                AccessTokenExpiration = result.AccessTokenExpiration
-            };
-
-            return Ok(new BaseResponse<LoginResultDto>(true, "Login successful", responseDto));
-        }
-
-        if (result.RequiresTwoFactor)
-        {
-            return BadRequest(new BaseResponse<LoginResultDto>(false, "Two-factor authentication required", null, result.Errors));
-        }
-
-        if (result.IsLockedOut)
-        {
-            return BadRequest(new BaseResponse<LoginResultDto>(false, "Account locked. Please try again later.", null, result.Errors));
-        }
-
-        return Unauthorized(new BaseResponse<LoginResultDto>(
-            false,
-            "Login failed",
-            null,
-            result.Errors));
+        return Ok(new BaseResponse<LoginResult>(true, "Login successful", result));
     }
 
     /// <summary>
@@ -118,14 +84,14 @@ public class AuthController : ControllerBase
     /// SECURITY: Reads refresh token from HttpOnly cookie (not from request body)
     /// </remarks>
     [HttpPost("refresh-token")]
-    public async Task<ActionResult<BaseResponse<RefreshTokenResultDto>>> RefreshToken()
+    public async Task<ActionResult<BaseResponse<RefreshTokenResult>>> RefreshToken()
     {
         var ipAddress = _userIpAccessor.GetUserIp();
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
 
         if (string.IsNullOrEmpty(refreshToken))
         {
-            return Unauthorized(new BaseResponse<RefreshTokenResultDto>(
+            return Unauthorized(new BaseResponse<RefreshTokenResult>(
                 false,
                 "Refresh token not found. Please login again.",
                 null));
@@ -139,26 +105,16 @@ public class AuthController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        if (result.Success)
-        {
+        AuthCookieHelper.SetRefreshTokenCookie(
+            Response,
+            result.RefreshToken,
+            result.RefreshTokenExpiration,
+            _isDevelopment);
 
-            AuthCookieHelper.SetRefreshTokenCookie(
-                Response,
-                result.RefreshToken,
-                DateTimeOffset.UtcNow.AddDays(7),
-                _isDevelopment);
-
-            var responseDto = new RefreshTokenResultDto
-            {
-                AccessToken = result.AccessToken,
-                AccessTokenExpiration = result.AccessTokenExpiration,
-                Success = true
-            };
-
-            return Ok(new BaseResponse<RefreshTokenResultDto>(true, "Token refreshed successfully", responseDto));
-        }
-
-        return Unauthorized(new BaseResponse<RefreshTokenResultDto>(false, "Token refresh failed", null, result.Errors));
+        return Ok(new BaseResponse<RefreshTokenResult>(
+            true,
+            "Token refreshed successfully",
+            result));
     }
 
     /// <summary>
@@ -220,7 +176,7 @@ public class AuthController : ControllerBase
     {
         command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
-        
+
         if (result.Success)
         {
             return Ok(new BaseResponse<ResetPasswordResult>(true, result.Message, result));
@@ -261,43 +217,23 @@ public class AuthController : ControllerBase
     /// SECURITY: Refresh token is set as HttpOnly cookie
     /// </remarks>
     [HttpPost("confirm-email")]
-    public async Task<ActionResult<BaseResponse<ConfirmEmailResultDto>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
+    public async Task<ActionResult<BaseResponse<ConfirmEmailResult>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
         command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
 
-        if (result.Success)
-        {
 
-            AuthCookieHelper.SetRefreshTokenCookie(
-                Response,
-                result.RefreshToken,
-                DateTimeOffset.UtcNow.AddDays(7),
-                _isDevelopment);
+        AuthCookieHelper.SetRefreshTokenCookie(
+            Response,
+            result.RefreshToken,
+            result.RefreshTokenExpiration,
+            _isDevelopment);
 
-            var responseDto = new ConfirmEmailResultDto
-            {
-                Success = true,
-                UserId = result.UserId,
-                FirstName = result.FirstName,
-                LastName = result.LastName,
-                Email = result.Email,
-                FromPath = result.FromPath,
-                Roles = result.Roles,
-                AccessToken = result.AccessToken,
-                AccessTokenExpiration = result.AccessTokenExpiration
-            };
 
-            return Ok(new BaseResponse<ConfirmEmailResultDto>(
-                true,
-                "Email confirmed successfully! Redirecting to your dashboard...",
-                responseDto));
-        }
-
-        return BadRequest(new BaseResponse<ConfirmEmailResultDto>(
-            false,
-            "Email confirmation failed. The link may be invalid or expired.",
-            null));
+        return Ok(new BaseResponse<ConfirmEmailResult>(
+            true,
+            "Email confirmed successfully! Redirecting to your dashboard...",
+            result));
     }
 
     /// <summary>
@@ -331,12 +267,12 @@ public class AuthController : ControllerBase
     /// </summary>
     [Authorize]
     [HttpGet("me")]
-    public async Task<ActionResult<BaseResponse<UserDetailsResult>>> GetCurrentUser()
+    public async Task<ActionResult<BaseResponse<UserDto>>> GetCurrentUser()
     {
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<UserDetailsResult>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<UserDto>(false, "User not authenticated", null));
         }
 
         var query = new GetCurrentUserQuery { UserId = Guid.Parse(userId) };
@@ -344,10 +280,10 @@ public class AuthController : ControllerBase
 
         if (result == null)
         {
-            return NotFound(new BaseResponse<UserDetailsResult>(false, "User not found", null));
+            return NotFound(new BaseResponse<UserDto>(false, "User not found", null));
         }
 
-        return Ok(new BaseResponse<UserDetailsResult>(true, "User details retrieved successfully", result));
+        return Ok(new BaseResponse<UserDto>(true, "User details retrieved successfully", result));
     }
 
     /// <summary>
