@@ -21,7 +21,6 @@ public class ValidateReferralCodeResult
     public bool IsValid { get; set; }
     public Guid? ReferralCodeId { get; set; }
     public Guid? ReferrerId { get; set; }
-    public string Message { get; set; } = string.Empty;
 }
 
 public class ValidateReferralCodeCommandValidator : AbstractValidator<ValidateReferralCodeCommand>
@@ -49,21 +48,11 @@ public class ValidateReferralCodeCommandHandler : IRequestHandler<ValidateReferr
     {
         var referralCode = await _referralService.ValidateReferralCodeAsync(request.Code);
 
-        if (referralCode == null)
+        if (referralCode == null || !referralCode.IsValid())
         {
             return new ValidateReferralCodeResult
             {
-                IsValid = false,
-                Message = "Invalid or expired referral code"
-            };
-        }
-
-        if (!referralCode.IsValid())
-        {
-            return new ValidateReferralCodeResult
-            {
-                IsValid = false,
-                Message = "This referral code has expired or reached its usage limit"
+                IsValid = false
             };
         }
 
@@ -71,8 +60,7 @@ public class ValidateReferralCodeCommandHandler : IRequestHandler<ValidateReferr
         {
             IsValid = true,
             ReferralCodeId = referralCode.Id,
-            ReferrerId = referralCode.UserId,
-            Message = "Referral code is valid"
+            ReferrerId = referralCode.UserId
         };
     }
 }

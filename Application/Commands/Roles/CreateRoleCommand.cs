@@ -28,9 +28,6 @@ public class CreateRoleResult
 {
     public Guid RoleId { get; set; }
     public string Name { get; set; }
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class CreateRoleCommandValidator : AbstractValidator<CreateRoleCommand>
@@ -62,10 +59,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
         return new CreateRoleResult
         {
             RoleId = serviceResult.RoleId,
-            Name = serviceResult.Name,
-            Success = serviceResult.Success,
-            Message = serviceResult.Message,
-            Errors = serviceResult.Errors
+            Name = serviceResult.Name
         };
     }
 }

@@ -11,7 +11,7 @@ namespace Application.Commands.Auth;
 /// Command to reset password
 /// This class now serves as BOTH the DTO and Command (eliminating ResetPasswordRequest duplication)
 /// </summary>
-public class ResetPasswordCommand : IRequest<ResetPasswordResult>
+public class ResetPasswordCommand : IRequest<Unit>
 {
     [Required]
     [EmailAddress]
@@ -31,13 +31,6 @@ public class ResetPasswordCommand : IRequest<ResetPasswordResult>
     public string ConfirmPassword { get; set; }
     [JsonIgnore]
     public string? IpAddress { get; set; }
-}
-
-public class ResetPasswordResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordCommand>
@@ -68,45 +61,42 @@ public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordComm
     }
 }
 
-public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand, ResetPasswordResult>
+public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public ResetPasswordCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
-    public async Task<ResetPasswordResult> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Password reset attempt for email: {Email} from IP: {IpAddress}", request.Email, request.IpAddress);
+        _loggerManager.LogInfo("Password reset attempt for email: {Email}", request.Email);
 
-        try
-        {
-            await _userIdentityService.ResetUserPasswordAsync(request.Email, request.Token, request.NewPassword);
+        await _userIdentityService.ResetUserPasswordAsync(request.Email, request.Token, request.NewPassword);
 
-            _loggerManager.LogInfo("Password reset successful for email: {Email}", request.Email);
+        _loggerManager.LogInfo("Password reset successful for email: {Email}", request.Email);
 
-            return new ResetPasswordResult
-            {
-                Success = true,
-                Message = "Password reset successful. You can now login with your new password."
-            };
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Password reset failed for email: {Email}", ex, request.Email);
+        await _auditService.LogAsync(
+            Domain.Enums.AuditActionTags.PASSWORD_RESET_SUCCESS,
+            null,
+            request.Email,
+            null,
+            request.IpAddress,
+            null,
+            null,
+            null,
+            Domain.Entities.AuditSeverity.Information
+        );
 
-            return new ResetPasswordResult
-            {
-                Success = false,
-                Message = "Password reset failed. The link may be invalid or expired.",
-                Errors = new[] { ex.Message }
-            };
-        }
+        return Unit.Value;
     }
 }

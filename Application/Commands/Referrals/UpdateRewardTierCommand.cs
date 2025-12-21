@@ -13,7 +13,7 @@ namespace Application.Commands.Referrals;
 /// This class now serves as BOTH the DTO and Command (eliminating UpdateRewardTierRequest duplication)
 /// </summary>
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Referrals)]
-public class UpdateRewardTierCommand : IRequest<UpdateRewardTierResult>
+public class UpdateRewardTierCommand : IRequest<Unit>
 {
     [JsonIgnore] // Set from route parameter
     public Guid TierId { get; set; }
@@ -24,13 +24,6 @@ public class UpdateRewardTierCommand : IRequest<UpdateRewardTierResult>
 
     [Required]
     public bool IsActive { get; set; }
-}
-
-public class UpdateRewardTierResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class UpdateRewardTierCommandValidator : AbstractValidator<UpdateRewardTierCommand>
@@ -47,7 +40,7 @@ public class UpdateRewardTierCommandValidator : AbstractValidator<UpdateRewardTi
     }
 }
 
-public class UpdateRewardTierCommandHandler : IRequestHandler<UpdateRewardTierCommand, UpdateRewardTierResult>
+public class UpdateRewardTierCommandHandler : IRequestHandler<UpdateRewardTierCommand, Unit>
 {
     private readonly IReferralService _referralService;
 
@@ -56,29 +49,13 @@ public class UpdateRewardTierCommandHandler : IRequestHandler<UpdateRewardTierCo
         _referralService = referralService;
     }
 
-    public async Task<UpdateRewardTierResult> Handle(UpdateRewardTierCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(UpdateRewardTierCommand request, CancellationToken cancellationToken)
     {
-        try
-        {
-            await _referralService.UpdateRewardTierAsync(
-                request.TierId,
-                request.RewardAmount,
-                request.IsActive);
+        await _referralService.UpdateRewardTierAsync(
+            request.TierId,
+            request.RewardAmount,
+            request.IsActive);
 
-            return new UpdateRewardTierResult
-            {
-                Success = true,
-                Message = "Reward tier updated successfully"
-            };
-        }
-        catch (Exception ex)
-        {
-            return new UpdateRewardTierResult
-            {
-                Success = false,
-                Message = "Failed to update reward tier",
-                Errors = new[] { ex.Message }
-            };
-        }
+        return Unit.Value;
     }
 }

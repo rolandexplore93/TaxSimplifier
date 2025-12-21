@@ -64,12 +64,6 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
 
 public class RegisterUserResult
 {
-    //public Guid UserId { get; set; }
-    //public string Email { get; set; }
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    //public RegistrationPath? FromPath { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class RegisterUserCommandValidator : AbstractValidator<RegisterUserCommand>
@@ -265,17 +259,12 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             request.Email,
             new List<string> { request.Role.ToString() },
             request.IpAddress,
-            null, // userAgent
-            null, // taxProfileId
+            null,
+            null,
             JsonSerializer.Serialize(SanitizeRequestForAudit(request)),
-            //JsonSerializer.Serialize(request),
             AuditSeverity.Information
         );
 
-        return new RegisterUserResult
-        {
-            Success = true,
-            Message = "Account creation is successful. Please check your email and confirm your account."
-        };
+        return new RegisterUserResult();
     }
 }

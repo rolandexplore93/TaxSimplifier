@@ -59,11 +59,7 @@ public class ReferralController : ControllerBase
             var command = new GenerateReferralCodeCommand { UserId = userId };
             var result = await _mediator.Send(command);
 
-            if (!result.Success)
-            {
-                return BadRequest(new BaseResponse<GenerateReferralCodeResult>(false, result.Message, null, result.Errors));
-            }
-            return Ok(new BaseResponse<GenerateReferralCodeResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GenerateReferralCodeResult>(true, "Referral code generated successfully", result));
         }
         catch (Exception ex)
         {
@@ -155,7 +151,8 @@ public class ReferralController : ControllerBase
         try
         {
             var result = await _mediator.Send(command);
-            return Ok(new BaseResponse<ValidateReferralCodeResult>(result.IsValid, result.Message, result));
+            string message = result.IsValid ? "Referral code is valid" : "Invalid or expired referral code";
+            return Ok(new BaseResponse<ValidateReferralCodeResult>(result.IsValid, message, result));
         }
         catch (Exception ex)
         {

@@ -8,7 +8,7 @@ namespace Application.Commands.Referrals;
 /// <summary>
 /// Command to credit subscription bonus when referee subscribes to a service
 /// </summary>
-public class CreditSubscriptionBonusCommand : IRequest<CreditBonusResult>
+public class CreditSubscriptionBonusCommand : IRequest<decimal>
 {
     public Guid RefereeId { get; set; }
     public ServiceType ServiceType { get; set; }
@@ -33,7 +33,7 @@ public class CreditSubscriptionBonusCommandValidator : AbstractValidator<CreditS
     }
 }
 
-public class CreditSubscriptionBonusCommandHandler : IRequestHandler<CreditSubscriptionBonusCommand, CreditBonusResult>
+public class CreditSubscriptionBonusCommandHandler : IRequestHandler<CreditSubscriptionBonusCommand, decimal>
 {
     private readonly IReferralService _referralService;
 
@@ -42,40 +42,15 @@ public class CreditSubscriptionBonusCommandHandler : IRequestHandler<CreditSubsc
         _referralService = referralService;
     }
 
-    public async Task<CreditBonusResult> Handle(CreditSubscriptionBonusCommand request, CancellationToken cancellationToken)
+    public async Task<decimal> Handle(CreditSubscriptionBonusCommand request, CancellationToken cancellationToken)
     {
-        try
-        {
-            await _referralService.CreditSubscriptionBonusAsync(
-                request.RefereeId,
-                request.ServiceType,
-                request.SubscriptionId);
+        await _referralService.CreditSubscriptionBonusAsync(
+            request.RefereeId,
+            request.ServiceType,
+            request.SubscriptionId);
 
-            var rewardTier = await _referralService.GetRewardTierAsync(request.ServiceType);
+        var rewardTier = await _referralService.GetRewardTierAsync(request.ServiceType);
 
-            return new CreditBonusResult
-            {
-                Success = true,
-                Amount = rewardTier?.RewardAmount ?? 0,
-                Message = "Subscription bonus credited successfully"
-            };
-        }
-        catch (InvalidOperationException ex)
-        {
-            return new CreditBonusResult
-            {
-                Success = false,
-                Message = ex.Message
-            };
-        }
-        catch (Exception ex)
-        {
-            return new CreditBonusResult
-            {
-                Success = false,
-                Message = "Failed to credit subscription bonus",
-                Errors = new[] { ex.Message }
-            };
-        }
+        return rewardTier?.RewardAmount ?? 0;
     }
 }

@@ -1,7 +1,6 @@
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
-using Domain.Entities;
 using FluentValidation;
 using MediatR;
 
@@ -18,10 +17,7 @@ public class GenerateReferralCodeCommand : IRequest<GenerateReferralCodeResult>
 
 public class GenerateReferralCodeResult
 {
-    public bool Success { get; set; }
-    public string? Code { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
+    public string Code { get; set; }
 }
 
 public class GenerateReferralCodeCommandValidator : AbstractValidator<GenerateReferralCodeCommand>
@@ -45,38 +41,20 @@ public class GenerateReferralCodeCommandHandler : IRequestHandler<GenerateReferr
 
     public async Task<GenerateReferralCodeResult> Handle(GenerateReferralCodeCommand request, CancellationToken cancellationToken)
     {
-        try
-        {
-            // Check if user already has a code
-            var existingCode = await _referralService.GetUserReferralCodeAsync(request.UserId);
-            if (existingCode != null)
-            {
-                return new GenerateReferralCodeResult
-                {
-                    Success = true,
-                    Code = existingCode.Code,
-                    Message = "User already has a referral code"
-                };
-            }
-
-            // Generate new code
-            var referralCode = await _referralService.GenerateReferralCodeAsync(request.UserId);
-
-            return new GenerateReferralCodeResult
-            {
-                Success = true,
-                Code = referralCode.Code,
-                Message = "Referral code generated successfully"
-            };
-        }
-        catch (Exception ex)
+        var existingCode = await _referralService.GetUserReferralCodeAsync(request.UserId);
+        if (existingCode != null)
         {
             return new GenerateReferralCodeResult
             {
-                Success = false,
-                Message = "Failed to generate referral code",
-                Errors = new[] { ex.Message }
+                Code = existingCode.Code
             };
         }
+
+        var referralCode = await _referralService.GenerateReferralCodeAsync(request.UserId);
+
+        return new GenerateReferralCodeResult
+        {
+            Code = referralCode.Code
+        };
     }
 }

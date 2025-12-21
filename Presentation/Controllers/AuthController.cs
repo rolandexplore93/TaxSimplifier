@@ -42,14 +42,9 @@ public class AuthController : ControllerBase
         _loggerManager.LogInfo("Registration attempt for email: {Email}", command.Email);
 
         command.IpAddress = _userIpAccessor.GetUserIp();
-        var result = await _mediator.Send(command);
+        await _mediator.Send(command);
 
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<object>(true, result.Message, null));
-        }
-
-        return BadRequest(new BaseResponse<object>(false, result.Message, null, result.Errors));
+        return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email to confirm your account.", null));
     }
 
     /// <summary>
@@ -172,17 +167,11 @@ public class AuthController : ControllerBase
     /// Reset password using reset token
     /// </summary>
     [HttpPost("reset-password")]
-    public async Task<ActionResult<BaseResponse<ResetPasswordResult>>> ResetPassword([FromBody] ResetPasswordCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> ResetPassword([FromBody] ResetPasswordCommand command)
     {
         command.IpAddress = _userIpAccessor.GetUserIp();
-        var result = await _mediator.Send(command);
-
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<ResetPasswordResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<ResetPasswordResult>(false, result.Message, null, result.Errors));
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Password reset successful. You can now login with your new password.", null));
     }
 
     /// <summary>
@@ -190,23 +179,17 @@ public class AuthController : ControllerBase
     /// </summary>
     [Authorize]
     [HttpPost("change-password")]
-    public async Task<ActionResult<BaseResponse<ChangePasswordResult>>> ChangePassword([FromBody] ChangePasswordCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> ChangePassword([FromBody] ChangePasswordCommand command)
     {
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<ChangePasswordResult>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
         }
 
         command.UserId = Guid.Parse(userId);
-        var result = await _mediator.Send(command);
-
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<ChangePasswordResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<ChangePasswordResult>(false, result.Message, null, result.Errors));
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Password changed successfully", null));
     }
 
     /// <summary>
@@ -302,12 +285,11 @@ public class AuthController : ControllerBase
         var command = new Enable2FACommand { UserId = Guid.Parse(userId) };
         var result = await _mediator.Send(command);
 
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<Enable2FAResult>(true, result.Message, result));
-        }
+        string message = result.RequiresVerification
+            ? "Scan the QR code with your authenticator app and enter the code to verify"
+            : "Two-factor authentication enabled successfully";
 
-        return BadRequest(new BaseResponse<Enable2FAResult>(false, result.Message, null));
+        return Ok(new BaseResponse<Enable2FAResult>(true, message, result));
     }
 
     /// <summary>

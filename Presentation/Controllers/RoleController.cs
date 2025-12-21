@@ -62,61 +62,43 @@ public class RoleController : ControllerBase
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(BaseResponse<CreateRoleResult>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(BaseResponse<CreateRoleResult>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<BaseResponse<CreateRoleResult>>> CreateRole([FromBody] CreateRoleCommand command)
     {
         var result = await _mediator.Send(command);
 
-        if (result.Success)
-        {
-            return CreatedAtAction(
-                nameof(GetRoleById),
-                new { roleId = result.RoleId },
-                new BaseResponse<CreateRoleResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<CreateRoleResult>(false, result.Message, result, result.Errors));
+        return CreatedAtAction(
+            nameof(GetRoleById),
+            new { roleId = result.RoleId },
+            new BaseResponse<CreateRoleResult>(true, "Role created successfully", result));
     }
 
     /// <summary>
     /// Update an existing role (Admin only, cannot update system roles)
     /// </summary>
     [HttpPut("{roleId}")]
-    [ProducesResponseType(typeof(BaseResponse<UpdateRoleResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<UpdateRoleResult>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<BaseResponse<UpdateRoleResult>>> UpdateRole(
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<object>>> UpdateRole(
         Guid roleId,
         [FromBody] UpdateRoleCommand command)
     {
         command.RoleId = roleId;
-
-        var result = await _mediator.Send(command);
-
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<UpdateRoleResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<UpdateRoleResult>(false, result.Message, result, result.Errors));
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Role updated successfully", null));
     }
 
     /// <summary>
     /// Delete a role (Admin only, cannot delete system roles or roles with users)
     /// </summary>
     [HttpDelete("{roleId}")]
-    [ProducesResponseType(typeof(BaseResponse<DeleteRoleResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<DeleteRoleResult>), StatusCodes.Status400BadRequest)]
-    public async Task<ActionResult<BaseResponse<DeleteRoleResult>>> DeleteRole(Guid roleId)
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<object>>> DeleteRole(Guid roleId)
     {
         var command = new DeleteRoleCommand { RoleId = roleId };
-        var result = await _mediator.Send(command);
-
-        if (result.Success)
-        {
-            return Ok(new BaseResponse<DeleteRoleResult>(true, result.Message, result));
-        }
-
-        return BadRequest(new BaseResponse<DeleteRoleResult>(false, result.Message, result, result.Errors));
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Role deleted successfully", null));
     }
 
     // ========== USER ROLE MANAGEMENT ENDPOINTS ==========

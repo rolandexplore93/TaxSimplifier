@@ -13,7 +13,7 @@ namespace Application.Commands.Roles;
 /// This class now serves as BOTH the DTO and Command (eliminating UpdateRoleRequest duplication)
 /// </summary>
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Roles)]
-public class UpdateRoleCommand : IRequest<UpdateRoleResult>
+public class UpdateRoleCommand : IRequest<Unit>
 {
     [JsonIgnore]
     public Guid RoleId { get; set; }
@@ -23,13 +23,6 @@ public class UpdateRoleCommand : IRequest<UpdateRoleResult>
     [MaxLength(50)]
     [RegularExpression("^[a-zA-Z0-9_-]+$", ErrorMessage = "Role name can only contain letters, numbers, hyphens, and underscores")]
     public string Name { get; set; }
-}
-
-public class UpdateRoleResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class UpdateRoleCommandValidator : AbstractValidator<UpdateRoleCommand>
@@ -48,7 +41,7 @@ public class UpdateRoleCommandValidator : AbstractValidator<UpdateRoleCommand>
     }
 }
 
-public class UpdateRoleCommandHandler : IRequestHandler<UpdateRoleCommand, UpdateRoleResult>
+public class UpdateRoleCommandHandler : IRequestHandler<UpdateRoleCommand, Unit>
 {
     private readonly IRoleManagementService _roleManagementService;
 
@@ -57,15 +50,9 @@ public class UpdateRoleCommandHandler : IRequestHandler<UpdateRoleCommand, Updat
         _roleManagementService = roleManagementService;
     }
 
-    public async Task<UpdateRoleResult> Handle(UpdateRoleCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(UpdateRoleCommand request, CancellationToken cancellationToken)
     {
-        var serviceResult = await _roleManagementService.UpdateRoleAsync(request.RoleId, request.Name);
-
-        return new UpdateRoleResult
-        {
-            Success = serviceResult.Success,
-            Message = serviceResult.Message,
-            Errors = serviceResult.Errors
-        };
+        await _roleManagementService.UpdateRoleAsync(request.RoleId, request.Name);
+        return Unit.Value;
     }
 }

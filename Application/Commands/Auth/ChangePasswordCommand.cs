@@ -16,7 +16,7 @@ namespace Application.Commands.Auth;
 
 // User can only change their own password (owner access)
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
-public class ChangePasswordCommand : IRequest<ChangePasswordResult>
+public class ChangePasswordCommand : IRequest<Unit>
 {
     [JsonIgnore] // Set from ClaimsPrincipal in controller
     public Guid UserId { get; set; }
@@ -32,13 +32,6 @@ public class ChangePasswordCommand : IRequest<ChangePasswordResult>
     [Required]
     [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
     public string ConfirmNewPassword { get; set; }
-}
-
-public class ChangePasswordResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCommand>
@@ -66,45 +59,42 @@ public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCo
     }
 }
 
-public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordCommand, ChangePasswordResult>
+public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public ChangePasswordCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
-    public async Task<ChangePasswordResult> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Password change attempt for user: {UserId}", request.UserId);
 
-        try
-        {
-            await _userIdentityService.ChangeUserPasswordAsync(request.UserId, request.CurrentPassword, request.NewPassword);
+        await _userIdentityService.ChangeUserPasswordAsync(request.UserId, request.CurrentPassword, request.NewPassword);
 
-            _loggerManager.LogInfo("Password changed successfully for user: {UserId}", request.UserId);
+        _loggerManager.LogInfo("Password changed successfully for user: {UserId}", request.UserId);
 
-            return new ChangePasswordResult
-            {
-                Success = true,
-                Message = "Password changed successfully."
-            };
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Password change failed for user: {UserId}", ex, request.UserId);
+        await _auditService.LogAsync(
+            Domain.Enums.AuditActionTags.PASSWORD_CHANGED,
+            request.UserId,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            Domain.Entities.AuditSeverity.Information
+        );
 
-            return new ChangePasswordResult
-            {
-                Success = false,
-                Message = "Password change failed. Please check your current password.",
-                Errors = new[] { ex.Message }
-            };
-        }
+        return Unit.Value;
     }
 }

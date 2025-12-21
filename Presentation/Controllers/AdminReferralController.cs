@@ -31,13 +31,7 @@ public class AdminReferralController : ControllerBase
         {
             var command = new GenerateReferralCodeCommand { UserId = userId };
             var result = await _mediator.Send(command);
-
-            if (!result.Success)
-            {
-                return BadRequest(new BaseResponse<GenerateReferralCodeResult>(false, result.Message, null, result.Errors));
-            }
-
-            return Ok(new BaseResponse<GenerateReferralCodeResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GenerateReferralCodeResult>(true, "Referral code generated successfully", result));
         }
         catch (Exception ex)
         {
@@ -69,26 +63,20 @@ public class AdminReferralController : ControllerBase
     /// Update a reward tier
     /// </summary>
     [HttpPut("reward-tiers/{tierId}")]
-    public async Task<ActionResult<BaseResponse<UpdateRewardTierResult>>> UpdateRewardTier(
+    public async Task<ActionResult<BaseResponse<object>>> UpdateRewardTier(
         Guid tierId,
         [FromBody] UpdateRewardTierCommand command)
     {
         try
         {
             command.TierId = tierId;
-            var result = await _mediator.Send(command);
-
-            if (!result.Success)
-            {
-                return BadRequest(new BaseResponse<UpdateRewardTierResult>(false, result.Message, null, result.Errors));
-            }
-
-            return Ok(new BaseResponse<UpdateRewardTierResult>(true, result.Message, result));
+            await _mediator.Send(command);
+            return Ok(new BaseResponse<object>(true, "Reward tier updated successfully", null));
         }
         catch (Exception ex)
         {
             _logger.LogError("Admin error updating reward tier {TierId}", ex, tierId);
-            return StatusCode(500, new BaseResponse<UpdateRewardTierResult>(false, "An error occurred", null));
+            return StatusCode(500, new BaseResponse<object>(false, "An error occurred", null));
         }
     }
 
@@ -101,13 +89,7 @@ public class AdminReferralController : ControllerBase
         try
         {
             var result = await _mediator.Send(command);
-
-            if (!result.Success)
-            {
-                return BadRequest(new BaseResponse<ManualCreditBonusResult>(false, result.Message, null, result.Errors));
-            }
-
-            return Ok(new BaseResponse<ManualCreditBonusResult>(true, result.Message, result));
+            return Ok(new BaseResponse<ManualCreditBonusResult>(true, "Bonus credited successfully", result));
         }
         catch (Exception ex)
         {

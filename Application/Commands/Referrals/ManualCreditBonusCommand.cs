@@ -28,10 +28,7 @@ public class ManualCreditBonusCommand : IRequest<ManualCreditBonusResult>
 
 public class ManualCreditBonusResult
 {
-    public bool Success { get; set; }
-    public Guid? TransactionId { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
+    public Guid TransactionId { get; set; }
 }
 
 public class ManualCreditBonusCommandValidator : AbstractValidator<ManualCreditBonusCommand>
@@ -65,28 +62,14 @@ public class ManualCreditBonusCommandHandler : IRequestHandler<ManualCreditBonus
 
     public async Task<ManualCreditBonusResult> Handle(ManualCreditBonusCommand request, CancellationToken cancellationToken)
     {
-        try
-        {
-            var transaction = await _referralService.ManualCreditBonusAsync(
-                request.UserId,
-                request.Amount,
-                request.Notes);
+        var transaction = await _referralService.ManualCreditBonusAsync(
+            request.UserId,
+            request.Amount,
+            request.Notes);
 
-            return new ManualCreditBonusResult
-            {
-                Success = true,
-                TransactionId = transaction.Id,
-                Message = $"Successfully credited {request.Amount:C} to user account"
-            };
-        }
-        catch (Exception ex)
+        return new ManualCreditBonusResult
         {
-            return new ManualCreditBonusResult
-            {
-                Success = false,
-                Message = "Failed to credit bonus",
-                Errors = new[] { ex.Message }
-            };
-        }
+            TransactionId = transaction.Id
+        };
     }
 }

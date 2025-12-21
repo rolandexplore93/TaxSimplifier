@@ -3,8 +3,8 @@ namespace Application.Interfaces;
 public interface IRoleManagementService
 {
     Task<CreateRoleServiceResult> CreateRoleAsync(string name);
-    Task<UpdateRoleServiceResult> UpdateRoleAsync(Guid roleId, string newName);
-    Task<DeleteRoleServiceResult> DeleteRoleAsync(Guid roleId);
+    Task UpdateRoleAsync(Guid roleId, string newName);
+    Task DeleteRoleAsync(Guid roleId);
     Task<GetAllRolesServiceResult> GetAllRolesAsync(int pageNumber, int pageSize);
     Task<GetRoleByIdServiceResult?> GetRoleByIdAsync(Guid roleId);
 }
@@ -13,23 +13,6 @@ public class CreateRoleServiceResult
 {
     public Guid RoleId { get; set; }
     public string Name { get; set; }
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public List<string> Errors { get; set; } = new();
-}
-
-public class UpdateRoleServiceResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public List<string> Errors { get; set; } = new();
-}
-
-public class DeleteRoleServiceResult
-{
-    public bool Success { get; set; }
-    public string Message { get; set; }
-    public List<string> Errors { get; set; } = new();
 }
 
 public class GetAllRolesServiceResult

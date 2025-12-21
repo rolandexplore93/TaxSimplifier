@@ -36,29 +36,19 @@ public class UserController : ControllerBase
     [ProducesResponseType(typeof(BaseResponse<CreateUserResult>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<BaseResponse<CreateUserResult>>> CreateUser([FromBody] CreateUserCommand command)
     {
-        _logger.LogInfo("Create user request for email: {Email}", command.Email);
-
         try
         {
             var result = await _mediator.Send(command);
 
-            if (result.Success)
-            {
-                return CreatedAtAction(
-                            nameof(GetUser),
-                   new { id = result.UserId },
-                        new BaseResponse<CreateUserResult>(true, result.Message, result));
-            }
-
-            return BadRequest(new BaseResponse<CreateUserResult>(false, result.Message, result, result.Errors));
+            return CreatedAtAction(
+                    nameof(GetUser),
+                    new { id = result.UserId },
+                    new BaseResponse<CreateUserResult>(true, "User created successfully", result));
         }
         catch (Exception ex)
         {
-            _logger.LogError("Error creating user", ex);
-            return StatusCode(500, new BaseResponse<CreateUserResult>(
-            false,
-            "An error occurred while creating the user",
-            null));
+            _logger.LogError("Error creating user {Email}", ex, command.Email);
+            return BadRequest(new BaseResponse<CreateUserResult>(false, "Failed to create user", null));
         }
     }
 

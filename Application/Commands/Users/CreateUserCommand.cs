@@ -55,9 +55,6 @@ public class CreateUserResult
     public string FullName { get; set; } = string.Empty;
     public string Role { get; set; } = string.Empty;
     public bool EmailConfirmed { get; set; }
-    public bool Success { get; set; }
-    public string Message { get; set; } = string.Empty;
-    public IEnumerable<string> Errors { get; set; } = new List<string>();
 }
 
 public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
@@ -116,7 +113,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
     private readonly ILoggerManager _loggerManager;
 
     public CreateUserCommandHandler(
-     IUserIdentityService userIdentityService,
+        IUserIdentityService userIdentityService,
         ILoggerManager loggerManager)
     {
         _userIdentityService = userIdentityService;
@@ -127,66 +124,37 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
     {
         _loggerManager.LogInfo("Creating user with email: {Email}, Role: {Role}", request.Email, request.Role);
 
-        try
+        var existingUser = await _userIdentityService.GetUserByEmailAsync(request.Email);
+        if (existingUser != null)
         {
-            var existingUser = await _userIdentityService.GetUserByEmailAsync(request.Email);
-            if (existingUser != null)
-            {
-                _loggerManager.LogWarning("User creation failed: Email {Email} already exists", request.Email);
-                return new CreateUserResult
-                {
-                    Success = false,
-                    Message = "User creation failed",
-                    Errors = new[] { "A user with this email already exists" }
-                };
-            }
-
-            var userId = await _userIdentityService.CreateUserWithRoleAsync(
-                request.Email,
-                request.Password,
-                request.FirstName,
-                request.LastName,
-                request.PhoneNumber,
-                request.Role,
-                request.SkipEmailConfirmation
-            );
-
-            var user = await _userIdentityService.GetUserByIdAsync(userId);
-            if (user == null)
-            {
-                _loggerManager.LogWarning("User created but not found: {Email}", request.Email);
-                return new CreateUserResult
-                {
-                    Success = false,
-                    Message = "User creation completed but verification failed",
-                    Errors = new[] { "Unable to retrieve created user" }
-                };
-            }
-
-            _loggerManager.LogInfo("User created successfully: {Email} with role {Role}", request.Email, request.Role);
-
-            return new CreateUserResult
-            {
-                Success = true,
-                UserId = user.UserId,
-                Email = user.Email,
-                FullName = $"{user.FirstName} {user.LastName}",
-                Role = request.Role,
-                EmailConfirmed = request.SkipEmailConfirmation || user.EmailConfirmed,
-                Message = request.SkipEmailConfirmation
-                ? "User created successfully"
-                : "User created successfully. Email confirmation required."
-            };
+            throw new InvalidOperationException("A user with this email already exists");
         }
-        catch (Exception ex)
+
+        var userId = await _userIdentityService.CreateUserWithRoleAsync(
+            request.Email,
+            request.Password,
+            request.FirstName,
+            request.LastName,
+            request.PhoneNumber,
+            request.Role,
+            request.SkipEmailConfirmation
+      );
+
+        var user = await _userIdentityService.GetUserByIdAsync(userId);
+        if (user == null)
         {
-            _loggerManager.LogError("Error creating user {Email}", ex, request.Email);
-            return new CreateUserResult
-            {
-                Success = false,
-                Message = "An error occurred while creating the user",
-                Errors = new[] { ex.Message }
-            };
+            throw new InvalidOperationException("User created but unable to retrieve created user");
         }
+
+        _loggerManager.LogInfo("User created successfully: {Email} with role {Role}", request.Email, request.Role);
+
+        return new CreateUserResult
+        {
+            UserId = user.UserId,
+            Email = user.Email,
+            FullName = $"{user.FirstName} {user.LastName}",
+            Role = request.Role,
+            EmailConfirmed = request.SkipEmailConfirmation || user.EmailConfirmed
+        };
     }
 }
