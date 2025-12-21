@@ -50,7 +50,7 @@ public class AdminReferralController : ControllerBase
         {
             var query = new GetRewardTiersQuery();
             var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetRewardTiersResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GetRewardTiersResult>(true, "Reward tiers retrieved successfully", result));
         }
         catch (Exception ex)
         {
@@ -108,7 +108,7 @@ public class AdminReferralController : ControllerBase
         {
             var query = new GetUserReferralsQuery { UserId = userId };
             var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetUserReferralsResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GetUserReferralsResult>(true, "Referrals retrieved successfully", result));
         }
         catch (Exception ex)
         {
@@ -127,12 +127,7 @@ public class AdminReferralController : ControllerBase
         {
             var query = new GetReferralAccountBalanceQuery { UserId = userId };
             var result = await _mediator.Send(query);
-
-            if (!result.Success)
-            {
-                return NotFound(new BaseResponse<GetReferralAccountBalanceResult>(false, result.Message, null));
-            }
-            return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, "Account balance retrieved successfully", result));
         }
         catch (Exception ex)
         {

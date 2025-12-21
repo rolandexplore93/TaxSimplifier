@@ -16,9 +16,7 @@ public class GetRewardTiersQuery : IRequest<GetRewardTiersResult>
 
 public class GetRewardTiersResult
 {
-    public bool Success { get; set; }
     public IEnumerable<RewardTierInfo> Tiers { get; set; } = new List<RewardTierInfo>();
-    public string Message { get; set; } = string.Empty;
 }
 
 public class RewardTierInfo
@@ -58,9 +56,7 @@ public class GetRewardTiersQueryHandler : IRequestHandler<GetRewardTiersQuery, G
 
         return new GetRewardTiersResult
         {
-            Success = true,
-            Tiers = tierInfos,
-            Message = "Reward tiers retrieved successfully"
+            Tiers = tierInfos
         };
     }
 }

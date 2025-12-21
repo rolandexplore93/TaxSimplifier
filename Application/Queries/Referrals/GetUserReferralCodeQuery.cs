@@ -17,12 +17,10 @@ public class GetUserReferralCodeQuery : IRequest<GetUserReferralCodeResult>
 
 public class GetUserReferralCodeResult
 {
-    public bool Success { get; set; }
     public string? Code { get; set; }
     public DateTime? CreatedAt { get; set; }
     public int TimesUsed { get; set; }
     public bool IsActive { get; set; }
-    public string Message { get; set; } = string.Empty;
 }
 
 public class GetUserReferralCodeQueryValidator : AbstractValidator<GetUserReferralCodeQuery>
@@ -50,21 +48,15 @@ public class GetUserReferralCodeQueryHandler : IRequestHandler<GetUserReferralCo
 
         if (referralCode == null)
         {
-            return new GetUserReferralCodeResult
-            {
-                Success = false,
-                Message = "No referral code found for this user"
-            };
+            return new GetUserReferralCodeResult();
         }
 
         return new GetUserReferralCodeResult
         {
-            Success = true,
             Code = referralCode.Code,
             CreatedAt = referralCode.CreatedAt,
             TimesUsed = referralCode.TimesUsed,
-            IsActive = referralCode.IsActive,
-            Message = "Referral code retrieved successfully"
+            IsActive = referralCode.IsActive
         };
     }
 }

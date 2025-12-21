@@ -17,7 +17,6 @@ public class GetReferralAccountBalanceQuery : IRequest<GetReferralAccountBalance
 
 public class GetReferralAccountBalanceResult
 {
-    public bool Success { get; set; }
     public decimal PendingBalance { get; set; }
     public decimal AvailableBalance { get; set; }
     public decimal TotalEarned { get; set; }
@@ -25,7 +24,6 @@ public class GetReferralAccountBalanceResult
     public int TotalReferrals { get; set; }
     public int ActiveReferrals { get; set; }
     public DateTime? LastCreditedAt { get; set; }
-    public string Message { get; set; } = string.Empty;
 }
 
 public class GetReferralAccountBalanceQueryValidator : AbstractValidator<GetReferralAccountBalanceQuery>
@@ -53,24 +51,18 @@ public class GetReferralAccountBalanceQueryHandler : IRequestHandler<GetReferral
 
         if (account == null)
         {
-            return new GetReferralAccountBalanceResult
-            {
-                Success = false,
-                Message = "Referral account not found"
-            };
+            throw new InvalidOperationException("Referral account not found");
         }
 
         return new GetReferralAccountBalanceResult
         {
-            Success = true,
             PendingBalance = account.PendingBalance,
             AvailableBalance = account.AvailableBalance,
             TotalEarned = account.TotalEarned,
             TotalWithdrawn = account.TotalWithdrawn,
             TotalReferrals = account.TotalReferrals,
             ActiveReferrals = account.ActiveReferrals,
-            LastCreditedAt = account.LastCreditedAt,
-            Message = "Account balance retrieved successfully"
+            LastCreditedAt = account.LastCreditedAt
         };
     }
 }

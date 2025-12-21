@@ -239,9 +239,13 @@ public class AuthController : ControllerBase
     {
         var result = await _mediator.Send(query);
 
+        string message = result.IsValid  
+            ? (result.ExpiresAt.HasValue && result.ExpiresAt.Value < DateTime.UtcNow ? "Token has expired" : "Token is valid")
+            : "Invalid token";
+
         return Ok(new BaseResponse<VerifyTokenResult>(
             result.IsValid,
-            result.Message,
+            message,
             result));
     }
 

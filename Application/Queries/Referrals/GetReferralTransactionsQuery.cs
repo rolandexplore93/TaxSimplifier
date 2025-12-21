@@ -20,12 +20,10 @@ public class GetReferralTransactionsQuery : IRequest<GetReferralTransactionsResu
 
 public class GetReferralTransactionsResult
 {
-    public bool Success { get; set; }
     public IEnumerable<TransactionInfo> Transactions { get; set; } = new List<TransactionInfo>();
     public int TotalCount { get; set; }
     public int Page { get; set; }
     public int PageSize { get; set; }
-    public string Message { get; set; } = string.Empty;
 }
 
 public class TransactionInfo
@@ -89,12 +87,10 @@ public class GetReferralTransactionsQueryHandler : IRequestHandler<GetReferralTr
 
         return new GetReferralTransactionsResult
         {
-            Success = true,
             Transactions = transactionInfos,
             TotalCount = transactionInfos.Count,
             Page = request.Page,
-            PageSize = request.PageSize,
-            Message = "Transactions retrieved successfully"
+            PageSize = request.PageSize
         };
     }
 }

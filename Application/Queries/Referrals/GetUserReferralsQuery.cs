@@ -17,11 +17,9 @@ public class GetUserReferralsQuery : IRequest<GetUserReferralsResult>
 
 public class GetUserReferralsResult
 {
-    public bool Success { get; set; }
     public IEnumerable<ReferralInfo> Referrals { get; set; } = new List<ReferralInfo>();
     public int TotalReferrals { get; set; }
     public int ActiveReferrals { get; set; }
-    public string Message { get; set; } = string.Empty;
 }
 
 public class ReferralInfo
@@ -73,11 +71,9 @@ public class GetUserReferralsQueryHandler : IRequestHandler<GetUserReferralsQuer
 
         return new GetUserReferralsResult
         {
-            Success = true,
             Referrals = referralInfos,
             TotalReferrals = referralInfos.Count,
-            ActiveReferrals = referralInfos.Count(r => r.FirstSubscriptionAt.HasValue),
-            Message = "Referrals retrieved successfully"
+            ActiveReferrals = referralInfos.Count(r => r.FirstSubscriptionAt.HasValue)
         };
     }
 }

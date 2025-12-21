@@ -34,11 +34,12 @@ public class ReferralController : ControllerBase
             var query = new GetUserReferralCodeQuery { UserId = userId };
             var result = await _mediator.Send(query);
 
-            if (!result.Success)
+            if (string.IsNullOrEmpty(result.Code))
             {
-                return NotFound(new BaseResponse<GetUserReferralCodeResult>(false, result.Message, null));
+                return NotFound(new BaseResponse<GetUserReferralCodeResult>(false, "No referral code found for this user", null));
             }
-            return Ok(new BaseResponse<GetUserReferralCodeResult>(true, result.Message, result));
+
+            return Ok(new BaseResponse<GetUserReferralCodeResult>(true, "Referral code retrieved successfully", result));
         }
         catch (Exception ex)
         {
@@ -79,12 +80,7 @@ public class ReferralController : ControllerBase
             var userId = GetCurrentUserId();
             var query = new GetReferralAccountBalanceQuery { UserId = userId };
             var result = await _mediator.Send(query);
-
-            if (!result.Success)
-            {
-                return NotFound(new BaseResponse<GetReferralAccountBalanceResult>(false, result.Message, null));
-            }
-            return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, "Account balance retrieved successfully", result));
         }
         catch (Exception ex)
         {
@@ -104,7 +100,7 @@ public class ReferralController : ControllerBase
             var userId = GetCurrentUserId();
             var query = new GetUserReferralsQuery { UserId = userId };
             var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetUserReferralsResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GetUserReferralsResult>(true, "Referrals retrieved successfully", result));
         }
         catch (Exception ex)
         {
@@ -119,7 +115,7 @@ public class ReferralController : ControllerBase
     [HttpGet("transactions")]
     public async Task<ActionResult<BaseResponse<GetReferralTransactionsResult>>> GetTransactions(
         [FromQuery] int page = 1,
-   [FromQuery] int pageSize = 20)
+        [FromQuery] int pageSize = 20)
     {
         try
         {
@@ -132,7 +128,7 @@ public class ReferralController : ControllerBase
             };
 
             var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetReferralTransactionsResult>(true, result.Message, result));
+            return Ok(new BaseResponse<GetReferralTransactionsResult>(true, "Transactions retrieved successfully", result));
         }
         catch (Exception ex)
         {
