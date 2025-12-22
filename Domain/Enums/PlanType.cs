@@ -1,6 +1,6 @@
 namespace Domain.Enums;
 
-public enum PaymentPlan
+public enum PlanType
 {
     FreeTrial,
     PayOnce,
