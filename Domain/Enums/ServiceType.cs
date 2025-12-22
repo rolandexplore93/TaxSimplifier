@@ -11,9 +11,9 @@ public enum ServiceType
     Activation = 0,
 
     /// <summary>
-    /// National Identification Number (NIN) service
+    /// Tax Returns filing service
     /// </summary>
-    NIN = 1,
+    TaxReturns = 1,
 
     /// <summary>
     /// Tax Identification Number (TIN) service
@@ -26,7 +26,17 @@ public enum ServiceType
     CAC = 3,
 
     /// <summary>
-    /// Tax Returns filing service
+    /// National Identification Number (NIN) service
     /// </summary>
-    TaxReturns = 4
+    NIN = 4,
+
+    /// <summary>
+    /// Trademarking service
+    /// </summary>
+    Trademarking = 5,
+
+    /// <summary>
+    /// Tax consultation service
+    /// </summary>
+    Consultation = 6
 }

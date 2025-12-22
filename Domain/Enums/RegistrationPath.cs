@@ -6,6 +6,8 @@ namespace Domain.Enums;
 /// </summary>
 public enum RegistrationPath
 {
+
+    Unknown = 0,
     /// <summary>
     /// Standard registration from main signup page
     /// </summary>
