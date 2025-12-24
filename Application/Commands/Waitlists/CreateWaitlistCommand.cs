@@ -20,11 +20,10 @@ public class CreateWaitlistCommand : IRequest<bool>
     [MaxLength(255)]
     public string Email { get; set; }
 
-    [JsonIgnore] // Set by middleware
-    public string IPAddress { get; set; }
-
-    [JsonIgnore] // Set automatically
+    [JsonIgnore]
     public DateTime CreatedOn { get; set; } = DateTime.Now;
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreateWaitlistCommandValidator : AbstractValidator<CreateWaitlistCommand>

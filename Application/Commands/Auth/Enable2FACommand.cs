@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
@@ -22,6 +23,8 @@ public class Enable2FACommand : IRequest<Enable2FAResult>
 
     [StringLength(6, MinimumLength = 6)]
     public string? VerificationCode { get; set; } // Optional: for verification after setup
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class Enable2FAResult
@@ -61,7 +64,11 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
         var user = await _userIdentityService.GetUserByIdAsync(request.UserId);
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Unable to enable 2FA. User account not found",
+                logMessage: $"2FA enable attempted for non-existent user: {request.UserId}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
 
         var secret = _twoFactorService.GenerateSecret();
@@ -72,7 +79,10 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
         {
             if (!_twoFactorService.ValidateTwoFactorCode(secret, request.VerificationCode))
             {
-                throw new InvalidOperationException("Invalid verification code");
+                throw new DomainException(
+                    userMessage: "Invalid verification code. Please try again",
+                    logMessage: $"Invalid 2FA verification code for user {request.UserId}",
+                    errorCode: "2FA_INVALID_CODE");
             }
 
             await _twoFactorService.EnableTwoFactorAsync(request.UserId, secret);

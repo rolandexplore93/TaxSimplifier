@@ -14,6 +14,7 @@ public static class AuditActionTags
     public const string PASSWORD_RESET_REQUESTED = "PASSWORD_RESET_REQUESTED";
     public const string PASSWORD_RESET_COMPLETED = "PASSWORD_RESET_COMPLETED";
     public const string EMAIL_CONFIRMED = "EMAIL_CONFIRMED";
+    public const string RESENT_EMAIL_CONFIRMATION_LINK = "RESENT_EMAIL_CONFIRMATION_LINK";
     public const string ACCOUNT_LOCKED = "ACCOUNT_LOCKED";
 
     // Two-Factor Authentication

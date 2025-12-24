@@ -18,7 +18,7 @@ public class RefreshTokenCommand : IRequest<RefreshTokenResult>
     public string RefreshToken { get; set; }
 
     [JsonIgnore]
-    public string IpAddress { get; set; }
+    public string? IpAddress { get; set; }
 }
 
 public class RefreshTokenResult
@@ -67,16 +67,22 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
 
         if (existingToken == null || !existingToken.IsActive)
         {
-            _loggerManager.LogWarning("Invalid or expired refresh token from IP: {IpAddress}", request.IpAddress);
-            throw new InvalidRefreshTokenException();
+            throw new DomainException(
+                userMessage: "Invalid or expired refresh token. Please login again",
+                logMessage: $"Invalid refresh token attempt from IP: {request.IpAddress}",
+                errorCode: "AUTH_INVALID_REFRESH_TOKEN",
+                statusCode: 401);
         }
 
         // Get user details
         var userDetails = await _userIdentityService.GetUserByIdAsync(existingToken.UserId);
         if (userDetails == null)
         {
-            _loggerManager.LogWarning("User not found for refresh token. UserId: {UserId}", existingToken.UserId);
-            throw new InvalidRefreshTokenException("User account not found");
+            throw new DomainException(
+                userMessage: "Invalid or expired refresh token. Please login again",
+                logMessage: $"Refresh token valid but user {existingToken.UserId} not found",
+                errorCode: "AUTH_INVALID_REFRESH_TOKEN",
+                statusCode: 401);
         }
 
         // Generate new tokens

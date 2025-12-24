@@ -2,6 +2,7 @@ using Application.Interfaces;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Referrals;
 
@@ -13,6 +14,8 @@ public class CreditSubscriptionBonusCommand : IRequest<decimal>
     public Guid RefereeId { get; set; }
     public ServiceType ServiceType { get; set; }
     public Guid SubscriptionId { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreditSubscriptionBonusCommandValidator : AbstractValidator<CreditSubscriptionBonusCommand>

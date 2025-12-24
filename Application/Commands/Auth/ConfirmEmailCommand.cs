@@ -84,6 +84,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         _loggerManager.LogInfo("Email confirmation attempt");
 
         var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
+        var decodedAltToks = System.Web.HttpUtility.UrlDecode(request.AltToks);
 
         var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.EncryptedUserId, decodedToken);
 

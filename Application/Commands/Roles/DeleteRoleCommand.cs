@@ -3,6 +3,7 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Roles;
 
@@ -10,6 +11,8 @@ namespace Application.Commands.Roles;
 public class DeleteRoleCommand : IRequest<Unit>
 {
     public Guid RoleId { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class DeleteRoleCommandValidator : AbstractValidator<DeleteRoleCommand>

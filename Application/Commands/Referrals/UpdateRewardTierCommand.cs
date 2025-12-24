@@ -24,6 +24,8 @@ public class UpdateRewardTierCommand : IRequest<Unit>
 
     [Required]
     public bool IsActive { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class UpdateRewardTierCommandValidator : AbstractValidator<UpdateRewardTierCommand>

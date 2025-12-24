@@ -7,6 +7,7 @@ using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Roles;
 
@@ -22,6 +23,8 @@ public class RemoveUserRoleCommand : IRequest<Unit>
     [Required]
     [MaxLength(50)]
     public string RoleName { get; set; } = string.Empty;
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class RemoveUserRoleCommandValidator : AbstractValidator<RemoveUserRoleCommand>

@@ -47,8 +47,9 @@ public class Program
                 {
                     policy.WithOrigins(
                         "https://filemytax.ng",
-                        "http://filemytax-staging.vercel.app", // frontend staging
-                        "https://www.filemytax.ng" // frontend production
+                        "https://filemytax-staging.vercel.app", // frontend staging
+                        "https://www.filemytax.ng", // frontend production
+                        "http://localhost:3000" // frontend local
                     )
                     .AllowCredentials()  // Required for HttpOnly cookies
                     .AllowAnyHeader()

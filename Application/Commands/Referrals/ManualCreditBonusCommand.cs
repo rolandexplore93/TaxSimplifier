@@ -4,6 +4,7 @@ using Authorization.Models;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Referrals;
 
@@ -24,6 +25,8 @@ public class ManualCreditBonusCommand : IRequest<ManualCreditBonusResult>
     [Required(ErrorMessage = "Notes are required for manual credits")]
     [MaxLength(500, ErrorMessage = "Notes cannot exceed 500 characters")]
     public string Notes { get; set; } = string.Empty;
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class ManualCreditBonusResult

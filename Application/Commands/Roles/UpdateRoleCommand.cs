@@ -23,6 +23,8 @@ public class UpdateRoleCommand : IRequest<Unit>
     [MaxLength(50)]
     [RegularExpression("^[a-zA-Z0-9_-]+$", ErrorMessage = "Role name can only contain letters, numbers, hyphens, and underscores")]
     public string Name { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class UpdateRoleCommandValidator : AbstractValidator<UpdateRoleCommand>

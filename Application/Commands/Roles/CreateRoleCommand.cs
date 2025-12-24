@@ -4,6 +4,7 @@ using Authorization.Models;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Roles;
 
@@ -22,6 +23,8 @@ public class CreateRoleCommand : IRequest<CreateRoleResult>
 
     [MaxLength(500)]
     public string? Description { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreateRoleResult

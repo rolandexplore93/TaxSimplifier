@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
@@ -218,8 +219,10 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             var referralCode = await _referralService.ValidateReferralCodeAsync(request.ReferralCode);
             if (referralCode == null || !referralCode.IsValid())
             {
-                _loggerManager.LogWarning("User {Email} registration: Invalid referral code {Code} provided", request.Email, request.ReferralCode);
-                throw new InvalidOperationException("Invalid or expired referral code. Enter a valid referral code or leave the referral code field as empty.");
+                throw new DomainException(
+                    userMessage: "Invalid or expired referral code",
+                    logMessage: $"Referral code validation failed. Email: {request.Email}, Code: '{request.ReferralCode}', Reason: Code not found or expired",
+                    errorCode: "REFERRAL_CODE_INVALID");
             }
 
             referralCodeId = referralCode.Id;

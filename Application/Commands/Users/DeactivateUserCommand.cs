@@ -7,6 +7,7 @@ using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Users;
 
@@ -21,6 +22,8 @@ public class DeactivateUserCommand : IRequest<Unit>
 
     [MaxLength(500)]
     public string? Reason { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class DeactivateUserCommandValidator : AbstractValidator<DeactivateUserCommand>

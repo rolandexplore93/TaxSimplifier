@@ -5,6 +5,7 @@ using Authorization.Models;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Roles;
 
@@ -20,6 +21,8 @@ public class AssignUserRoleCommand : IRequest<Unit>
     [Required]
     [MaxLength(50)]
     public string RoleName { get; set; } = string.Empty;
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class AssignUserRoleCommandValidator : AbstractValidator<AssignUserRoleCommand>

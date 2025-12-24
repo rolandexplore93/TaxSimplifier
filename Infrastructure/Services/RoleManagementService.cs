@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Common;
 using Domain.Enums;
@@ -28,12 +29,19 @@ public class RoleManagementService : IRoleManagementService
     {
         if (Enum.TryParse<UserRole>(name, out _))
         {
-            throw new InvalidOperationException("Role creation not successful. Contact Admin to update role list.");
+            throw new DomainException(
+                userMessage: "Cannot create this role. This is a reserved system role",
+                logMessage: $"Attempted to create system role: {name}",
+                errorCode: "ROLE_CREATION_FORBIDDEN",
+                statusCode: 403);
         }
 
         if (await _roleManager.RoleExistsAsync(name))
         {
-            throw new InvalidOperationException($"Role '{name}' already exists");
+            throw new DomainException(
+                userMessage: $"Role '{name}' already exists",
+                logMessage: $"Role creation failed. Role '{name}' already exists",
+                errorCode: "ROLE_ALREADY_EXISTS");
         }
 
         var role = new IdentityRole<Guid>
@@ -48,7 +56,10 @@ public class RoleManagementService : IRoleManagementService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Failed to create role: {errors}");
+            throw new DomainException(
+                userMessage: "Failed to create role. Please try again",
+                logMessage: $"Role creation failed for '{name}'. Identity errors: {errors}",
+                errorCode: "ROLE_CREATION_FAILED");
         }
 
         _logger.LogInfo("Role created: {RoleName}", name);
@@ -65,18 +76,29 @@ public class RoleManagementService : IRoleManagementService
         var role = await _roleManager.FindByIdAsync(roleId.ToString());
         if (role == null)
         {
-            throw new InvalidOperationException("The specified role does not exist");
+            throw new DomainException(
+                userMessage: "Unable to update role. Role not found",
+                logMessage: $"Role update attempted for non-existent role: {roleId}",
+                errorCode: "ROLE_NOT_FOUND",
+                statusCode: 404);
         }
 
         if (Enum.TryParse<UserRole>(role.Name, out _))
         {
-            throw new InvalidOperationException("System roles cannot be modified.");
+            throw new DomainException(
+                userMessage: "Cannot modify system roles",
+                logMessage: $"Attempted to update system role: {role.Name}",
+                errorCode: "ROLE_UPDATE_FORBIDDEN",
+                statusCode: 403);
         }
 
         var existingRole = await _roleManager.FindByNameAsync(newName);
         if (existingRole != null && existingRole.Id != role.Id)
         {
-            throw new InvalidOperationException($"Another role with name '{newName}' already exists");
+            throw new DomainException(
+                userMessage: $"Another role with name '{newName}' already exists",
+                logMessage: $"Role update failed. Name '{newName}' already in use",
+                errorCode: "ROLE_NAME_EXISTS");
         }
 
         var oldName = role.Name;
@@ -88,7 +110,10 @@ public class RoleManagementService : IRoleManagementService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Failed to update role: {errors}");
+            throw new DomainException(
+                userMessage: "Failed to update role. Please try again",
+                logMessage: $"Role update failed for '{oldName}'. Identity errors: {errors}",
+                errorCode: "ROLE_UPDATE_FAILED");
         }
 
         _logger.LogInfo("Role updated: {OldName} to {NewName}", oldName, newName);
@@ -99,18 +124,29 @@ public class RoleManagementService : IRoleManagementService
         var role = await _roleManager.FindByIdAsync(roleId.ToString());
         if (role == null)
         {
-            throw new InvalidOperationException("The specified role does not exist");
+            throw new DomainException(
+                userMessage: "Unable to delete role. Role not found",
+                logMessage: $"Role deletion attempted for non-existent role: {roleId}",
+                errorCode: "ROLE_NOT_FOUND",
+                statusCode: 404);
         }
 
         if (Enum.TryParse<UserRole>(role.Name, out _))
         {
-            throw new InvalidOperationException("System roles cannot be deleted");
+            throw new DomainException(
+                userMessage: "Cannot delete system roles",
+                logMessage: $"Attempted to delete system role: {role.Name}",
+                errorCode: "ROLE_DELETE_FORBIDDEN",
+                statusCode: 403);
         }
 
         var usersInRole = await _userManager.GetUsersInRoleAsync(role.Name);
         if (usersInRole.Any())
         {
-            throw new InvalidOperationException($"This role has {usersInRole.Count} user(s) assigned. Remove all users before deleting the role.");
+            throw new DomainException(
+                userMessage: $"Cannot delete role. {usersInRole.Count} user(s) are assigned to this role. Remove all users first",
+                logMessage: $"Role deletion failed. Role '{role.Name}' has {usersInRole.Count} users",
+                errorCode: "ROLE_HAS_USERS");
         }
 
         var result = await _roleManager.DeleteAsync(role);
@@ -118,7 +154,10 @@ public class RoleManagementService : IRoleManagementService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Failed to delete role: {errors}");
+            throw new DomainException(
+                userMessage: "Failed to delete role. Please try again",
+                logMessage: $"Role deletion failed for '{role.Name}'. Identity errors: {errors}",
+                errorCode: "ROLE_DELETE_FAILED");
         }
 
         _logger.LogInfo("Role deleted: {RoleName}", role.Name);

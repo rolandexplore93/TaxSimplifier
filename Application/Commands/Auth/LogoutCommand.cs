@@ -19,7 +19,7 @@ public class LogoutCommand : IRequest<bool>
     public string RefreshToken { get; set; }
 
     [JsonIgnore]
-    public string IpAddress { get; set; }
+    public string? IpAddress { get; set; }
 }
 
 public class LogoutCommandValidator : AbstractValidator<LogoutCommand>

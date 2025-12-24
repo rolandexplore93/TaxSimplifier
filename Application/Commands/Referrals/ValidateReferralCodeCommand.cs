@@ -2,6 +2,7 @@ using Application.Interfaces;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Referrals;
 
@@ -14,6 +15,8 @@ public class ValidateReferralCodeCommand : IRequest<ValidateReferralCodeResult>
     [Required(ErrorMessage = "Referral code is required")]
     [StringLength(8, MinimumLength = 8, ErrorMessage = "Referral code must be 8 characters")]
     public string Code { get; set; } = string.Empty;
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class ValidateReferralCodeResult

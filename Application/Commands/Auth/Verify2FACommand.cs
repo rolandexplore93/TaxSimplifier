@@ -26,6 +26,8 @@ public class Verify2FACommand : IRequest<bool>
 
     [Required]
     public string Secret { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class Verify2FACommandValidator : AbstractValidator<Verify2FACommand>

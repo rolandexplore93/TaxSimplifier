@@ -32,6 +32,8 @@ public class ChangePasswordCommand : IRequest<Unit>
     [Required]
     [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
     public string ConfirmNewPassword { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCommand>

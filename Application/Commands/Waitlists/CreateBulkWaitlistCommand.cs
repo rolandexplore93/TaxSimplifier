@@ -6,6 +6,7 @@ using Domain.Entities;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Waitlists;
 
@@ -20,6 +21,8 @@ public class CreateBulkWaitlistCommand : IRequest<CreateBulkWaitlistResult>
     [MinLength(1, ErrorMessage = "At least one waitlist entry is required")]
     [MaxLength(1000, ErrorMessage = "Cannot process more than 1000 entries at once")]
     public List<WaitlistEntry> Entries { get; set; } = new();
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class WaitlistEntry

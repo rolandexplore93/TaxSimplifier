@@ -5,6 +5,7 @@ using Authorization.Models;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Users;
 
@@ -46,6 +47,8 @@ public class CreateUserCommand : IRequest<CreateUserResult>
     /// If true, email confirmation is not required (for staff accounts)
     /// </summary>
     public bool SkipEmailConfirmation { get; set; } = false;
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreateUserResult

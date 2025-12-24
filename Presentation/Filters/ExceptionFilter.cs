@@ -18,16 +18,10 @@ public class ExceptionFilter : ExceptionFilterAttribute
         _logger = logger;
         _exceptionHandlers = new Dictionary<Type, Action<ExceptionContext>>
         {
+            { typeof(DomainException), HandleDomainException },
             { typeof(ForbiddenAccessException), HandleForbiddenAccessException },
             { typeof(UnauthorizedAccessException), HandleUnauthorizedAccessException },
-            { typeof(FluentValidation.ValidationException), HandleFluentValidationException },
-            { typeof(InvalidCredentialsException), HandleInvalidCredentialsException },
-            { typeof(AccountLockedException), HandleAccountLockedException },
-            { typeof(EmailNotConfirmedException), HandleEmailNotConfirmedException },
-            { typeof(TwoFactorRequiredException), HandleTwoFactorRequiredException },
-            { typeof(InvalidRefreshTokenException), HandleInvalidRefreshTokenException },
-            { typeof(EmailConfirmationFailedException), HandleEmailConfirmationFailedException },
-            { typeof(InvalidOperationException), HandleInvalidOperationException }
+            { typeof(FluentValidation.ValidationException), HandleFluentValidationException }
         };
     }
 
@@ -50,6 +44,29 @@ public class ExceptionFilter : ExceptionFilterAttribute
         base.OnException(context);
     }
 
+    private void HandleDomainException(ExceptionContext context)
+    {
+        var exception = (DomainException)context.Exception;
+
+        _logger.LogWarning(
+            "Error [{ErrorCode}]: {LogMessage}",
+            exception.ErrorCode ?? "UNKNOWN",
+            exception.LogMessage);
+
+        var responseBody = new BaseResponse<object>(
+            false,
+            exception.UserMessage,
+            null,
+            null,
+            exception.ErrorCode);
+
+        context.Result = new ObjectResult(responseBody)
+        {
+            StatusCode = exception.StatusCode
+        };
+        context.ExceptionHandled = true;
+    }
+
     private void HandleFluentValidationException(ExceptionContext context)
     {
         var exception = (FluentValidation.ValidationException)context.Exception;
@@ -59,141 +76,14 @@ public class ExceptionFilter : ExceptionFilterAttribute
             .Select(e => e.ErrorMessage)
             .ToList();
 
-        _logger.LogWarning(
-            "Validation failed: {Errors}",
-            string.Join(", ", errors));
+        //_logger.LogWarning("Validation failed: {Errors}", string.Join(", ", errors));
 
         var responseBody = new BaseResponse<object>(
             false,
             "One or more validation errors occurred.",
             null,
-            errors);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleInvalidCredentialsException(ExceptionContext context)
-    {
-        var exception = (InvalidCredentialsException)context.Exception;
-
-        _logger.LogWarning("Invalid login credentials attempt");
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleAccountLockedException(ExceptionContext context)
-    {
-        var exception = (AccountLockedException)context.Exception;
-
-        _logger.LogWarning("Login attempt on locked account");
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleEmailNotConfirmedException(ExceptionContext context)
-    {
-        var exception = (EmailNotConfirmedException)context.Exception;
-
-        _logger.LogWarning("Login attempt with unconfirmed email");
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleTwoFactorRequiredException(ExceptionContext context)
-    {
-        var exception = (TwoFactorRequiredException)context.Exception;
-
-        _logger.LogInformation("Two-factor authentication required for login");
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleInvalidRefreshTokenException(ExceptionContext context)
-    {
-        var exception = (InvalidRefreshTokenException)context.Exception;
-
-        _logger.LogWarning("Invalid refresh token attempt");
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleEmailConfirmationFailedException(ExceptionContext context)
-    {
-        var exception = (EmailConfirmationFailedException)context.Exception;
-
-        _logger.LogWarning("Email confirmation failed");
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
-
-        context.Result = new ObjectResult(responseBody)
-        {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest
-        };
-        context.ExceptionHandled = true;
-    }
-
-    private void HandleInvalidOperationException(ExceptionContext context)
-    {
-        var exception = (InvalidOperationException)context.Exception;
-
-        _logger.LogWarning("Invalid operation: {Message}", exception.Message);
-
-        var responseBody = new BaseResponse<object>(
-            false,
-            exception.Message,
-            null);
+            errors,
+            "VALIDATION_FAILED");
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -206,16 +96,14 @@ public class ExceptionFilter : ExceptionFilterAttribute
     {
         var exception = (ForbiddenAccessException)context.Exception;
 
-        _logger.LogWarning(
-            "Forbidden access attempt: {Message}. Required roles: {Roles}",
-            exception.Message,
-            string.Join(", ", exception.RequiredRoles));
+        _logger.LogWarning("Forbidden access attempt: {Message}", exception.Message);
 
         var responseBody = new BaseResponse<object>(
             false,
             exception.Message,
             null,
-            null);
+            null,
+            "AUTH_FORBIDDEN");
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -231,7 +119,9 @@ public class ExceptionFilter : ExceptionFilterAttribute
         var responseBody = new BaseResponse<object>(
             false,
             "You must be authenticated to access this resource.",
-            null);
+            null,
+            null,
+            "AUTH_UNAUTHORIZED");
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -247,9 +137,9 @@ public class ExceptionFilter : ExceptionFilterAttribute
             _logger.LogError(context.Exception, null);
         }
 
-        string message = $"Something went wrong, an unknown error occured, please try again later.";
+        string message = "Something went wrong, an unknown error occurred, please try again later.";
 
-        var responseBody = new BaseResponse<object>(false, message, null);
+        var responseBody = new BaseResponse<object>(false, message, null, null, "INTERNAL_SERVER_ERROR");
         context.Result = new ObjectResult(responseBody) { StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status500InternalServerError };
         context.ExceptionHandled = true;
     }

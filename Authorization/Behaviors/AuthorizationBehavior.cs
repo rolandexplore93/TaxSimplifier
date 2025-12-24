@@ -77,9 +77,7 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
                 authResult.FailureReason,
                 string.Join(", ", authResult.RequiredRoles));
 
-            throw new ForbiddenAccessException(
-                authResult.FailureReason ?? "You do not have permission to perform this operation",
-                authResult.RequiredRoles);
+            throw new ForbiddenAccessException(authResult.FailureReason ?? "You do not have permission to perform this operation");
         }
 
         _logger.LogInformation(
@@ -153,11 +151,8 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
 /// </summary>
 public class ForbiddenAccessException : Exception
 {
-    public List<string> RequiredRoles { get; }
-
-    public ForbiddenAccessException(string message, List<string> requiredRoles) : base(message)
+    public ForbiddenAccessException(string message) : base(message)
     {
-        RequiredRoles = requiredRoles;
     }
 }
 

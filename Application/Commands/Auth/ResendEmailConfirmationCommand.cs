@@ -1,8 +1,11 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
@@ -16,6 +19,8 @@ public class ResendEmailConfirmationCommand : IRequest<bool>
     [EmailAddress]
     [MaxLength(255)]
     public string Email { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class ResendEmailConfirmationCommandValidator : AbstractValidator<ResendEmailConfirmationCommand>
@@ -32,29 +37,36 @@ public class ResendEmailConfirmationCommandHandler : IRequestHandler<ResendEmail
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public ResendEmailConfirmationCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
     public async Task<bool> Handle(ResendEmailConfirmationCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Resend email confirmation requested for: {Email}", request.Email);
 
-        try
-        {
-            await _userIdentityService.SendEmailConfirmationAsync(request.Email);
-            _loggerManager.LogInfo("Confirmation email resent successfully to: {Email}", request.Email);
-            return true;
-        }
-        catch (Exception ex)
-        {
-            _loggerManager.LogError("Error during resend email confirmation for {Email}", ex, request.Email);
-            return false;
-        }
+        await _userIdentityService.SendEmailConfirmationAsync(request.Email);
+        _loggerManager.LogInfo("Confirmation email resent successfully to: {Email}", request.Email);
+
+        await _auditService.LogAsync(
+            AuditActionTags.RESENT_EMAIL_CONFIRMATION_LINK,
+            null,
+            request.Email,
+            null,
+            request.IpAddress,
+            null,
+            null,
+            null,
+            AuditSeverity.Information
+        );
+        return true;
     }
 }

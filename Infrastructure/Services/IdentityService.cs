@@ -1,4 +1,5 @@
 ﻿using Application.Commands.Auth;
+using Application.Common.Logging;
 using Application.Common.Models;
 using Application.Exceptions;
 using Application.Interfaces;
@@ -19,6 +20,7 @@ public class IdentityService : IUserIdentityService
     private readonly SignInManager<ApplicationIdentityUser> _signInManager;
     private readonly IEmailService _emailService;
     private readonly IUserIdEncryptionService _encryptionService;
+    private readonly ILoggerManager _loggerManager;
 
     public IdentityService(
         IMapper mapper,
@@ -26,7 +28,8 @@ public class IdentityService : IUserIdentityService
         RoleManager<IdentityRole<Guid>> roleManager,
         SignInManager<ApplicationIdentityUser> signInManager,
         IEmailService emailService,
-        IUserIdEncryptionService encryptionService)
+        IUserIdEncryptionService encryptionService,
+        ILoggerManager loggerManager)
     {
         _mapper = mapper;
         _userManager = userManager;
@@ -34,15 +37,18 @@ public class IdentityService : IUserIdentityService
         _signInManager = signInManager;
         _emailService = emailService;
         _encryptionService = encryptionService;
+        _loggerManager = loggerManager;
     }
 
     public async Task<Guid> CreateUserAsync(RegisterUserCommand request)
     {
-        // Check if user exists
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
         {
-            throw new InvalidOperationException("A user with this email address already exists");
+            throw new DomainException(
+                userMessage: "An account with this email already exists",
+                logMessage: $"User registration failed. Email: {request.Email} already exists in the system",
+                errorCode: "USER_EMAIL_EXISTS");
         }
 
         var user = new ApplicationIdentityUser
@@ -56,7 +62,7 @@ public class IdentityService : IUserIdentityService
             EmailConfirmed = false,
             CreatedAt = DateTime.UtcNow,
             FromPath = request.FromPath,
-            TermsAgreedAt = DateTime.UtcNow, // User agreed to terms during registration
+            TermsAgreedAt = DateTime.UtcNow,
             RegistrationIpAddress = request.IpAddress
         };
 
@@ -65,22 +71,21 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"User creation failed: {errors}");
+            throw new DomainException(
+                userMessage: "Unable to create your account. Please try again or contact support",
+                logMessage: $"User creation failed for {request.Email}. Identity errors: {errors}",
+                errorCode: "USER_CREATION_FAILED");
         }
 
-        // Ensure role exists
         var roleName = request.Role.ToString();
         if (!await _roleManager.RoleExistsAsync(roleName))
         {
             await _roleManager.CreateAsync(new IdentityRole<Guid> { Id = Domain.Common.UUID.CreateVersion7(), Name = roleName });
         }
 
-        // Assign role
         await _userManager.AddToRoleAsync(user, roleName);
 
-        // Generate and send email confirmation token
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        // Base64 encode token
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
         await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
@@ -99,7 +104,11 @@ public class IdentityService : IUserIdentityService
 
         if (!user.EmailConfirmed)
         {
-            throw new EmailNotConfirmedException();
+            throw new DomainException(
+                userMessage: "Please confirm your email address to login",
+                logMessage: $"Login blocked: Email not confirmed for {email}",
+                errorCode: "AUTH_EMAIL_NOT_CONFIRMED",
+                statusCode: 403);
         }
 
         var result = await _signInManager.PasswordSignInAsync(user, password, false, lockoutOnFailure: true);
@@ -127,12 +136,20 @@ public class IdentityService : IUserIdentityService
 
         if (result.RequiresTwoFactor)
         {
-            throw new TwoFactorRequiredException();
+            throw new DomainException(
+                userMessage: "Two-factor authentication code required",
+                logMessage: $"2FA required for login: {email}",
+                errorCode: "AUTH_2FA_REQUIRED",
+                statusCode: 401);
         }
 
         if (result.IsLockedOut)
         {
-            throw new AccountLockedException();
+            throw new DomainException(
+                userMessage: "Account locked due to multiple failed login attempts. Please try again later",
+                logMessage: $"Account locked: {email}",
+                errorCode: "AUTH_ACCOUNT_LOCKED",
+                statusCode: 403);
         }
 
         return null;
@@ -140,14 +157,17 @@ public class IdentityService : IUserIdentityService
 
     public async Task<UserDto> ConfirmUserEmailAsync(string encryptedUserId, string token)
     {
+        var userId = _encryptionService.Decrypt(encryptedUserId);
+
         try
         {
-            var userId = _encryptionService.Decrypt(encryptedUserId);
-
             var user = await _userManager.FindByIdAsync(userId.ToString());
             if (user == null)
             {
-                throw new EmailConfirmationFailedException("User not found");
+                throw new DomainException(
+                    userMessage: "Email confirmation failed. Invalid confirmation link",
+                    logMessage: $"Email confirmation failed: User {userId} not found",
+                    errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED");
             }
 
             if (user.EmailConfirmed)
@@ -176,7 +196,10 @@ public class IdentityService : IUserIdentityService
 
             if (!result.Succeeded)
             {
-                throw new EmailConfirmationFailedException("Invalid or expired confirmation token");
+                throw new DomainException(
+                    userMessage: "Email confirmation failed. The link may be invalid or expired",
+                    logMessage: $"Email confirmation failed for user {userId}: {string.Join(", ", result.Errors.Select(e => e.Description))}",
+                    errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED");
             }
 
             // Send welcome email ONLY on first confirmation
@@ -202,7 +225,10 @@ public class IdentityService : IUserIdentityService
         }
         catch (System.Security.Cryptography.CryptographicException)
         {
-            throw new EmailConfirmationFailedException("Invalid confirmation link");
+            throw new DomainException(
+                userMessage: "Email confirmation failed. Invalid confirmation link",
+                logMessage: $"Email confirmation failed: Invalid encryption for user {userId}",
+                errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED");
         }
     }
 
@@ -222,10 +248,30 @@ public class IdentityService : IUserIdentityService
     public async Task SendEmailConfirmationAsync(string email)
     {
         var user = await _userManager.FindByEmailAsync(email);
-        if (user == null || user.EmailConfirmed)
+        if (user == null)
         {
-            return;
+            throw new DomainException(
+                userMessage: "Email does not exist. Please go to our registration page and create your account",
+                logMessage: $"Email confirmation requested for non-existent email: {email}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
+
+        if (user.EmailConfirmed)
+        {
+            throw new DomainException(
+                userMessage: "Your email address has already been verified. Proceed to login and access your account",
+                logMessage: $"Email confirmation requested for already confirmed email: {email}",
+                errorCode: "EMAIL_ALREADY_CONFIRMED");
+        }
+
+        // Check microsoft identity if user previous confirmed email token has not expired before generating a new one
+        //var emailConfirmationTokenExists = await _userManager.VerifyUserTokenAsync(user, "Default", "EmailConfirmation");
+        //if (emailConfirmationTokenExists)
+        //{
+
+        //    return false;
+        //}
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
@@ -251,7 +297,11 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByEmailAsync(email);
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Password reset failed. Invalid or expired reset link",
+                logMessage: $"Password reset attempted for non-existent email: {email}",
+                errorCode: "PASSWORD_RESET_FAILED",
+                statusCode: 404);
         }
 
         var decodedToken = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(token));
@@ -260,7 +310,10 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Password reset failed: {errors}");
+            throw new DomainException(
+                userMessage: "Password reset failed. The link may be invalid or expired",
+                logMessage: $"Password reset failed for {email}. Identity errors: {errors}",
+                errorCode: "PASSWORD_RESET_FAILED");
         }
     }
 
@@ -269,7 +322,11 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Unable to change password. User account not found",
+                logMessage: $"Password change attempted for non-existent user: {userId}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
 
         var result = await _userManager.ChangePasswordAsync(user, currentPassword, newPassword);
@@ -277,7 +334,10 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Password change failed: {errors}");
+            throw new DomainException(
+                userMessage: "Password change failed. Please check your current password",
+                logMessage: $"Password change failed for user {userId}. Identity errors: {errors}",
+                errorCode: "PASSWORD_CHANGE_FAILED");
         }
     }
 
@@ -379,7 +439,10 @@ public class IdentityService : IUserIdentityService
         var existingUser = await _userManager.FindByEmailAsync(email);
         if (existingUser != null)
         {
-            throw new InvalidOperationException("A user with this email address already exists");
+            throw new DomainException(
+                userMessage: "An account with this email already exists",
+                logMessage: $"User creation failed. Email: {email} already exists",
+                errorCode: "USER_EMAIL_EXISTS");
         }
 
         var user = new ApplicationIdentityUser
@@ -399,7 +462,10 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"User creation failed: {errors}");
+            throw new DomainException(
+                userMessage: "Unable to create user account. Please try again or contact support",
+                logMessage: $"User creation failed for {email}. Identity errors: {errors}",
+                errorCode: "USER_CREATION_FAILED");
         }
 
         if (!await _roleManager.RoleExistsAsync(role))
@@ -426,15 +492,19 @@ public class IdentityService : IUserIdentityService
 
     public async Task UpdateUserAsync(
         Guid userId,
-        string? firstName = null,
-        string? lastName = null,
-        string? phoneNumber = null,
-        string? email = null)
+      string? firstName = null,
+   string? lastName = null,
+      string? phoneNumber = null,
+   string? email = null)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Unable to update user. User account not found",
+                logMessage: $"User update attempted for non-existent user: {userId}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
 
         var hasChanges = false;
@@ -462,7 +532,10 @@ public class IdentityService : IUserIdentityService
             var existingUser = await _userManager.FindByEmailAsync(email);
             if (existingUser != null && existingUser.Id != userId)
             {
-                throw new InvalidOperationException("This email address is already in use");
+                throw new DomainException(
+                    userMessage: "Email address already exist",
+                    logMessage: $"User update failed. Email {email} already exists for different user",
+                    errorCode: "USER_EMAIL_EXISTS");
             }
 
             user.Email = email;
@@ -482,7 +555,10 @@ public class IdentityService : IUserIdentityService
             if (!result.Succeeded)
             {
                 var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-                throw new InvalidOperationException($"User update failed: {errors}");
+                throw new DomainException(
+                    userMessage: "Request update failed. Please try again",
+                    logMessage: $"User update failed for {userId}. Identity errors: {errors}",
+                    errorCode: "USER_UPDATE_FAILED");
             }
         }
     }
@@ -492,7 +568,11 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Unable to deactivate user. User account not found",
+                logMessage: $"User deactivation attempted for non-existent user: {userId}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
 
         user.LockoutEnabled = true;
@@ -503,7 +583,10 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"User deactivation failed: {errors}");
+            throw new DomainException(
+                userMessage: "Failed to deactivate user account. Please try again",
+                logMessage: $"User deactivation failed for {userId}. Identity errors: {errors}",
+                errorCode: "USER_DEACTIVATION_FAILED");
         }
     }
 
@@ -512,12 +595,20 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Unable to assign role. User account not found",
+                logMessage: $"Role assignment attempted for non-existent user: {userId}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
 
         if (!await _roleManager.RoleExistsAsync(roleName))
         {
-            throw new InvalidOperationException($"Role '{roleName}' does not exist");
+            throw new DomainException(
+                userMessage: $"Unable to assign role. Role '{roleName}' does not exist",
+                logMessage: $"Role assignment failed. Role '{roleName}' not found",
+                errorCode: "ROLE_NOT_FOUND",
+                statusCode: 404);
         }
 
         var result = await _userManager.AddToRoleAsync(user, roleName);
@@ -525,7 +616,10 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Add user to role failed: {errors}");
+            throw new DomainException(
+                userMessage: "Failed to assign role to user. Please try again",
+                logMessage: $"Add user {userId} to role {roleName} failed. Identity errors: {errors}",
+                errorCode: "ROLE_ASSIGNMENT_FAILED");
         }
     }
 
@@ -534,7 +628,11 @@ public class IdentityService : IUserIdentityService
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
         {
-            throw new InvalidOperationException("User not found");
+            throw new DomainException(
+                userMessage: "Unable to remove role. User account not found",
+                logMessage: $"Role removal attempted for non-existent user: {userId}",
+                errorCode: "USER_NOT_FOUND",
+                statusCode: 404);
         }
 
         var result = await _userManager.RemoveFromRoleAsync(user, roleName);
@@ -542,7 +640,10 @@ public class IdentityService : IUserIdentityService
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
-            throw new InvalidOperationException($"Remove user from role failed: {errors}");
+            throw new DomainException(
+                userMessage: "Failed to remove role from user. Please try again",
+                logMessage: $"Remove user {userId} from role {roleName} failed. Identity errors: {errors}",
+                errorCode: "ROLE_REMOVAL_FAILED");
         }
     }
 

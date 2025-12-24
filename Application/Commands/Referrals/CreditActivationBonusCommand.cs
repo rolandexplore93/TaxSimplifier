@@ -1,6 +1,7 @@
 using Application.Interfaces;
 using FluentValidation;
 using MediatR;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Referrals;
 
@@ -10,6 +11,8 @@ namespace Application.Commands.Referrals;
 public class CreditActivationBonusCommand : IRequest<CreditBonusResult>
 {
     public Guid RefereeId { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreditBonusResult

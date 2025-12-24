@@ -41,7 +41,7 @@ public class AuthController : ControllerBase
     {
         _loggerManager.LogInfo("Registration attempt for email: {Email}", command.Email);
 
-        command.IpAddress = _userIpAccessor.GetUserIp();
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
 
         return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email to confirm your account.", null));
@@ -58,16 +58,16 @@ public class AuthController : ControllerBase
     {
         _loggerManager.LogInfo("Login attempt for email: {Email}", command.Email);
 
-        var ipAddress = _userIpAccessor.GetUserIp();
+        var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         command.IpAddress = ipAddress;
 
         var result = await _mediator.Send(command);
 
         AuthCookieHelper.SetRefreshTokenCookie(
-            Response,
-            result.RefreshToken,
+       Response,
+        result.RefreshToken,
             result.RefreshTokenExpiration,
-            _isDevelopment);
+         _isDevelopment);
 
         return Ok(new BaseResponse<LoginResult>(true, "Login successful", result));
     }
@@ -81,7 +81,7 @@ public class AuthController : ControllerBase
     [HttpPost("refresh-token")]
     public async Task<ActionResult<BaseResponse<RefreshTokenResult>>> RefreshToken()
     {
-        var ipAddress = _userIpAccessor.GetUserIp();
+        var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
 
         if (string.IsNullOrEmpty(refreshToken))
@@ -122,7 +122,7 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     public async Task<ActionResult<BaseResponse<object>>> Logout()
     {
-        var ipAddress = _userIpAccessor.GetUserIp();
+        var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
 
         if (string.IsNullOrEmpty(refreshToken))
@@ -153,6 +153,7 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<ActionResult<BaseResponse<object>>> ForgotPassword([FromBody] ForgotPasswordCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         if (result)
@@ -169,7 +170,7 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     public async Task<ActionResult<BaseResponse<object>>> ResetPassword([FromBody] ResetPasswordCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp();
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
         return Ok(new BaseResponse<object>(true, "Password reset successful. You can now login with your new password.", null));
     }
@@ -181,6 +182,7 @@ public class AuthController : ControllerBase
     [HttpPost("change-password")]
     public async Task<ActionResult<BaseResponse<object>>> ChangePassword([FromBody] ChangePasswordCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
@@ -202,7 +204,7 @@ public class AuthController : ControllerBase
     [HttpPost("confirm-email")]
     public async Task<ActionResult<BaseResponse<ConfirmEmailResult>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp();
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
 
@@ -214,9 +216,9 @@ public class AuthController : ControllerBase
 
 
         return Ok(new BaseResponse<ConfirmEmailResult>(
-            true,
-            "Email confirmed successfully! Redirecting to your dashboard...",
-            result));
+         true,
+         "Email confirmed successfully! Redirecting to your dashboard...",
+               result));
     }
 
     /// <summary>
@@ -225,10 +227,10 @@ public class AuthController : ControllerBase
     [HttpPost("resend-confirmation")]
     public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
 
-        // Always return success for security
-        return Ok(new BaseResponse<object>(true, "If the email exists and is not confirmed, a confirmation link has been sent.", null));
+        return Ok(new BaseResponse<object>(true, "We have sent a new confirmation link to your email address.", null));
     }
 
     /// <summary>
@@ -239,7 +241,7 @@ public class AuthController : ControllerBase
     {
         var result = await _mediator.Send(query);
 
-        string message = result.IsValid  
+        string message = result.IsValid
             ? (result.ExpiresAt.HasValue && result.ExpiresAt.Value < DateTime.UtcNow ? "Token has expired" : "Token is valid")
             : "Invalid token";
 
@@ -287,6 +289,7 @@ public class AuthController : ControllerBase
         }
 
         var command = new Enable2FACommand { UserId = Guid.Parse(userId) };
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         string message = result.RequiresVerification
@@ -310,6 +313,7 @@ public class AuthController : ControllerBase
         }
 
         command.UserId = Guid.Parse(userId);
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         if (result)
@@ -334,6 +338,7 @@ public class AuthController : ControllerBase
         }
 
         command.UserId = Guid.Parse(userId);
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         if (result)

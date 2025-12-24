@@ -1,5 +1,4 @@
 using Application.Common.Logging;
-using Application.Common.Models;
 using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Entities;
@@ -86,9 +85,6 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
         if (userDto == null)
         {
-            _loggerManager.LogWarning("Login failed for {Email}: Invalid credentials",
-                request.Email);
-
             await _auditService.LogAsync(
                 AuditActionTags.USER_LOGIN_FAILED,
                 null,
@@ -101,7 +97,11 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 AuditSeverity.Information
             );
 
-            throw new InvalidCredentialsException();
+            throw new DomainException(
+                userMessage: "Invalid email or password",
+                logMessage: $"Login failed for {request.Email}: Invalid credentials",
+                errorCode: "AUTH_INVALID_CREDENTIALS",
+                statusCode: 401);
         }
 
         var accessToken = _tokenService.GenerateAccessToken(

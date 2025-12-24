@@ -23,6 +23,8 @@ public class Disable2FACommand : IRequest<bool>
     [Required]
     [StringLength(6, MinimumLength = 6, ErrorMessage = "Code must be 6 digits")]
     public string Code { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class Disable2FACommandValidator : AbstractValidator<Disable2FACommand>

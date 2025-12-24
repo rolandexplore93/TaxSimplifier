@@ -3,6 +3,7 @@ using Authorization.Attributes;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.Referrals;
 
@@ -13,6 +14,8 @@ namespace Application.Commands.Referrals;
 public class GenerateReferralCodeCommand : IRequest<GenerateReferralCodeResult>
 {
     public Guid UserId { get; set; }
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class GenerateReferralCodeResult
