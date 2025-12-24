@@ -23,7 +23,7 @@ public class EmailService : IEmailService
 
     public async Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string encryptedUserId, string token)
     {
-        var confirmationUrl = $"{_emailSettings.BaseUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(encryptedUserId)}&token={Uri.EscapeDataString(token)}";
+        var confirmationUrl = $"{_emailSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(encryptedUserId)}&token={Uri.EscapeDataString(token)}";
 
         var htmlContent = $@"
         <!DOCTYPE html>
@@ -239,7 +239,7 @@ public class EmailService : IEmailService
 
     public async Task<bool> SendPasswordResetAsync(string toEmail, string firstName, string token)
     {
-        var resetUrl = $"{_emailSettings.BaseUrl}/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(token)}";
+        var resetUrl = $"{_emailSettings.BaseFrontendUrl}/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(token)}";
 
         var htmlContent = $@"
             <!DOCTYPE html>
@@ -633,7 +633,7 @@ public class EmailService : IEmailService
                       </div>
                     </div>
                     <div style=""text-align: center; margin: 32px 0;"">
-                    <a href=""{_emailSettings.BaseUrl}/dashboard"" class=""cta-button"">Go to Dashboard</a>
+                    <a href=""{_emailSettings.BaseFrontendUrl}/dashboard"" class=""cta-button"">Go to Dashboard</a>
                   </div>
                   <p class=""message"" style=""text-align: center; font-size: 14px; color: #9CA3AF; margin-top: 32px;"">
                   Need help getting started? Our support team is here for you 24/7.
@@ -659,7 +659,7 @@ public class EmailService : IEmailService
         ✓ Complete your profile
         ✓ Explore tax planning tools
 
-        Get started: {_emailSettings.BaseUrl}/dashboard
+        Get started: {_emailSettings.BaseFrontendUrl}/dashboard
 
         Need help? Our support team is here 24/7.
 

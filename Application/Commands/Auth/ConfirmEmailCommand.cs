@@ -23,7 +23,7 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 
     [Required]
     public string Token { get; set; }
-
+    [JsonIgnore]
     public string? IpAddress { get; set; }
 }
 
@@ -82,11 +82,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     public async Task<ConfirmEmailResult> Handle(ConfirmEmailCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Email confirmation attempt");
-
-        var decodedToken = System.Web.HttpUtility.UrlDecode(request.Token);
-        var decodedAltToks = System.Web.HttpUtility.UrlDecode(request.AltToks);
-
-        var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.EncryptedUserId, decodedToken);
+        var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.EncryptedUserId, request.Token);
 
         // Generate authentication tokens for auto-login
         var accessToken = _tokenService.GenerateAccessToken(

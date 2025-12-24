@@ -54,7 +54,7 @@ public class AuthController : ControllerBase
     /// SECURITY: Refresh token is set as HttpOnly cookie (not in response body)
     /// </remarks>
     [HttpPost("login")]
-    public async Task<ActionResult<BaseResponse<LoginResult>>> Login([FromBody] LoginCommand command)
+    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> Login([FromBody] LoginCommand command)
     {
         _loggerManager.LogInfo("Login attempt for email: {Email}", command.Email);
 
@@ -64,12 +64,19 @@ public class AuthController : ControllerBase
         var result = await _mediator.Send(command);
 
         AuthCookieHelper.SetRefreshTokenCookie(
-       Response,
-        result.RefreshToken,
+            Response,
+            result.RefreshToken,
             result.RefreshTokenExpiration,
-         _isDevelopment);
+            _isDevelopment);
 
-        return Ok(new BaseResponse<LoginResult>(true, "Login successful", result));
+        var userDtoMinimal = new UserDtoMinimal
+        {
+            FromPath = result.FromPath,
+            AccessToken = result.AccessToken,
+            AccessTokenExpiration = result.AccessTokenExpiration
+        };
+
+        return Ok(new BaseResponse<UserDtoMinimal>(true, "Login successful", userDtoMinimal));
     }
 
     /// <summary>
@@ -79,7 +86,7 @@ public class AuthController : ControllerBase
     /// SECURITY: Reads refresh token from HttpOnly cookie (not from request body)
     /// </remarks>
     [HttpPost("refresh-token")]
-    public async Task<ActionResult<BaseResponse<RefreshTokenResult>>> RefreshToken()
+    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> RefreshToken()
     {
         var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
@@ -106,10 +113,16 @@ public class AuthController : ControllerBase
             result.RefreshTokenExpiration,
             _isDevelopment);
 
-        return Ok(new BaseResponse<RefreshTokenResult>(
+        var userDtoMinimal = new UserDtoMinimal
+        {
+            AccessToken = result.AccessToken,
+            AccessTokenExpiration = result.AccessTokenExpiration
+        };
+
+        return Ok(new BaseResponse<UserDtoMinimal>(
             true,
             "Token refreshed successfully",
-            result));
+            userDtoMinimal));
     }
 
     /// <summary>
@@ -202,7 +215,7 @@ public class AuthController : ControllerBase
     /// SECURITY: Refresh token is set as HttpOnly cookie
     /// </remarks>
     [HttpPost("confirm-email")]
-    public async Task<ActionResult<BaseResponse<ConfirmEmailResult>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
+    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
         command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
@@ -214,11 +227,17 @@ public class AuthController : ControllerBase
             result.RefreshTokenExpiration,
             _isDevelopment);
 
+        var userDtoMinimal = new UserDtoMinimal
+        {
+            FromPath = result.FromPath,
+            AccessToken = result.AccessToken,
+            AccessTokenExpiration = result.AccessTokenExpiration
+        };
 
-        return Ok(new BaseResponse<ConfirmEmailResult>(
-         true,
-         "Email confirmed successfully! Redirecting to your dashboard...",
-               result));
+        return Ok(new BaseResponse<UserDtoMinimal>(
+            true,
+            "Email confirmed successfully! Redirecting to your dashboard...",
+            userDtoMinimal));
     }
 
     /// <summary>

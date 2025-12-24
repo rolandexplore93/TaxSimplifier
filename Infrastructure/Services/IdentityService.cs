@@ -265,13 +265,6 @@ public class IdentityService : IUserIdentityService
                 errorCode: "EMAIL_ALREADY_CONFIRMED");
         }
 
-        // Check microsoft identity if user previous confirmed email token has not expired before generating a new one
-        //var emailConfirmationTokenExists = await _userManager.VerifyUserTokenAsync(user, "Default", "EmailConfirmation");
-        //if (emailConfirmationTokenExists)
-        //{
-
-        //    return false;
-        //}
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));

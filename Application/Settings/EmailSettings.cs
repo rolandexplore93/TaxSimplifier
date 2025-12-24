@@ -21,6 +21,7 @@ public class EmailSettings
     public string FromEmail { get; set; }
     public string FromName { get; set; }
     public string BaseUrl { get; set; }
+    public string BaseFrontendUrl { get; set; }
     public bool EnableEmailSending { get; set; } = true;
     public EmailTemplateSettings Templates { get; set; } = new();
 }

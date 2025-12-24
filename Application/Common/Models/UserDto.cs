@@ -18,3 +18,16 @@ public class UserDto
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; }
 }
+
+public class UserDtoMinimal
+{
+    //public Guid UserId { get; set; }
+    //public string FirstName { get; set; }
+    //public string LastName { get; set; }
+    //public string Email { get; set; }
+    public string? FromPath { get; set; }
+    //public IReadOnlyList<string> Roles { get; set; } = new List<string>();
+    public string AccessToken { get; set; }
+    public DateTime AccessTokenExpiration { get; set; }
+    public string TokenType { get; set; } = "Bearer";
+}
