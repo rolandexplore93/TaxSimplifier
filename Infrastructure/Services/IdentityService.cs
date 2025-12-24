@@ -232,19 +232,6 @@ public class IdentityService : IUserIdentityService
         }
     }
 
-    public async Task<bool> ResendEmailConfirmationAsync(string email)
-    {
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user == null || user.EmailConfirmed) return false;
-
-        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
-        // Base64 encode token
-        var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
-        var encryptedUserId = _encryptionService.Encrypt(user.Id);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
-        return true;
-    }
-
     public async Task SendEmailConfirmationAsync(string email)
     {
         var user = await _userManager.FindByEmailAsync(email);
@@ -265,11 +252,33 @@ public class IdentityService : IUserIdentityService
                 errorCode: "EMAIL_ALREADY_CONFIRMED");
         }
 
+        // Check cooldown period (5 minutes)
+        if (user.LastEmailConfirmationSentAt.HasValue)
+        {
+            var timeSinceLastSent = DateTime.UtcNow - user.LastEmailConfirmationSentAt.Value;
+            var tokenLifespan = TimeSpan.FromHours(24); // Email confirmation token lifespan is 24 hours
+
+            if (timeSinceLastSent < tokenLifespan)
+            {
+                var cooldownMinutes = 5;
+                if (timeSinceLastSent.TotalMinutes < cooldownMinutes)
+                {
+                    var minutesRemaining = cooldownMinutes - (int)timeSinceLastSent.TotalMinutes;
+                    throw new DomainException(
+                        userMessage: $"A confirmation email was recently sent. Please check your inbox and spam messages or try again in {minutesRemaining} minute{(minutesRemaining != 1 ? "s" : "")}",
+                        logMessage: $"Email confirmation cooldown active for {email}. Last sent: {user.LastEmailConfirmationSentAt}",
+                        errorCode: "EMAIL_CONFIRMATION_COOLDOWN",
+                        statusCode: StatusCodes.TooManyRequestsExceptionCode);
+                }
+            }
+        }
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var encryptedUserId = _encryptionService.Encrypt(user.Id);
         await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
+        user.LastEmailConfirmationSentAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
     }
 
     public async Task SendPasswordResetEmailAsync(string email)

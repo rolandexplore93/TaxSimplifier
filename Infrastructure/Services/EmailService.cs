@@ -192,8 +192,8 @@ public class EmailService : IEmailService
                 <a href=""{confirmationUrl}"" class=""cta-button"">Confirm Email Address</a>
               </div>
               <div class=""info-box"">
-                <p><strong>⏱️ This link expires in 24 hours</strong></p>
-              </div>
+        <p><strong>⏱️ This link expires in 24 hours</strong></p>
+      </div>
               <hr class=""divider"">
               <p class=""alternative-link"">
                 <strong>Can't click the button?</strong><br>
@@ -223,15 +223,15 @@ public class EmailService : IEmailService
         var plainTextContent = $@"
         Welcome to FileMyTax, {firstName}!
 
-        Thank you for choosing FileMyTax to simplify your tax filing journey.
+    Thank you for choosing FileMyTax to simplify your tax filing journey.
 
-        Please confirm your email address by visiting: {confirmationUrl}
+    Please confirm your email address by visiting: {confirmationUrl}
 
         This link will expire in 24 hours.
 
         If you didn't create an account, please ignore this email.
 
-        ---
+  ---
         © 2025 FileMyTax. All rights reserved.";
 
         return await SendEmailAsync(toEmail, _emailSettings.Templates.EmailConfirmationSubject, htmlContent, plainTextContent);
@@ -399,13 +399,13 @@ public class EmailService : IEmailService
                   </div></br>
                   <div class=""warning-box"">
                     <strong>Security Notice</strong>
-                    <ul>
-                      <li>This link will expire in <strong>1 hour</strong></li>
-                      <li>If you didn't request this reset, please ignore this email</li>
-                      <li>Your password will not change until you create a new one</li>
-                      <li>Never share this link with anyone</li>
-                    </ul>
-                  </div>
+                <ul>
+<li>This link will expire in <strong>1 hour</strong></li>
+     <li>If you didn't request this reset, please ignore this email</li>
+              <li>Your password will not change until you create a new one</li>
+             <li>Never share this link with anyone</li>
+      </ul>
+        </div>
                   <hr class=""divider"">
                   <p class=""message"" style=""font-size: 14px;"">
                   <strong>Can't click the button?</strong><br>
@@ -434,6 +434,8 @@ public class EmailService : IEmailService
         We received a request to reset your account password.
 
         Reset your password by visiting: {resetUrl}
+
+        This link expires in 1 hour.
 
         SECURITY NOTICE:
         - This link expires in 1 hour
@@ -850,7 +852,7 @@ public class EmailService : IEmailService
                       <p class=""code"">{code}</p>
                     </div>
                     <div class=""timer-box"">
-                      <p>This code expires in 5 minutes</p>
+                      <p>⏱️ This code expires in 10 minutes</p>
                     </div>
                     <div class=""security-tips"">
                       <h3> Security Tips</h3>
@@ -880,18 +882,18 @@ public class EmailService : IEmailService
 
         Hello {firstName},
 
-        Your FileMyTax security code is: {code}
+     Your FileMyTax security code is: {code}
 
-        This code expires in 5 minutes
+ ⏱️ This code expires in 10 minutes
 
         SECURITY TIPS:
         ✗ Never share this code with anyone
-        ✗ We'll never ask for your code
+  ✗ We'll never ask for your code
         ✓ Contact us if you didn't request this
         ✓ Verify you're on the official FileMyTax site
 
-        ---
-        FileMyTax Security Team
+ ---
+   FileMyTax Security Team
         © 2025 FileMyTax. All rights reserved.";
 
         return await SendEmailAsync(toEmail, _emailSettings.Templates.TwoFactorSubject, htmlContent, plainTextContent);

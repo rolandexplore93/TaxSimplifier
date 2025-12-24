@@ -2,6 +2,7 @@
 using Application.Interfaces;
 using Application.Services.Identity;
 using Application.Settings;
+using Infrastructure.Identity;
 using Infrastructure.Logging;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
@@ -133,11 +134,34 @@ public static class ConfigureServices
             options.SignIn.RequireConfirmedEmail = true;
             options.Lockout.MaxFailedAccessAttempts = 5;
             options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+
+            // Configure token providers
+            options.Tokens.EmailConfirmationTokenProvider = "EmailConfirmationTokenProvider";
+            options.Tokens.PasswordResetTokenProvider = "PasswordResetTokenProvider";
         })
         .AddRoles<IdentityRole<Guid>>()
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddDefaultTokenProviders()
+        .AddTokenProvider<EmailConfirmationTokenProvider<ApplicationIdentityUser>>("EmailConfirmationTokenProvider")
+        .AddTokenProvider<PasswordResetTokenProvider<ApplicationIdentityUser>>("PasswordResetTokenProvider")
+        .AddTokenProvider<TwoFactorTokenProvider<ApplicationIdentityUser>>("TwoFactorTokenProvider")
         .AddSignInManager<SignInManager<ApplicationIdentityUser>>();
+
+        // Configure custom token provider options
+        services.Configure<EmailConfirmationTokenProviderOptions>(options =>
+        {
+            options.TokenLifespan = TimeSpan.FromHours(24);
+        });
+
+        services.Configure<PasswordResetTokenProviderOptions>(options =>
+        {
+            options.TokenLifespan = TimeSpan.FromHours(1);
+        });
+
+        services.Configure<TwoFactorTokenProviderOptions>(options =>
+        {
+            options.TokenLifespan = TimeSpan.FromMinutes(10);
+        });
     }
 
 
