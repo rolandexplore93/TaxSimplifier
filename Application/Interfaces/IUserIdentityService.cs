@@ -27,7 +27,7 @@ public interface IUserIdentityService
     Task<IEnumerable<UserDto>> GetAllUsersAsync();
     
     // User management operations
-    Task<Guid> CreateUserWithRoleAsync(string email, string password, string firstName, string lastName, string? phoneNumber, string role, bool skipEmailConfirmation = false);
+    Task<Guid> CreateUserWithRoleAsync(string email, string password, string firstName, string lastName, string phoneNumber, string countryCode, string role, bool skipEmailConfirmation = false);
     Task UpdateUserAsync(Guid userId, string? firstName = null, string? lastName = null, string? phoneNumber = null, string? email = null);
     Task DeactivateUserAsync(Guid userId);
     

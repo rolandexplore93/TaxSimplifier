@@ -36,9 +36,13 @@ public class CreateUserCommand : IRequest<CreateUserResult>
     [MaxLength(100)]
     public string LastName { get; set; } = string.Empty;
 
-    [Phone(ErrorMessage = "Invalid phone number format")]
+    [Required(ErrorMessage = "Phone number is required")]
     [MaxLength(20)]
     public string? PhoneNumber { get; set; }
+
+    [Required(ErrorMessage = "Country code is required")]
+    [MaxLength(5)]
+    public string? CountryCode { get; set; }
 
     [Required(ErrorMessage = "Role is required")]
     public string Role { get; set; } = string.Empty;
@@ -99,9 +103,18 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .MaximumLength(100);
 
         RuleFor(x => x.PhoneNumber)
-            .Matches(@"^\+?[1-9]\d{1,14}$")
-            .When(x => !string.IsNullOrEmpty(x.PhoneNumber))
-            .WithMessage("Phone number must be in valid international format");
+            .NotEmpty()
+            .WithMessage("Phone number is required")
+            .Matches(@"^\d+$")
+            .WithMessage("Phone number must contain only digits")
+            .MinimumLength(7)
+            .MaximumLength(15);
+
+        RuleFor(x => x.CountryCode)
+            .NotEmpty()
+            .WithMessage("Country code is required")
+            .Matches(@"^\d{1,4}$")
+            .WithMessage("Country code must be 1-4 digits");
 
         RuleFor(x => x.Role)
             .NotEmpty()
@@ -139,9 +152,10 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             request.FirstName,
             request.LastName,
             request.PhoneNumber,
+            request.CountryCode,
             request.Role,
             request.SkipEmailConfirmation
-      );
+        );
 
         var user = await _userIdentityService.GetUserByIdAsync(userId);
         if (user == null)

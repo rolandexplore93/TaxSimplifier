@@ -32,9 +32,20 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     [MaxLength(100)]
     public string Email { get; set; }
 
-    [Phone]
+    /// <summary>
+    /// Phone number WITHOUT country code or + prefix (e.g., "7012345678")
+    /// Frontend should strip country code before sending
+    /// </summary>
+    [Required]
     [MaxLength(20)]
-    public string? PhoneNumber { get; set; }
+    public string PhoneNumber { get; set; }
+    
+    /// <summary>
+    /// Numeric country calling code (e.g., "234" for Nigeria, "1" for USA, "44" for UK)
+    /// </summary>
+    [Required]
+    [MaxLength(5)]
+    public string CountryCode { get; set; }
 
     [Required]
     [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
@@ -93,13 +104,21 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage("Email contains invalid characters");
 
         RuleFor(x => x.PhoneNumber)
+            .NotEmpty()
+            .WithMessage("Phone number is required")
             .MaximumLength(20)
-            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
-            // Support both Nigerian local (07037673423) and international (+2347037673423) formats
-            // Also supports other international formats for non-Nigerian residence users
-            .Must(BeValidPhoneNumber)
-            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
-            .WithMessage("Phone number must be a valid Nigerian number (e.g., 07037673423 or +2347037673423) or international format");
+            .Matches(@"^\d+$")
+            .WithMessage("Phone number must contain only digits (no spaces, dashes, or + prefix)")
+            .MinimumLength(7)
+            .WithMessage("Phone number must be at least 7 digits")
+            .MaximumLength(15)
+            .WithMessage("Phone number must not exceed 15 digits");
+
+        RuleFor(x => x.CountryCode)
+            .NotEmpty()
+            .WithMessage("Country code is required")
+            .Matches(@"^\d{1,4}$")
+            .WithMessage("Country code must be 1-4 digits (e.g., 234 for Nigeria, 1 for USA, 44 for UK)");
 
         RuleFor(x => x.Password)
             .NotEmpty()
@@ -137,39 +156,40 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
     /// Supports Nigerian international format (+2347037673423, 2347037673423)
     /// Supports other international formats (+1234567890, +447911123456)
     /// </summary>
-    private bool BeValidPhoneNumber(string? phoneNumber)
-    {
-        if (string.IsNullOrWhiteSpace(phoneNumber))
-            return true;
+    //private bool BeValidPhoneNumber(string? phoneNumber)
+    //{
+    //    if (string.IsNullOrWhiteSpace(phoneNumber))
+    //        return true;
 
-        // Remove spaces and dashes for validation
-        var cleaned = phoneNumber.Replace(" ", "").Replace("-", "");
+    //    // Remove spaces and dashes for validation
+    //    var cleaned = phoneNumber.Replace(" ", "").Replace("-", "");
 
-        // Nigerian local format (0[789]xxxxxxxxx) - 11 digits starting with 07, 08, or 09
-        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^0[789]\d{9}$"))
-            return true;
+    //    // Nigerian local format (0[789]xxxxxxxxx) - 11 digits starting with 07, 08, or 09
+    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^0[789]\d{9}$"))
+    //        return true;
 
-        // Nigerian international format without + (234[789]xxxxxxxxx) - 13 digits
-        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^234[789]\d{9}$"))
-            return true;
+    //    // Nigerian international format without + (234[789]xxxxxxxxx) - 13 digits
+    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^234[789]\d{9}$"))
+    //        return true;
 
-        // Nigerian international format with + (+234[789]xxxxxxxxx)
-        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+234[789]\d{9}$"))
-            return true;
+    //    // Nigerian international format with + (+234[789]xxxxxxxxx)
+    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+234[789]\d{9}$"))
+    //        return true;
 
-        // Other international formats (E.164 standard)
-        // Starts with + followed by 1-15 digits, first digit 1-9
-        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+[1-9]\d{1,14}$"))
-            return true;
+    //    // Other international formats (E.164 standard)
+    //    // Starts with + followed by 1-15 digits, first digit 1-9
+    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+[1-9]\d{1,14}$"))
+    //        return true;
 
-        // International format without + (loose validation for other countries)
-        // 10-15 digits, first digit 1-9
-        if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^[1-9]\d{9,14}$"))
-            return true;
+    //    // International format without + (loose validation for other countries)
+    //    // 10-15 digits, first digit 1-9
+    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^[1-9]\d{9,14}$"))
+    //        return true;
 
-        return false;
-    }
+    //    return false;
+    //}
 }
+
 
 public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, RegisterUserResult>
 {

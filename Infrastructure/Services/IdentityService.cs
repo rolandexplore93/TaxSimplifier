@@ -51,6 +51,17 @@ public class IdentityService : IUserIdentityService
                 errorCode: "USER_EMAIL_EXISTS");
         }
 
+        var existingPhoneUser = _userManager.Users
+            .FirstOrDefault(u => u.PhoneNumber == request.PhoneNumber && u.CountryCode == request.CountryCode);
+
+        if (existingPhoneUser != null)
+        {
+            throw new DomainException(
+                userMessage: "An account with this phone number already exists",
+                logMessage: $"User registration failed. Phone: +{request.CountryCode}{request.PhoneNumber} already exists in the system",
+                errorCode: "USER_PHONE_EXISTS");
+        }
+
         var user = new ApplicationIdentityUser
         {
             Id = Domain.Common.UUID.CreateVersion7(),
@@ -59,6 +70,7 @@ public class IdentityService : IUserIdentityService
             FirstName = request.FirstName,
             LastName = request.LastName,
             PhoneNumber = request.PhoneNumber,
+            CountryCode = request.CountryCode,
             EmailConfirmed = false,
             CreatedAt = DateTime.UtcNow,
             FromPath = request.FromPath,
@@ -434,7 +446,8 @@ public class IdentityService : IUserIdentityService
         string password,
         string firstName,
         string lastName,
-        string? phoneNumber,
+        string phoneNumber,
+        string countryCode,
         string role,
         bool skipEmailConfirmation = false)
     {
@@ -447,6 +460,17 @@ public class IdentityService : IUserIdentityService
                 errorCode: "USER_EMAIL_EXISTS");
         }
 
+        var existingPhoneUser = _userManager.Users
+            .FirstOrDefault(u => u.PhoneNumber == phoneNumber && u.CountryCode == countryCode);
+
+        if (existingPhoneUser != null)
+        {
+            throw new DomainException(
+                userMessage: "An account with this phone number already exists",
+                logMessage: $"User creation failed. Phone: +{countryCode}{phoneNumber} already exists",
+                errorCode: "USER_PHONE_EXISTS");
+        }
+
         var user = new ApplicationIdentityUser
         {
             Id = Domain.Common.UUID.CreateVersion7(),
@@ -455,6 +479,7 @@ public class IdentityService : IUserIdentityService
             FirstName = firstName,
             LastName = lastName,
             PhoneNumber = phoneNumber,
+            CountryCode = countryCode,
             EmailConfirmed = skipEmailConfirmation,
             CreatedAt = DateTime.UtcNow
         };
@@ -494,10 +519,10 @@ public class IdentityService : IUserIdentityService
 
     public async Task UpdateUserAsync(
         Guid userId,
-      string? firstName = null,
-   string? lastName = null,
-      string? phoneNumber = null,
-   string? email = null)
+        string? firstName = null,
+        string? lastName = null,
+        string? phoneNumber = null,
+        string? email = null)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
