@@ -1,0 +1,36 @@
+using Application.Interfaces;
+using Domain.Entities;
+using Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
+
+namespace Infrastructure.Repositories;
+
+public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IPaymentSessionRepository
+{
+    public PaymentSessionRepository(ApplicationDbContext dbContext) : base(dbContext)
+    {
+    }
+
+    public async Task<PaymentSession?> GetByPaymentReferenceAsync(string paymentReference)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.PaymentReference == paymentReference);
+    }
+
+    public async Task<PaymentSession?> GetByProviderReferenceAsync(string providerReference)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.ProviderReference == providerReference);
+    }
+
+    public async Task<IEnumerable<PaymentSession>> GetUserPaymentSessionsAsync(Guid userId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+    }
+}

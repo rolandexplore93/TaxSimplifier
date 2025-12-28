@@ -9,6 +9,7 @@ using Infrastructure.Persistence.Models;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
 using Infrastructure.Services.Email;
+using Infrastructure.Services.PaymentProviders;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -49,6 +50,7 @@ public static class ConfigureServices
         services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<AdminSettings>(configuration.GetSection("AdminSettings"));
+        services.Configure<PaymentSettings>(configuration.GetSection("PaymentSettings"));
 
         // Email Provider Registration
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();
@@ -107,6 +109,15 @@ public static class ConfigureServices
         services.AddScoped<IRoleManagementService, RoleManagementService>();
         services.AddScoped<IUserIdEncryptionService, UserIdEncryptionService>();
         services.AddScoped<IReferralService, ReferralService>();
+        services.AddScoped<ISubscriptionService, SubscriptionService>();
+
+        services.AddScoped<PaystackService>();
+        services.AddScoped<FlutterwaveService>();
+        services.AddScoped<IPaymentProviderFactory, PaymentProviderFactory>();
+
+        services.AddHttpClient("Paystack");
+        services.AddHttpClient("Flutterwave");
+
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();
         services.AddRepositories();
@@ -181,5 +192,14 @@ public static class ConfigureServices
         services.AddScoped<IReferralAccountRepository, ReferralAccountRepository>();
         services.AddScoped<ITaxCategoryRepository, TaxCategoryRepository>();
         services.AddScoped<IFMTClassRepository, FMTClassRepository>();
+
+        // Payment & Subscription Repositories
+        services.AddScoped<IServiceIntentRepository, ServiceIntentRepository>();
+        services.AddScoped<IPaymentSessionRepository, PaymentSessionRepository>();
+        services.AddScoped<ITransactionRepository, TransactionRepository>();
+        services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
+        services.AddScoped<ISubscriptionBillingRepository, SubscriptionBillingRepository>();
+        services.AddScoped<ITaxFilingCaseRepository, TaxFilingCaseRepository>();
+        services.AddScoped<IFeatureEntitlementRepository, FeatureEntitlementRepository>();
     }
 }

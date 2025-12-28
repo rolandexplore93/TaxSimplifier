@@ -2,6 +2,6 @@ namespace Domain.Enums;
 
 public enum ProviderChannel
 {
-    PAYSTACK,
-    FLUTTERWAVE
+    Paystack = 1,
+    Flutterwave = 2
 }

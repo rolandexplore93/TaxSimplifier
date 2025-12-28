@@ -2,7 +2,8 @@ namespace Domain.Enums;
 
 public enum TransactionType
 {
-    Charge,
-    Refund,
-    Adjustment
+    Payment = 1,
+    Refund = 2,
+    Reversal = 3,
+    Chargeback = 4
 }

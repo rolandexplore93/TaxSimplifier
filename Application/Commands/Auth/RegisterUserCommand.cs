@@ -39,7 +39,7 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     [Required]
     [MaxLength(20)]
     public string PhoneNumber { get; set; }
-    
+
     /// <summary>
     /// Numeric country calling code (e.g., "234" for Nigeria, "1" for USA, "44" for UK)
     /// </summary>
@@ -72,6 +72,30 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     /// </summary>
     [StringLength(8, MinimumLength = 8, ErrorMessage = "Referral code must be 8 characters")]
     public string? ReferralCode { get; set; }
+
+    /// <summary>
+    /// Selected package/plan ID (TaxReturnsPackageKey for TaxReturns, other enums for other services)
+    /// Required when FromPath is not Register
+    /// </summary>
+    public int? SelectedPackage { get; set; }
+
+    /// <summary>
+    /// Payment plan type (FreeTrial, PayOnce, FourInstallments)
+    /// Required when FromPath is not Register
+    /// </summary>
+    public PlanType? PlanType { get; set; }
+
+    /// <summary>
+    /// Tax year for the subscription (e.g., 2026)
+    /// Required when FromPath is TaxReturns/TaxCategory
+    /// </summary>
+    public int? TaxYear { get; set; }
+
+    /// <summary>
+    /// Tax Identification Number (required for TaxReturns subscription)
+    /// </summary>
+    [MaxLength(20)]
+    public string? TIN { get; set; }
 }
 
 public class RegisterUserResult
@@ -148,6 +172,29 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .Matches(@"^[a-zA-Z0-9]+$")
             .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
             .WithMessage("Referral code can only contain letters and numbers");
+
+        RuleFor(x => x.SelectedPackage)
+            .GreaterThan(0)
+            .When(x => x.FromPath.HasValue && x.FromPath.Value != RegistrationPath.Register)
+            .WithMessage("Selected package is required when registering from a service path");
+
+        RuleFor(x => x.PlanType)
+            .IsInEnum()
+            .When(x => x.FromPath.HasValue && x.FromPath.Value != RegistrationPath.Register && x.PlanType.HasValue)
+            .WithMessage("Invalid plan type");
+
+        RuleFor(x => x.TaxYear)
+            .GreaterThanOrEqualTo(2020)
+            .LessThanOrEqualTo(DateTime.UtcNow.Year + 1)
+            .When(x => x.FromPath.HasValue && x.FromPath.Value == RegistrationPath.TaxCategory && x.TaxYear.HasValue)
+            .WithMessage("Tax year must be between 2020 and next year");
+
+        RuleFor(x => x.TIN)
+            .NotEmpty()
+            .WithMessage("TIN is required for tax returns subscription")
+            .Matches(@"^[0-9]{8,20}$")
+            .WithMessage("TIN must be 8-20 digits")
+            .When(x => x.FromPath.HasValue && x.FromPath.Value == RegistrationPath.TaxCategory);
     }
 
     /// <summary>
@@ -197,17 +244,26 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     private readonly IReferralService _referralService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
+    private readonly IServiceIntentRepository _serviceIntentRepository;
+    private readonly ISubscriptionService _subscriptionService;
+    private readonly IFMTClassRepository _fmtClassRepository;
 
     public RegisterUserCommandHandler(
         IUserIdentityService userIdentityService,
         IReferralService referralService,
         ILoggerManager loggerManager,
-        IAuditService auditService)
+        IAuditService auditService,
+        IServiceIntentRepository serviceIntentRepository,
+        ISubscriptionService subscriptionService,
+        IFMTClassRepository fmtClassRepository)
     {
         _userIdentityService = userIdentityService;
         _referralService = referralService;
         _loggerManager = loggerManager;
         _auditService = auditService;
+        _serviceIntentRepository = serviceIntentRepository;
+        _subscriptionService = subscriptionService;
+        _fmtClassRepository = fmtClassRepository;
     }
 
     // Not in use for now for json sanitization: JsonSerializer.Serialize(SanitizeRequestForAudit(request))
@@ -276,6 +332,30 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             request.Email,
             request.FromPath?.ToString() ?? "Unknown");
 
+        Guid? serviceIntentId = null;
+        if (request.FromPath.HasValue && request.FromPath.Value != RegistrationPath.Register &&
+            request.SelectedPackage.HasValue && request.PlanType.HasValue)
+        {
+            try
+            {
+                serviceIntentId = await CreateServiceIntentAsync(userId, request);
+                _loggerManager.LogInfo("ServiceIntent created for user {UserId}: {ServiceIntentId}", userId, serviceIntentId);
+
+                if (request.FromPath.Value == RegistrationPath.TaxCategory &&
+                    request.PlanType.Value == PlanType.FreeTrial &&
+                    request.TaxYear.HasValue &&
+                    !string.IsNullOrWhiteSpace(request.TIN))
+                {
+                    await ActivateFreeTrialSubscriptionAsync(userId, request, serviceIntentId.Value);
+                    _loggerManager.LogInfo("Free trial subscription activated for user {UserId}", userId);
+                }
+            }
+            catch (Exception ex)
+            {
+                _loggerManager.LogError("Failed to process service intent for user {UserId}", ex, userId);
+            }
+        }
+
         await _auditService.LogAsync(
             AuditActionTags.USER_REGISTERED,
             userId,
@@ -289,5 +369,68 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         );
 
         return new RegisterUserResult();
+    }
+
+    private async Task<Guid> CreateServiceIntentAsync(Guid userId, RegisterUserCommand request)
+    {
+        var serviceType = MapRegistrationPathToServiceType(request.FromPath!.Value);
+        var expiresAt = serviceType == ServiceType.TaxReturns && request.TaxYear.HasValue
+             ? new DateTime(request.TaxYear.Value, 12, 31)
+         : (DateTime?)null;
+
+        var serviceIntent = new ServiceIntent
+        {
+            Id = Domain.Common.UUID.CreateVersion7(),
+            UserId = userId,
+            ServiceType = serviceType,
+            SelectedPackage = request.SelectedPackage!.Value,
+            PlanType = request.PlanType!.Value,
+            Status = ServiceIntentStatus.Pending,
+            ExpiresAt = expiresAt,
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _serviceIntentRepository.CreateAsync(serviceIntent);
+        return serviceIntent.Id;
+    }
+
+    private async Task ActivateFreeTrialSubscriptionAsync(Guid userId, RegisterUserCommand request, Guid serviceIntentId)
+    {
+        var fmtClassId = await GetFMTClassIdFromPackageKeyAsync(request.SelectedPackage!.Value);
+        var taxYear = request.TaxYear!.Value;
+        var tin = request.TIN!;
+
+        await _subscriptionService.CreateFreeTrialSubscriptionAsync(
+            userId,
+            fmtClassId,
+            taxYear,
+            tin,
+            serviceIntentId);
+    }
+
+    private async Task<Guid> GetFMTClassIdFromPackageKeyAsync(int packageKey)
+    {
+        var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)packageKey);
+        if (fmtClass == null)
+            throw new DomainException(
+                userMessage: "Invalid pricing plan selected",
+                logMessage: $"FMTClass not found for package key {packageKey}",
+                errorCode: "FMT_CLASS_NOT_FOUND",
+                statusCode: StatusCodes.NotFoundExceptionCode);
+
+        return fmtClass.Id;
+    }
+
+    private ServiceType MapRegistrationPathToServiceType(RegistrationPath fromPath)
+    {
+        return fromPath switch
+        {
+            RegistrationPath.TaxCategory => ServiceType.TaxReturns,
+            RegistrationPath.NIN => ServiceType.NIN,
+            RegistrationPath.TIN => ServiceType.TIN,
+            RegistrationPath.CAC => ServiceType.CAC,
+            RegistrationPath.Consultation => ServiceType.Consultation,
+            _ => ServiceType.TaxReturns
+        };
     }
 }

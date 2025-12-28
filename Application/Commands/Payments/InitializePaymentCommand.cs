@@ -1,0 +1,225 @@
+using Application.Common.Logging;
+using Application.Exceptions;
+using Application.Interfaces;
+using Authorization.Attributes;
+using Authorization.Behaviors;
+using Authorization.Models;
+using Domain.Common;
+using Domain.Entities;
+using Domain.Enums;
+using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Options;
+using System.ComponentModel.DataAnnotations;
+using System.Text.Json.Serialization;
+using Application.Settings;
+
+namespace Application.Commands.Payments;
+
+[Authorize(AuthorizationMethod.Write, AuthorizationResource.Payments)]
+public class InitializePaymentCommand : IRequest<InitializePaymentResult>
+{
+    [Required]
+    public Guid ServiceIntentId { get; set; }
+
+    [JsonIgnore]
+    public Guid UserId { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
+}
+
+public class InitializePaymentResult
+{
+    public string PaymentReference { get; set; }
+    public string AuthorizationUrl { get; set; }
+    public string AccessCode { get; set; }
+    public Guid PaymentSessionId { get; set; }
+}
+
+public class InitializePaymentCommandValidator : AbstractValidator<InitializePaymentCommand>
+{
+    public InitializePaymentCommandValidator()
+    {
+        RuleFor(x => x.ServiceIntentId)
+            .NotEmpty().WithMessage("Service intent ID is required");
+    }
+}
+
+public class InitializePaymentCommandHandler : IRequestHandler<InitializePaymentCommand, InitializePaymentResult>
+{
+    private readonly IServiceIntentRepository _serviceIntentRepository;
+    private readonly IPaymentSessionRepository _paymentSessionRepository;
+    private readonly IFMTClassRepository _fmtClassRepository;
+    private readonly IPaymentProviderFactory _paymentProviderFactory;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly ILoggerManager _logger;
+    private readonly IAuditService _auditService;
+    private readonly PaymentSettings _paymentSettings;
+
+    public InitializePaymentCommandHandler(
+        IServiceIntentRepository serviceIntentRepository,
+        IPaymentSessionRepository paymentSessionRepository,
+        IFMTClassRepository fmtClassRepository,
+        IPaymentProviderFactory paymentProviderFactory,
+        ICurrentUserService currentUserService,
+        ILoggerManager logger,
+        IAuditService auditService,
+        IOptions<PaymentSettings> paymentSettings)
+    {
+        _serviceIntentRepository = serviceIntentRepository;
+        _paymentSessionRepository = paymentSessionRepository;
+        _fmtClassRepository = fmtClassRepository;
+        _paymentProviderFactory = paymentProviderFactory;
+        _currentUserService = currentUserService;
+        _logger = logger;
+        _auditService = auditService;
+        _paymentSettings = paymentSettings.Value;
+    }
+
+    public async Task<InitializePaymentResult> Handle(InitializePaymentCommand request, CancellationToken cancellationToken)
+    {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var userId = userContext?.UserId ?? throw new DomainException(
+            userMessage: "User not authenticated",
+            logMessage: "InitializePayment: User ID is null",
+            errorCode: "AUTH_USER_NOT_FOUND",
+            statusCode: StatusCodes.UnauthorizedExceptionCode);
+
+        var serviceIntent = await _serviceIntentRepository.GetByIdAsync(request.ServiceIntentId);
+        if (serviceIntent == null)
+        {
+            throw new DomainException(
+                userMessage: "Service intent not found",
+                logMessage: $"InitializePayment: ServiceIntent {request.ServiceIntentId} not found",
+                errorCode: "SERVICE_INTENT_NOT_FOUND",
+                statusCode: StatusCodes.NotFoundExceptionCode);
+        }
+
+        if (serviceIntent.UserId != userId)
+        {
+            throw new DomainException(
+                userMessage: "Unauthorized access to service intent",
+                logMessage: $"User {userId} attempted to access ServiceIntent {request.ServiceIntentId} owned by {serviceIntent.UserId}",
+                errorCode: "UNAUTHORIZED_ACCESS",
+                statusCode: StatusCodes.ForbiddenExceptionCode);
+        }
+
+        if (serviceIntent.Status != ServiceIntentStatus.Pending)
+        {
+            throw new DomainException(
+                userMessage: "Service intent has already been processed",
+                logMessage: $"ServiceIntent {request.ServiceIntentId} status is {serviceIntent.Status}",
+                errorCode: "SERVICE_INTENT_ALREADY_PROCESSED",
+                statusCode: StatusCodes.BadRequestExceptionCode);
+        }
+
+        if (serviceIntent.ServiceType != ServiceType.TaxReturns)
+        {
+            throw new DomainException(
+                userMessage: "Payment for this service type is not yet supported",
+                logMessage: $"ServiceType {serviceIntent.ServiceType} payment not implemented",
+                errorCode: "SERVICE_TYPE_NOT_SUPPORTED",
+                statusCode: StatusCodes.BadRequestExceptionCode);
+        }
+
+        var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)serviceIntent.SelectedPackage);
+        if (fmtClass == null)
+        {
+            throw new DomainException(
+                userMessage: "Invalid pricing plan",
+                logMessage: $"FMTClass not found for package key {serviceIntent.SelectedPackage}",
+                errorCode: "FMT_CLASS_NOT_FOUND",
+                statusCode: StatusCodes.NotFoundExceptionCode);
+        }
+
+        var subtotalAmount = serviceIntent.PlanType == PlanType.PayOnce
+          ? fmtClass.CostForPayOnce
+                 : fmtClass.CostForFourInstallment;
+
+        var vatAmount = subtotalAmount * (_paymentSettings.VATRate / 100);
+        var totalAmount = subtotalAmount + vatAmount;
+
+        var paymentReference = GeneratePaymentReference();
+        var callbackUrl = $"{_paymentSettings.CallbackUrl}?reference={paymentReference}";
+
+        var paymentSession = new PaymentSession
+        {
+            Id = UUID.CreateVersion7(),
+            PaymentReference = paymentReference,
+            UserId = userId,
+            PaymentForService = PaymentForService.TaxReturnsComplete,
+            ServiceType = serviceIntent.ServiceType,
+            ServiceIntentId = serviceIntent.Id,
+            PaymentDate = DateTime.UtcNow,
+            ProviderChannel = ProviderChannel.Paystack,
+            PaymentType = serviceIntent.PlanType == PlanType.PayOnce ? PaymentType.Full : PaymentType.Installment,
+            SubtotalAmount = subtotalAmount,
+            VATAmount = vatAmount,
+            TotalAmount = totalAmount,
+            VATRate = _paymentSettings.VATRate,
+            PaymentStatus = PaymentStatus.Initialized,
+            Currency = "NGN",
+            CreatedAt = DateTime.UtcNow
+        };
+
+        await _paymentSessionRepository.CreateAsync(paymentSession);
+        _logger.LogInfo("Payment session created: {PaymentReference} for user {UserId}", paymentReference, userId);
+
+        var provider = _paymentProviderFactory.GetProvider(paymentSession.ProviderChannel);
+        var metadata = new Dictionary<string, string>
+        {
+            { "service_intent_id", serviceIntent.Id.ToString() },
+            { "user_id", userId.ToString() },
+            { "payment_session_id", paymentSession.Id.ToString() }
+        };
+
+        var initializationResponse = await provider.InitializePaymentAsync(
+            userContext.Email ?? string.Empty,
+            totalAmount,
+            paymentSession.Currency,
+            paymentReference,
+            callbackUrl,
+            metadata);
+
+        if (!initializationResponse.Success)
+        {
+            throw new DomainException(
+                userMessage: "Failed to initialize payment. Please try again",
+                logMessage: $"Payment provider failed to initialize payment for reference {paymentReference}",
+                errorCode: "PAYMENT_INITIALIZATION_FAILED",
+                statusCode: StatusCodes.InternalServerErrorExceptionCode);
+        }
+
+        paymentSession.ProviderReference = initializationResponse.ProviderReference;
+        await _paymentSessionRepository.UpdateAsync(paymentSession);
+
+        await _auditService.LogAsync(
+            AuditActionTags.PAYMENT_INITIATED,
+            userId,
+            userContext.Email,
+            userContext.Roles,
+            request.IpAddress,
+            null,
+            null,
+            $"Payment initiated: {paymentReference}, Amount: {totalAmount}",
+            AuditSeverity.Information);
+
+        _logger.LogInfo("Payment initialized successfully: {PaymentReference}", paymentReference);
+
+        return new InitializePaymentResult
+        {
+            PaymentReference = paymentReference,
+            AuthorizationUrl = initializationResponse.AuthorizationUrl,
+            AccessCode = initializationResponse.AccessCode,
+            PaymentSessionId = paymentSession.Id
+        };
+    }
+
+    private string GeneratePaymentReference()
+    {
+        var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
+        var random = new Random().Next(1000, 9999);
+        return $"PAY-{timestamp}-{random}";
+    }
+}
