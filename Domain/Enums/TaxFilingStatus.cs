@@ -2,6 +2,7 @@ namespace Domain.Enums;
 
 public enum TaxFilingStatus
 {
+    NotStarted,
     BookkeepingOngoing,
     IncomeExpenseReconciliation,
     FinancialStatementPreparation,

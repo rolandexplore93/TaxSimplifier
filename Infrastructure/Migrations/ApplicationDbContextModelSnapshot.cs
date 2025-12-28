@@ -174,6 +174,193 @@ namespace Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Domain.Entities.FeatureEntitlement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("FeatureKey")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<bool>("IsEnabled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("PeriodEnd")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PeriodStarts")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UsageLimit")
+                        .HasColumnType("int");
+
+                    b.Property<int>("UsedCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("FeatureKey")
+                        .HasDatabaseName("IX_FeatureEntitlements_FeatureKey");
+
+                    b.HasIndex("IsEnabled")
+                        .HasDatabaseName("IX_FeatureEntitlements_IsEnabled");
+
+                    b.HasIndex("PeriodEnd")
+                        .HasDatabaseName("IX_FeatureEntitlements_PeriodEnd")
+                        .HasFilter("[PeriodEnd] IS NOT NULL");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("IX_FeatureEntitlements_SubscriptionId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_FeatureEntitlements_UserId");
+
+                    b.HasIndex("SubscriptionId", "FeatureKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FeatureEntitlements_SubscriptionId_FeatureKey_Unique");
+
+                    b.HasIndex("UserId", "FeatureKey")
+                        .HasDatabaseName("IX_FeatureEntitlements_UserId_FeatureKey");
+
+                    b.ToTable("FeatureEntitlements", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.PaymentSession", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<string>("ErrorCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<string>("NameInitiatedWithPayment")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("PaymentDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentForService")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("PaymentReference")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("PaymentStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("PaymentType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProviderChannel")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ProviderReference")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ServiceIntentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ServiceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("SubtotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("VATAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("VATRate")
+                        .HasColumnType("decimal(5,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_PaymentSessions_CreatedAt");
+
+                    b.HasIndex("PaymentReference")
+                        .IsUnique()
+                        .HasDatabaseName("IX_PaymentSessions_PaymentReference_Unique");
+
+                    b.HasIndex("PaymentStatus")
+                        .HasDatabaseName("IX_PaymentSessions_PaymentStatus");
+
+                    b.HasIndex("ProviderReference")
+                        .HasDatabaseName("IX_PaymentSessions_ProviderReference");
+
+                    b.HasIndex("ServiceIntentId")
+                        .HasDatabaseName("IX_PaymentSessions_ServiceIntentId")
+                        .HasFilter("[ServiceIntentId] IS NOT NULL");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("IX_PaymentSessions_SubscriptionId")
+                        .HasFilter("[SubscriptionId] IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_PaymentSessions_UserId");
+
+                    b.HasIndex("UserId", "PaymentStatus")
+                        .HasDatabaseName("IX_PaymentSessions_UserId_PaymentStatus");
+
+                    b.ToTable("PaymentSessions", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.ReferralAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -626,6 +813,159 @@ namespace Infrastructure.Migrations
                     b.ToTable("ServiceIntents", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Subscription", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("EndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FMTClassId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("FreeTrialEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("PlanChangeFrom")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("PlanChangeOn")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("PlanChangeTo")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PlanType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("ServiceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("StartedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SubscriptionStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("UpdatedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("EndsAt")
+                        .HasDatabaseName("IX_Subscriptions_EndsAt");
+
+                    b.HasIndex("FMTClassId")
+                        .HasDatabaseName("IX_Subscriptions_FMTClassId");
+
+                    b.HasIndex("SubscriptionStatus")
+                        .HasDatabaseName("IX_Subscriptions_SubscriptionStatus");
+
+                    b.HasIndex("TaxYear")
+                        .HasDatabaseName("IX_Subscriptions_TaxYear");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Subscriptions_UserId");
+
+                    b.HasIndex("UserId", "SubscriptionStatus")
+                        .HasDatabaseName("IX_Subscriptions_UserId_SubscriptionStatus");
+
+                    b.HasIndex("UserId", "TaxYear")
+                        .HasDatabaseName("IX_Subscriptions_UserId_TaxYear");
+
+                    b.ToTable("Subscriptions", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.SubscriptionBilling", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("AmountPaid")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("AmountToRefund")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("BalanceRemaining")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("BillingPlan")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("BillingStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FreeTrialEndsAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("LastPaymentAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("NextPaymentDueAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("Price")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("RefundedAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BillingStatus")
+                        .HasDatabaseName("IX_SubscriptionBillings_BillingStatus");
+
+                    b.HasIndex("NextPaymentDueAt")
+                        .HasDatabaseName("IX_SubscriptionBillings_NextPaymentDueAt")
+                        .HasFilter("[NextPaymentDueAt] IS NOT NULL");
+
+                    b.HasIndex("SubscriptionId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_SubscriptionBillings_SubscriptionId_Unique");
+
+                    b.ToTable("SubscriptionBillings", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.TaxCategory", b =>
                 {
                     b.Property<Guid>("Id")
@@ -663,6 +1003,222 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_TaxCategories_CreatedAt");
 
                     b.ToTable("TaxCategories", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxFilingCase", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AssignedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("AssignedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid?>("AssignedTo")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BVN")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("CACNo")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("ClearedForTaxFiling")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("FMTClassId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("FirsReferenceNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("InternalReferenceNo")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid?>("LastUpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("NIN")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("SirsReferenceNo")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TIN")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("TaxFilingStatus")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AssignedTo")
+                        .HasDatabaseName("IX_TaxFilingCases_AssignedTo")
+                        .HasFilter("[AssignedTo] IS NOT NULL");
+
+                    b.HasIndex("ClearedForTaxFiling")
+                        .HasDatabaseName("IX_TaxFilingCases_ClearedForTaxFiling");
+
+                    b.HasIndex("FMTClassId")
+                        .HasDatabaseName("IX_TaxFilingCases_FMTClassId");
+
+                    b.HasIndex("InternalReferenceNo")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TaxFilingCases_InternalReferenceNo_Unique");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("IX_TaxFilingCases_SubscriptionId");
+
+                    b.HasIndex("TIN")
+                        .HasDatabaseName("IX_TaxFilingCases_TIN");
+
+                    b.HasIndex("TaxFilingStatus")
+                        .HasDatabaseName("IX_TaxFilingCases_TaxFilingStatus");
+
+                    b.HasIndex("TaxYear")
+                        .HasDatabaseName("IX_TaxFilingCases_TaxYear");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_TaxFilingCases_UserId");
+
+                    b.HasIndex("UserId", "TaxFilingStatus")
+                        .HasDatabaseName("IX_TaxFilingCases_UserId_TaxFilingStatus");
+
+                    b.HasIndex("UserId", "TaxYear")
+                        .HasDatabaseName("IX_TaxFilingCases_UserId_TaxYear");
+
+                    b.ToTable("TaxFilingCases", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Transaction", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("PaymentForService")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("PaymentSessionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ProviderPayload")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ProviderReference")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<Guid?>("ServiceIntentId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ServiceType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<Guid?>("SubscriptionId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("SubtotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("TransactionType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("VATAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Transactions_CreatedAt");
+
+                    b.HasIndex("PaymentSessionId")
+                        .HasDatabaseName("IX_Transactions_PaymentSessionId");
+
+                    b.HasIndex("ProviderReference")
+                        .HasDatabaseName("IX_Transactions_ProviderReference");
+
+                    b.HasIndex("ServiceIntentId")
+                        .HasDatabaseName("IX_Transactions_ServiceIntentId")
+                        .HasFilter("[ServiceIntentId] IS NOT NULL");
+
+                    b.HasIndex("Status")
+                        .HasDatabaseName("IX_Transactions_Status");
+
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("IX_Transactions_SubscriptionId")
+                        .HasFilter("[SubscriptionId] IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Transactions_UserId");
+
+                    b.HasIndex("PaymentSessionId", "TransactionType")
+                        .HasDatabaseName("IX_Transactions_PaymentSessionId_TransactionType");
+
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("IX_Transactions_UserId_Status");
+
+                    b.ToTable("Transactions", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Waitlist", b =>
