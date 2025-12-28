@@ -45,7 +45,7 @@ public class ReferralTransaction : BaseEntity<Guid>
     /// <summary>
     /// Current status of this transaction
     /// </summary>
-    public ReferralTransactionStatus Status { get; set; }
+    public ReferralTransactionStatus Status { get; set; } = ReferralTransactionStatus.Pending;
 
     /// <summary>
     /// When the transaction was created

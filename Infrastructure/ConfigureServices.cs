@@ -179,5 +179,7 @@ public static class ConfigureServices
         services.AddScoped<IReferralTrackingRepository, ReferralTrackingRepository>();
         services.AddScoped<IReferralTransactionRepository, ReferralTransactionRepository>();
         services.AddScoped<IReferralAccountRepository, ReferralAccountRepository>();
+        services.AddScoped<ITaxCategoryRepository, TaxCategoryRepository>();
+        services.AddScoped<IFMTClassRepository, FMTClassRepository>();
     }
 }

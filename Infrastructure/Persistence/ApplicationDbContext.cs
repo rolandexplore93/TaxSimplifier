@@ -22,6 +22,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<ReferralTracking> ReferralTrackings { get; set; }
     public DbSet<ReferralTransaction> ReferralTransactions { get; set; }
     public DbSet<ReferralAccount> ReferralAccounts { get; set; }
+    public DbSet<TaxCategory> TaxCategories { get; set; }
+    public DbSet<FMTClass> FMTClasses { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -34,8 +34,7 @@ public class ReferralTransactionConfiguration : IEntityTypeConfiguration<Referra
         builder.Property(x => x.Status)
             .IsRequired()
             .HasConversion<string>()
-            .HasMaxLength(20)
-            .HasDefaultValue(ReferralTransactionStatus.Pending);
+            .HasMaxLength(20);
 
         builder.Property(x => x.CreatedAt)
             .IsRequired();

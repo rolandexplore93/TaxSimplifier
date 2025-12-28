@@ -4,6 +4,7 @@ using Domain.Entities;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 
 namespace Infrastructure.Repositories;
 
@@ -14,9 +15,9 @@ namespace Infrastructure.Repositories;
 /// </summary>
 public abstract class RepositoryCrud<TEntity, TKey> : RepositoryCrudBase<ApplicationDbContext, TEntity, TKey, TEntity>
     where TEntity : BaseEntity<TKey>
-    where TKey : IEquatable<TKey>
+  where TKey : IEquatable<TKey>
 {
-    public RepositoryCrud(ApplicationDbContext dbContext) : base(dbContext, null!) // No mapper needed
+    public RepositoryCrud(ApplicationDbContext dbContext) : base(dbContext, null!)
     {
     }
 }
@@ -50,7 +51,7 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
     {
         _dbSet = _dbContext.Set<TModel>();
         _mapper = mapper;
-        _isSameType = typeof(TEntity) == typeof(TModel); // Check if entity and model are the same type
+        _isSameType = typeof(TEntity) == typeof(TModel);
     }
 
     public async Task<TEntity> CreateAsync(TEntity entity)
@@ -82,6 +83,7 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
             return null;
         return MapToEntity(model);
     }
+
     public async Task UpdateAsync(TEntity entity)
     {
         var model = MapToModel(entity);
@@ -110,25 +112,209 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey, TModel> : Repo
         await _dbContext.SaveChangesAsync();
     }
 
+
+    public virtual async Task<bool> ExistsAsync(TKey id, CancellationToken cancellationToken = default)
+    {
+        if (_isSameType)
+        {
+            return await _dbSet.AsNoTracking()
+                   .AnyAsync(e => EF.Property<TKey>(e, "Id").Equals(id), cancellationToken);
+        }
+
+        var model = await _dbSet.FindAsync(new object[] { id }, cancellationToken);
+        return model != null;
+    }
+
+    public virtual async Task<bool> AnyAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        if (!_isSameType)
+        {
+            throw new NotSupportedException("AnyAsync with Expression predicates is only supported when Entity and Model are the same type.");
+        }
+
+        var modelPredicate = ConvertExpression<TEntity, TModel>(predicate);
+        return await _dbSet.AsNoTracking().AnyAsync(modelPredicate, cancellationToken);
+    }
+
+    public virtual async Task<int> CountAsync(Expression<Func<TEntity, bool>>? predicate = null, CancellationToken cancellationToken = default)
+    {
+        if (!_isSameType && predicate != null)
+        {
+            throw new NotSupportedException("CountAsync with Expression predicates is only supported when Entity and Model are the same type.");
+        }
+
+        if (predicate == null)
+        {
+            return await _dbSet.AsNoTracking().CountAsync(cancellationToken);
+        }
+
+        var modelPredicate = ConvertExpression<TEntity, TModel>(predicate);
+        return await _dbSet.AsNoTracking().CountAsync(modelPredicate, cancellationToken);
+    }
+
+    public virtual async Task<TEntity?> FirstOrDefaultAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        if (!_isSameType)
+        {
+            throw new NotSupportedException("FirstOrDefaultAsync with Expression predicates is only supported when Entity and Model are the same type.");
+        }
+
+        var modelPredicate = ConvertExpression<TEntity, TModel>(predicate);
+        var model = await _dbSet.AsNoTracking().FirstOrDefaultAsync(modelPredicate, cancellationToken);
+        return model != null ? MapToEntity(model) : null;
+    }
+
+    public virtual async Task<TEntity?> SingleOrDefaultAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        if (!_isSameType)
+        {
+            throw new NotSupportedException("SingleOrDefaultAsync with Expression predicates is only supported when Entity and Model are the same type.");
+        }
+
+        var modelPredicate = ConvertExpression<TEntity, TModel>(predicate);
+        var model = await _dbSet.AsNoTracking().SingleOrDefaultAsync(modelPredicate, cancellationToken);
+        return model != null ? MapToEntity(model) : null;
+    }
+
+    public virtual async Task<IEnumerable<TEntity>> FindAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        if (!_isSameType)
+        {
+            throw new NotSupportedException("FindAsync with Expression predicates is only supported when Entity and Model are the same type.");
+        }
+
+        var modelPredicate = ConvertExpression<TEntity, TModel>(predicate);
+        var models = await _dbSet.AsNoTracking().Where(modelPredicate).ToListAsync(cancellationToken);
+        return models.Select(MapToEntity);
+    }
+
+    public virtual async Task<IEnumerable<TEntity>> GetByIdsAsync(IEnumerable<TKey> ids, CancellationToken cancellationToken = default)
+    {
+        var idList = ids.ToList();
+        if (!idList.Any())
+        {
+            return Enumerable.Empty<TEntity>();
+        }
+
+        var models = await _dbSet.AsNoTracking()
+            .Where(e => idList.Contains(EF.Property<TKey>(e, "Id")))
+            .ToListAsync(cancellationToken);
+
+        return models.Select(MapToEntity);
+    }
+
+    public virtual async Task DeleteByIdAsync(TKey id, CancellationToken cancellationToken = default)
+    {
+        var model = await _dbSet.FindAsync(new object[] { id }, cancellationToken);
+        if (model != null)
+        {
+            _dbSet.Remove(model);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    public virtual async Task DeleteByIdsAsync(IEnumerable<TKey> ids, CancellationToken cancellationToken = default)
+    {
+        var idList = ids.ToList();
+        if (!idList.Any())
+        {
+            return;
+        }
+
+        var models = await _dbSet
+                   .Where(e => idList.Contains(EF.Property<TKey>(e, "Id")))
+               .ToListAsync(cancellationToken);
+
+        if (models.Any())
+        {
+            _dbSet.RemoveRange(models);
+            await _dbContext.SaveChangesAsync(cancellationToken);
+        }
+    }
+
+    public virtual async Task<(IEnumerable<TEntity> items, int totalCount)> GetPagedAsync(
+        int pageNumber,
+        int pageSize,
+        Expression<Func<TEntity, bool>>? filter = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (!_isSameType && filter != null)
+        {
+            throw new NotSupportedException("GetPagedAsync with Expression filters is only supported when Entity and Model are the same type.");
+        }
+
+        IQueryable<TModel> query = _dbSet.AsNoTracking();
+
+        if (filter != null)
+        {
+            var modelFilter = ConvertExpression<TEntity, TModel>(filter);
+            query = query.Where(modelFilter);
+        }
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var models = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        var entities = models.Select(MapToEntity);
+
+        return (entities, totalCount);
+    }
+
+
     #region Mapping Methods
+
     protected TEntity MapToEntity(TModel model)
     {
-        // If Entity and Model are the same type, just cast
         if (_isSameType)
             return (TEntity)(object)model;
 
-        // Use AutoMapper
         return _mapper!.Map<TEntity>(model);
     }
 
     protected TModel MapToModel(TEntity entity)
     {
-        // If Entity and Model are the same type, just cast
         if (_isSameType)
             return (TModel)(object)entity;
 
-        // Use AutoMapper
         return _mapper!.Map<TModel>(entity);
+    }
+
+    private Expression<Func<TTarget, bool>> ConvertExpression<TSource, TTarget>(Expression<Func<TSource, bool>> sourceExpression)
+    {
+        var parameter = Expression.Parameter(typeof(TTarget), sourceExpression.Parameters[0].Name);
+        var body = new ExpressionConverter<TSource, TTarget>(parameter).Visit(sourceExpression.Body);
+        return Expression.Lambda<Func<TTarget, bool>>(body!, parameter);
+    }
+
+    private class ExpressionConverter<TSource, TTarget> : ExpressionVisitor
+    {
+        private readonly ParameterExpression _parameter;
+
+        public ExpressionConverter(ParameterExpression parameter)
+        {
+            _parameter = parameter;
+        }
+
+        protected override Expression VisitParameter(ParameterExpression node)
+        {
+            return _parameter;
+        }
+
+        protected override Expression VisitMember(MemberExpression node)
+        {
+            if (node.Member.DeclaringType == typeof(TSource))
+            {
+                var targetMember = typeof(TTarget).GetProperty(node.Member.Name);
+                if (targetMember != null)
+                {
+                    return Expression.Property(Visit(node.Expression)!, targetMember);
+                }
+            }
+            return base.VisitMember(node);
+        }
     }
 
     #endregion

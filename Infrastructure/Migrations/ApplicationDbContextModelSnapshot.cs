@@ -86,6 +86,94 @@ namespace Infrastructure.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.FMTClass", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AddedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ClassName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal>("CostForFourInstallment")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("CostForPayOnce")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<decimal>("GrossIncomeFrom")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("GrossIncomeTo")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid?>("LastUpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("PlanName")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("TaxCategoryDescription")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid>("TaxCategoryId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("TaxCategoryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<int>("TaxReturnsPackageKey")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_FMTClasses_CreatedAt");
+
+                    b.HasIndex("TaxCategoryId")
+                        .HasDatabaseName("IX_FMTClasses_TaxCategoryId");
+
+                    b.HasIndex("TaxReturnsPackageKey")
+                        .IsUnique()
+                        .HasDatabaseName("IX_FMTClasses_TaxReturnsPackageKey");
+
+                    b.HasIndex("TaxCategoryId", "GrossIncomeFrom")
+                        .HasDatabaseName("IX_FMTClasses_Category_Income");
+
+                    b.ToTable("FMTClasses", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_FMTClasses_Cost_Installment", "CostForFourInstallment >= CostForPayOnce");
+
+                            t.HasCheckConstraint("CK_FMTClasses_Cost_Positive", "CostForFourInstallment >= 0 AND CostForPayOnce >= 0");
+
+                            t.HasCheckConstraint("CK_FMTClasses_GrossIncome_Range", "GrossIncomeTo > GrossIncomeFrom");
+                        });
+                });
+
             modelBuilder.Entity("Domain.Entities.ReferralAccount", b =>
                 {
                     b.Property<Guid>("Id")
@@ -392,10 +480,8 @@ namespace Infrastructure.Migrations
 
                     b.Property<string>("Status")
                         .IsRequired()
-                        .ValueGeneratedOnAdd()
                         .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)")
-                        .HasDefaultValue("Pending");
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<Guid?>("SubscriptionId")
                         .HasColumnType("uniqueidentifier");
@@ -475,6 +561,45 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_RefreshTokens_UserId");
 
                     b.ToTable("RefreshTokens", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("AddedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CategoryName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<Guid?>("LastUpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryName")
+                        .IsUnique()
+                        .HasDatabaseName("IX_TaxCategories_CategoryName");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_TaxCategories_CreatedAt");
+
+                    b.ToTable("TaxCategories", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Waitlist", b =>
@@ -781,6 +906,17 @@ namespace Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.FMTClass", b =>
+                {
+                    b.HasOne("Domain.Entities.TaxCategory", "TaxCategory")
+                        .WithMany("FMTClasses")
+                        .HasForeignKey("TaxCategoryId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("TaxCategory");
+                });
+
             modelBuilder.Entity("Domain.Entities.ReferralAccount", b =>
                 {
                     b.HasOne("Infrastructure.Persistence.Models.ApplicationIdentityUser", null)
@@ -899,6 +1035,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxCategory", b =>
+                {
+                    b.Navigation("FMTClasses");
                 });
 #pragma warning restore 612, 618
         }

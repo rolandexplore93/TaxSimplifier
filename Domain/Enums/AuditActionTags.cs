@@ -55,6 +55,16 @@ public static class AuditActionTags
     public const string TAX_RETURN_REJECTED = "TAX_RETURN_REJECTED";
     public const string TAX_RETURN_DELETED = "TAX_RETURN_DELETED";
 
+    // Tax Category Management (Admin Operations)
+    public const string TAX_CATEGORY_CREATED = "TAX_CATEGORY_CREATED";
+    public const string TAX_CATEGORY_UPDATED = "TAX_CATEGORY_UPDATED";
+    public const string TAX_CATEGORY_DELETED = "TAX_CATEGORY_DELETED";
+
+    // FMT Class Management (Admin Operations)
+    public const string FMT_CLASS_CREATED = "FMT_CLASS_CREATED";
+    public const string FMT_CLASS_UPDATED = "FMT_CLASS_UPDATED";
+    public const string FMT_CLASS_DELETED = "FMT_CLASS_DELETED";
+
     // Document Management
     public const string DOCUMENT_UPLOADED = "DOCUMENT_UPLOADED";
     public const string DOCUMENT_DOWNLOADED = "DOCUMENT_DOWNLOADED";

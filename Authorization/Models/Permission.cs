@@ -71,6 +71,18 @@ public static class RolePermissions
                 new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
+
+                // TaxCategory
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxCategory),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxCategory),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxCategory),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TaxCategory),
+
+                // FMTClass
+                new(AuthorizationMethod.Read, AuthorizationResource.FMTClass),
+                new(AuthorizationMethod.Write, AuthorizationResource.FMTClass),
+                new(AuthorizationMethod.Update, AuthorizationResource.FMTClass),
+                new(AuthorizationMethod.Delete, AuthorizationResource.FMTClass),
     
                 // Reports & Analytics
                 new(AuthorizationMethod.Read, AuthorizationResource.Reports),
