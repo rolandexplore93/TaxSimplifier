@@ -86,6 +86,106 @@ namespace Infrastructure.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.Bookkeeping", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("BookkeepingType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<decimal?>("ConversionRate")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("CountryOfIncomeSource")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Currency")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)")
+                        .HasDefaultValue("NGN");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool?>("IsDeductible")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IsFileUploaded")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool?>("IsReconciled")
+                        .HasColumnType("bit");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("SourceOfIncome")
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<decimal>("SubtotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("TaxFilingCaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("TransactionDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("VATAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookkeepingType")
+                        .HasDatabaseName("IX_Bookkeepings_BookkeepingType");
+
+                    b.HasIndex("IsReconciled")
+                        .HasDatabaseName("IX_Bookkeepings_IsReconciled")
+                        .HasFilter("[IsReconciled] IS NOT NULL");
+
+                    b.HasIndex("TaxFilingCaseId")
+                        .HasDatabaseName("IX_Bookkeepings_TaxFilingCaseId");
+
+                    b.HasIndex("TransactionDate")
+                        .HasDatabaseName("IX_Bookkeepings_TransactionDate");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_Bookkeepings_UserId");
+
+                    b.HasIndex("TaxFilingCaseId", "BookkeepingType")
+                        .HasDatabaseName("IX_Bookkeepings_TaxFilingCaseId_BookkeepingType");
+
+                    b.HasIndex("UserId", "TaxFilingCaseId")
+                        .HasDatabaseName("IX_Bookkeepings_UserId_TaxFilingCaseId");
+
+                    b.ToTable("Bookkeepings", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.FMTClass", b =>
                 {
                     b.Property<Guid>("Id")
@@ -240,6 +340,71 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_FeatureEntitlements_UserId_FeatureKey");
 
                     b.ToTable("FeatureEntitlements", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.Media", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("BookkeepingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("CloudinaryPublicId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long?>("FileSizeInBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsFileDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<string>("OriginalFileName")
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<string>("StorageProvider")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookkeepingId")
+                        .HasDatabaseName("IX_Media_BookkeepingId");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("IX_Media_CreatedAt");
+
+                    b.HasIndex("IsFileDeleted")
+                        .HasDatabaseName("IX_Media_IsFileDeleted");
+
+                    b.HasIndex("UploadedByUserId")
+                        .HasDatabaseName("IX_Media_UploadedByUserId");
+
+                    b.HasIndex("BookkeepingId", "IsFileDeleted")
+                        .HasDatabaseName("IX_Media_BookkeepingId_IsFileDeleted");
+
+                    b.ToTable("Media", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.PaymentSession", b =>

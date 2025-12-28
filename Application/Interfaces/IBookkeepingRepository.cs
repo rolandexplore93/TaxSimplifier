@@ -1,0 +1,12 @@
+using Domain.Entities;
+using Domain.Enums;
+
+namespace Application.Interfaces;
+
+public interface IBookkeepingRepository : IRepositoryCrud<Bookkeeping, Guid>
+{
+    Task<IEnumerable<Bookkeeping>> GetByTaxFilingCaseIdAsync(Guid taxFilingCaseId);
+    Task<IEnumerable<Bookkeeping>> GetByUserIdAsync(Guid userId);
+    Task<IEnumerable<Bookkeeping>> GetByTypeAsync(Guid taxFilingCaseId, BookkeepingType type);
+    Task<int> GetRecordCountByTaxFilingCaseAsync(Guid taxFilingCaseId, BookkeepingType type);
+}
