@@ -1,9 +1,11 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Application.Settings;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -64,19 +66,22 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     private readonly ITokenService _tokenService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
+    private readonly JwtSettings _jwtSettings;
 
     public ConfirmEmailCommandHandler(
         IUserIdentityService userIdentityService,
         IReferralService referralService,
         ITokenService tokenService,
         ILoggerManager loggerManager,
-        IAuditService auditService)
+        IAuditService auditService,
+        IOptions<JwtSettings> jwtSettings)
     {
         _userIdentityService = userIdentityService;
         _referralService = referralService;
         _tokenService = tokenService;
         _loggerManager = loggerManager;
         _auditService = auditService;
+        _jwtSettings = jwtSettings.Value;
     }
 
     public async Task<ConfirmEmailResult> Handle(ConfirmEmailCommand request, CancellationToken cancellationToken)
@@ -138,8 +143,8 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
             Roles = userDto.Roles,
             AccessToken = accessToken,
             RefreshToken = refreshToken,
-            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
-            RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
+            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            RefreshTokenExpiration = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays)
         };
     }
 }

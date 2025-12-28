@@ -1,10 +1,12 @@
 using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Settings;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -63,17 +65,20 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
     private readonly ITokenService _tokenService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
+    private readonly JwtSettings _jwtSettings;
 
     public LoginCommandHandler(
         IUserIdentityService userIdentityService,
         ITokenService tokenService,
         ILoggerManager loggerManager,
-        IAuditService auditService)
+        IAuditService auditService,
+        IOptions<JwtSettings> jwtSettings)
     {
         _userIdentityService = userIdentityService;
         _tokenService = tokenService;
         _loggerManager = loggerManager;
         _auditService = auditService;
+        _jwtSettings = jwtSettings.Value;
     }
 
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
@@ -137,8 +142,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
             Roles = userDto.Roles.ToList(),
             AccessToken = accessToken,
             RefreshToken = refreshToken,
-            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
-            RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
+            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            RefreshTokenExpiration = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays)
         };
     }
 }

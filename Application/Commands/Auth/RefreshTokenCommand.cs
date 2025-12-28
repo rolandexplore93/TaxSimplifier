@@ -1,8 +1,10 @@
 using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Settings;
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
@@ -45,17 +47,20 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
     private readonly IUserIdentityService _userIdentityService;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly ILoggerManager _loggerManager;
+    private readonly JwtSettings _jwtSettings;
 
     public RefreshTokenCommandHandler(
         ITokenService tokenService,
         IUserIdentityService userIdentityService,
         IRefreshTokenRepository refreshTokenRepository,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IOptions<JwtSettings> jwtSettings)
     {
         _tokenService = tokenService;
         _userIdentityService = userIdentityService;
         _refreshTokenRepository = refreshTokenRepository;
         _loggerManager = loggerManager;
+        _jwtSettings = jwtSettings.Value;
     }
 
     public async Task<RefreshTokenResult> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
@@ -108,8 +113,8 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         {
             AccessToken = accessToken,
             RefreshToken = newRefreshToken,
-            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(15),
-            RefreshTokenExpiration = DateTime.UtcNow.AddDays(7)
+            AccessTokenExpiration = DateTime.UtcNow.AddMinutes(_jwtSettings.AccessTokenExpirationMinutes),
+            RefreshTokenExpiration = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays)
         };
     }
 }

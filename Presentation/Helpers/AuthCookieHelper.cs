@@ -17,7 +17,7 @@ public static class AuthCookieHelper
             HttpOnly = true,  // XSS protection - JavaScript cannot access
             Secure = isDevelopment ? false : true,    // HTTPS only (production - true), Dev (false)
             SameSite = isDevelopment ? SameSiteMode.Lax : SameSiteMode.Strict,  // CSRF protection ... Prod (Strict), Dev (Lax)    
-            Expires = expires ?? DateTimeOffset.UtcNow.AddMinutes(15),
+            Expires = expires ?? DateTimeOffset.UtcNow.AddDays(7),
             Path = "/",        
             Domain = null,      // Same domain only
             IsEssential = true  // Essential for authentication (GDPR compliance)
