@@ -51,6 +51,7 @@ public static class ConfigureServices
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<AdminSettings>(configuration.GetSection("AdminSettings"));
         services.Configure<PaymentSettings>(configuration.GetSection("PaymentSettings"));
+        services.Configure<CloudinarySettings>(configuration.GetSection("CloudinarySettings"));
 
         // Email Provider Registration
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();
@@ -110,6 +111,7 @@ public static class ConfigureServices
         services.AddScoped<IUserIdEncryptionService, UserIdEncryptionService>();
         services.AddScoped<IReferralService, ReferralService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
+        services.AddScoped<ICloudStorageService, CloudinaryService>();
 
         services.AddScoped<PaystackService>();
         services.AddScoped<FlutterwaveService>();

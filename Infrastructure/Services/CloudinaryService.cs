@@ -1,0 +1,169 @@
+using Application.Common.Logging;
+using Application.Interfaces;
+using Application.Settings;
+using CloudinaryDotNet;
+using CloudinaryDotNet.Actions;
+using Domain.Enums;
+using Microsoft.Extensions.Options;
+
+namespace Infrastructure.Services;
+
+public class CloudinaryService : ICloudStorageService
+{
+    private readonly Cloudinary _cloudinary;
+    private readonly CloudinarySettings _settings;
+    private readonly ILoggerManager _logger;
+
+    public CloudinaryService(
+        IOptions<CloudinarySettings> settings,
+        ILoggerManager logger)
+    {
+        _settings = settings.Value;
+        _logger = logger;
+
+        var account = new Account(
+            _settings.CloudName,
+            _settings.ApiKey,
+            _settings.ApiSecret);
+
+        _cloudinary = new Cloudinary(account);
+    }
+
+    public async Task<CloudUploadResult> UploadFileAsync(Stream fileStream, string fileName, string folder, Guid userId)
+    {
+        try
+        {
+            if (!ValidateFile(fileName, fileStream.Length, out var errorMessage))
+            {
+                return new CloudUploadResult
+                {
+                    Success = false,
+                    ErrorMessage = errorMessage
+                };
+            }
+
+            var uploadParams = new ImageUploadParams
+            {
+                File = new FileDescription(fileName, fileStream),
+                Folder = $"{_settings.Folder}/{folder}/{userId}",
+                UseFilename = true,
+                UniqueFilename = true,
+                Overwrite = false
+            };
+
+            var uploadResult = await _cloudinary.UploadAsync(uploadParams);
+
+            if (uploadResult.StatusCode == System.Net.HttpStatusCode.OK)
+            {
+                _logger.LogInfo("File uploaded to Cloudinary: {PublicId}", uploadResult.PublicId);
+
+                return new CloudUploadResult
+                {
+                    Success = true,
+                    FileUrl = uploadResult.SecureUrl.ToString(),
+                    PublicId = uploadResult.PublicId,
+                    FileName = fileName,
+                    FileSizeInBytes = fileStream.Length
+                };
+            }
+
+            _logger.LogWarning("Cloudinary upload failed: {Error}", uploadResult.Error?.Message);
+
+            return new CloudUploadResult
+            {
+                Success = false,
+                ErrorMessage = uploadResult.Error?.Message ?? "Upload failed"
+            };
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Error uploading file to Cloudinary", ex);
+            return new CloudUploadResult
+            {
+                Success = false,
+                ErrorMessage = "An error occurred while uploading the file"
+            };
+        }
+    }
+
+    public async Task<bool> DeleteFileAsync(string publicId)
+    {
+        try
+        {
+            var deleteParams = new DeletionParams(publicId);
+            var result = await _cloudinary.DestroyAsync(deleteParams);
+
+            if (result.Result == "ok")
+            {
+                _logger.LogInfo("File deleted from Cloudinary: {PublicId}", publicId);
+                return true;
+            }
+
+            _logger.LogWarning("Cloudinary deletion failed: {PublicId}, Result: {Result}", publicId, result.Result);
+            return false;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Error deleting file from Cloudinary: {PublicId}", ex, publicId);
+            return false;
+        }
+    }
+
+    public async Task<string> GetFileUrlAsync(string publicId)
+    {
+        try
+        {
+            var getResourceParams = new GetResourceParams(publicId);
+            var result = await _cloudinary.GetResourceAsync(getResourceParams);
+
+            return result.SecureUrl ?? string.Empty;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Error getting file URL from Cloudinary: {PublicId}", ex, publicId);
+            return string.Empty;
+        }
+    }
+
+    public FileType DetermineFileType(string fileName)
+    {
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+
+        return extension switch
+        {
+            ".jpg" or ".jpeg" or ".png" or ".gif" or ".bmp" or ".webp" => FileType.Image,
+            ".pdf" => FileType.PDF,
+            ".xlsx" or ".xls" => FileType.Excel,
+            ".docx" or ".doc" => FileType.Word,
+            ".csv" => FileType.CSV,
+            _ => FileType.Other
+        };
+    }
+
+    public bool ValidateFile(string fileName, long fileSizeInBytes, out string errorMessage)
+    {
+        errorMessage = string.Empty;
+
+        if (fileSizeInBytes == 0)
+        {
+            errorMessage = "File is required";
+            return false;
+        }
+
+        if (fileSizeInBytes > _settings.MaxFileSizeInBytes)
+        {
+            var maxSizeMB = _settings.MaxFileSizeInBytes / 1024 / 1024;
+            errorMessage = $"File size must not exceed {maxSizeMB}MB";
+            return false;
+        }
+
+        var extension = Path.GetExtension(fileName).ToLowerInvariant();
+        if (!_settings.AllowedFileTypes.Contains(extension))
+        {
+            errorMessage = $"File type {extension} is not allowed. Allowed types: {string.Join(", ", _settings.AllowedFileTypes)}";
+            return false;
+        }
+
+        return true;
+    }
+}
