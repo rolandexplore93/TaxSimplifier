@@ -48,6 +48,10 @@ public class CreateBookkeepingCommand : IRequest<CreateBookkeepingResult>
 
     public decimal? ConversionRate { get; set; }
 
+    public Stream? FileStream { get; set; }
+    public string? FileName { get; set; }
+    public long? FileSizeInBytes { get; set; }
+
     [JsonIgnore]
     public Guid UserId { get; set; }
 
@@ -63,6 +67,7 @@ public class CreateBookkeepingResult
     public decimal TotalAmount { get; set; }
     public DateTime TransactionDate { get; set; }
     public DateTime CreatedAt { get; set; }
+    public bool IsFileUploaded { get; set; }
 }
 
 public class CreateBookkeepingCommandValidator : AbstractValidator<CreateBookkeepingCommand>
@@ -95,6 +100,16 @@ public class CreateBookkeepingCommandValidator : AbstractValidator<CreateBookkee
         RuleFor(x => x.ConversionRate)
             .GreaterThan(0).WithMessage("Conversion rate must be greater than 0")
             .When(x => x.ConversionRate.HasValue);
+
+        When(x => x.FileStream != null, () =>
+        {
+            RuleFor(x => x.FileName)
+                .NotEmpty().WithMessage("File name is required when uploading a file");
+
+            RuleFor(x => x.FileSizeInBytes)
+                .GreaterThan(0).WithMessage("File size must be greater than 0")
+                .LessThanOrEqualTo(5242880).WithMessage("File size must not exceed 5MB");
+        });
     }
 }
 
@@ -103,6 +118,8 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
     private readonly IBookkeepingRepository _bookkeepingRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
+    private readonly IMediaRepository _mediaRepository;
+    private readonly ICloudStorageService _cloudStorageService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
@@ -111,6 +128,8 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         IBookkeepingRepository bookkeepingRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
         IFeatureEntitlementRepository featureEntitlementRepository,
+        IMediaRepository mediaRepository,
+        ICloudStorageService cloudStorageService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
@@ -118,6 +137,8 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         _bookkeepingRepository = bookkeepingRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _featureEntitlementRepository = featureEntitlementRepository;
+        _mediaRepository = mediaRepository;
+        _cloudStorageService = cloudStorageService;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
@@ -172,14 +193,61 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             ConversionRate = request.ConversionRate,
             IsDeductible = null,
             IsReconciled = null,
-            IsFileUploaded = false,
+            IsFileUploaded = request.FileStream != null,
             CreatedAt = DateTime.UtcNow
         };
 
         await _bookkeepingRepository.CreateAsync(bookkeeping);
 
+        // Upload file if provided (optional)
+        if (request.FileStream != null && !string.IsNullOrEmpty(request.FileName))
+        {
+            try
+            {
+                var uploadResult = await _cloudStorageService.UploadFileAsync(
+                    request.FileStream,
+                    request.FileName,
+                    "bookkeeping",
+                    userId);
+
+                if (uploadResult.Success)
+                {
+                    var fileType = _cloudStorageService.DetermineFileType(request.FileName);
+
+                    var media = new Domain.Entities.Media
+                    {
+                        Id = UUID.CreateVersion7(),
+                        FileUrl = uploadResult.FileUrl,
+                        FileType = fileType,
+                        BookkeepingId = bookkeeping.Id,
+                        IsFileDeleted = false,
+                        UploadedByUserId = userId,
+                        OriginalFileName = request.FileName,
+                        FileSizeInBytes = request.FileSizeInBytes,
+                        StorageProvider = "Cloudinary",
+                        CloudinaryPublicId = uploadResult.PublicId,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    await _mediaRepository.CreateAsync(media);
+
+                    _logger.LogInfo("File uploaded for bookkeeping record: {BookkeepingId}", bookkeeping.Id);
+                }
+                else
+                {
+                    _logger.LogWarning("File upload failed for bookkeeping {BookkeepingId}: {Error}",
+                        bookkeeping.Id, uploadResult.ErrorMessage);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError("Error uploading file for bookkeeping {BookkeepingId}", ex, bookkeeping.Id);
+                // Don't fail the entire operation if file upload fails
+            }
+        }
+
         _logger.LogInfo("Bookkeeping record created: {Id} for TaxFilingCase {TaxFilingCaseId}",
-    bookkeeping.Id, request.TaxFilingCaseId);
+            bookkeeping.Id, request.TaxFilingCaseId);
 
         await _auditService.LogAsync(
             request.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_ADDED : AuditActionTags.EXPENSE_BOOKKEEPING_ADDED,
@@ -199,7 +267,8 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             Category = bookkeeping.Category,
             TotalAmount = bookkeeping.TotalAmount,
             TransactionDate = bookkeeping.TransactionDate,
-            CreatedAt = bookkeeping.CreatedAt
+            CreatedAt = bookkeeping.CreatedAt,
+            IsFileUploaded = bookkeeping.IsFileUploaded
         };
     }
 

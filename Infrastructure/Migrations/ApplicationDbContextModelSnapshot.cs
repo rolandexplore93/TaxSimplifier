@@ -86,6 +86,116 @@ namespace Infrastructure.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.BankStatement", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("AccountNumberLast4")
+                        .HasMaxLength(4)
+                        .HasColumnType("nvarchar(4)");
+
+                    b.Property<string>("BankName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("CloudinaryPublicId")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<long>("FileSizeInBytes")
+                        .HasColumnType("bigint");
+
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<string>("FileUrl")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<bool>("IsFileDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool?>("IsReconciled")
+                        .HasColumnType("bit");
+
+                    b.Property<int>("Month")
+                        .HasColumnType("int");
+
+                    b.Property<string>("OriginalFileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
+
+                    b.Property<DateTime?>("ReconciledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("ReconciledBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ReconciliationNotes")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("StorageProvider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)")
+                        .HasDefaultValue("Cloudinary");
+
+                    b.Property<Guid>("TaxFilingCaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UploadedByUserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IsReconciled")
+                        .HasDatabaseName("IX_BankStatements_IsReconciled")
+                        .HasFilter("[IsReconciled] IS NOT NULL");
+
+                    b.HasIndex("ReconciledBy")
+                        .HasDatabaseName("IX_BankStatements_ReconciledBy")
+                        .HasFilter("[ReconciledBy] IS NOT NULL");
+
+                    b.HasIndex("TaxFilingCaseId")
+                        .HasDatabaseName("IX_BankStatements_TaxFilingCaseId");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_BankStatements_UserId");
+
+                    b.HasIndex("UserId", "IsReconciled")
+                        .HasDatabaseName("IX_BankStatements_UserId_IsReconciled");
+
+                    b.HasIndex("Year", "Month")
+                        .HasDatabaseName("IX_BankStatements_Year_Month");
+
+                    b.HasIndex("TaxFilingCaseId", "Year", "Month")
+                        .IsUnique()
+                        .HasDatabaseName("IX_BankStatements_TaxFilingCaseId_Year_Month")
+                        .HasFilter("[IsFileDeleted] = 0");
+
+                    b.ToTable("BankStatements", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.Bookkeeping", b =>
                 {
                     b.Property<Guid>("Id")

@@ -68,6 +68,8 @@ public static class AuditActionTags
     public const string EXPENSE_BOOKKEEPING_RECONCILED = "EXPENSE_BOOKKEEPING_RECONCILED";
     public const string EXPENSE_BOOKKEEPING_MARKED_DEDUCTIBLE = "EXPENSE_BOOKKEEPING_MARKED_DEDUCTIBLE";
 
+    public const string BANK_STATEMENT_UPLOADED = "BANK_STATEMENT_UPLOADED";
+
 
     // Tax Category Management (Admin Operations)
     public const string TAX_CATEGORY_CREATED = "TAX_CATEGORY_CREATED";

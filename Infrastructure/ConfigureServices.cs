@@ -207,5 +207,6 @@ public static class ConfigureServices
         // Bookkeeping & Media Repositories
         services.AddScoped<IBookkeepingRepository, BookkeepingRepository>();
         services.AddScoped<IMediaRepository, MediaRepository>();
+        services.AddScoped<IBankStatementRepository, BankStatementRepository>();
     }
 }

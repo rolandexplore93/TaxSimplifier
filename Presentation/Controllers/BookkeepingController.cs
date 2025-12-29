@@ -46,17 +46,37 @@ public class BookkeepingController : ControllerBase
     }
 
     /// <summary>
-    /// Create a new bookkeeping record (income or expense)
+    /// Create a new bookkeeping record (income or expense) with optional file upload
     /// </summary>
     [HttpPost]
+    [Consumes("multipart/form-data")]
     public async Task<ActionResult<BaseResponse<CreateBookkeepingResult>>> Create(
-        [FromBody] CreateBookkeepingCommand command)
+        [FromForm] CreateBookkeepingRequest request)
     {
+        var command = new CreateBookkeepingCommand
+        {
+            TaxFilingCaseId = request.TaxFilingCaseId,
+            BookkeepingType = request.BookkeepingType,
+            Category = request.Category,
+            Description = request.Description,
+            SubtotalAmount = request.SubtotalAmount,
+            VATAmount = request.VATAmount,
+            TransactionDate = request.TransactionDate,
+            SourceOfIncome = request.SourceOfIncome,
+            CountryOfIncomeSource = request.CountryOfIncomeSource,
+            ConversionRate = request.ConversionRate,
+            FileStream = request.File?.OpenReadStream(),
+            FileName = request.File?.FileName,
+            FileSizeInBytes = request.File?.Length
+        };
+
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<CreateBookkeepingResult>(
             true,
-            "Bookkeeping record created successfully",
+            result.IsFileUploaded
+                ? "Bookkeeping record created"
+                : "Bookkeeping record created without receipt)",
             result));
     }
 
@@ -201,6 +221,68 @@ public class BookkeepingController : ControllerBase
             $"Bookkeeping record marked as {(request.IsReconciled ? "reconciled" : "not reconciled")}{Environment.NewLine}",
             null));
     }
+
+    /// <summary>
+    /// Upload bank statement for reconciliation
+    /// </summary>
+    [HttpPost("bank-statements/upload")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResponse<Application.Commands.BankStatements.UploadBankStatementResult>>> UploadBankStatement(
+    [FromForm] UploadBankStatementRequest request)
+    {
+        var command = new Application.Commands.BankStatements.UploadBankStatementCommand
+        {
+            TaxFilingCaseId = request.TaxFilingCaseId,
+            Month = request.Month,
+            Year = request.Year,
+            BankName = request.BankName,
+            AccountNumberLast4 = request.AccountNumberLast4,
+            FileStream = request.File.OpenReadStream(),
+            FileName = request.File.FileName,
+            FileSizeInBytes = request.File.Length
+        };
+
+        var result = await _mediator.Send(command);
+
+        return Ok(new BaseResponse<Application.Commands.BankStatements.UploadBankStatementResult>(
+            true,
+            "Bank statement uploaded successfully",
+            result));
+    }
+
+    /// <summary>
+    /// Get all bank statements for a tax filing case
+    /// </summary>
+    [HttpGet("bank-statements/tax-filing-case/{taxFilingCaseId}")]
+    public async Task<ActionResult<BaseResponse<List<BankStatementDto>>>> GetBankStatements(Guid taxFilingCaseId)
+    {
+        // TODO: Create GetBankStatementsByTaxFilingCaseQuery
+        return Ok(new BaseResponse<List<BankStatementDto>>(
+            true,
+            "Bank statements retrieved successfully (Not yet implemented)",
+            new List<BankStatementDto>()));
+        }
+}
+
+public class UploadBankStatementRequest
+{
+    public Guid TaxFilingCaseId { get; set; }
+    public int Month { get; set; }
+    public int Year { get; set; }
+    public string BankName { get; set; }
+    public string? AccountNumberLast4 { get; set; }
+    public IFormFile File { get; set; }
+}
+
+public class BankStatementDto
+{
+    public Guid Id { get; set; }
+    public int Month { get; set; }
+    public int Year { get; set; }
+    public string BankName { get; set; }
+    public string FileUrl { get; set; }
+    public bool? IsReconciled { get; set; }
+    public DateTime CreatedAt { get; set; }
 }
 
 public class MarkDeductibleRequest
@@ -211,4 +293,29 @@ public class MarkDeductibleRequest
 public class ReconcileRequest
 {
     public bool IsReconciled { get; set; }
+}
+
+public class CreateBookkeepingRequest
+{
+    public Guid TaxFilingCaseId { get; set; }
+
+    public Domain.Enums.BookkeepingType BookkeepingType { get; set; }
+
+    public string Category { get; set; }
+
+    public string? Description { get; set; }
+
+    public decimal SubtotalAmount { get; set; }
+
+    public decimal VATAmount { get; set; }
+
+    public DateTime TransactionDate { get; set; }
+
+    public string? SourceOfIncome { get; set; }
+
+    public string? CountryOfIncomeSource { get; set; }
+
+    public decimal? ConversionRate { get; set; }
+
+    public IFormFile? File { get; set; } // Optional file upload
 }
