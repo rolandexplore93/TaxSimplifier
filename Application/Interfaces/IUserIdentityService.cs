@@ -28,7 +28,7 @@ public interface IUserIdentityService
     
     // User management operations
     Task<Guid> CreateUserWithRoleAsync(string email, string password, string firstName, string lastName, string phoneNumber, string countryCode, string role, bool skipEmailConfirmation = false);
-    Task UpdateUserAsync(Guid userId, string? firstName = null, string? lastName = null, string? phoneNumber = null, string? email = null);
+    Task UpdateUserAsync(Guid userId, string? firstName = null, string? lastName = null, string? phoneNumber = null, string? email = null, string? tin = null, string? nin = null);
     Task DeactivateUserAsync(Guid userId);
     
     // Role operations

@@ -535,7 +535,9 @@ public class IdentityService : IUserIdentityService
         string? firstName = null,
         string? lastName = null,
         string? phoneNumber = null,
-        string? email = null)
+        string? email = null,
+        string? tin = null,
+        string? nin = null)
     {
         var user = await _userManager.FindByIdAsync(userId.ToString());
         if (user == null)
@@ -589,8 +591,21 @@ public class IdentityService : IUserIdentityService
             await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, encodedToken);
         }
 
+        if (!string.IsNullOrWhiteSpace(tin) && tin != user.TIN)
+        {
+            user.TIN = tin;
+            hasChanges = true;
+        }
+
+        if (!string.IsNullOrWhiteSpace(nin) && nin != user.NIN)
+        {
+            user.NIN = nin;
+            hasChanges = true;
+        }
+
         if (hasChanges)
         {
+            user.UpdatedAt = DateTime.UtcNow;
             var result = await _userManager.UpdateAsync(user);
             if (!result.Succeeded)
             {

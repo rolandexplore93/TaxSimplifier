@@ -24,13 +24,8 @@ public class UserController : ControllerBase
     }
 
     /// <summary>
-    /// Create a new user with specific role (Admin/Staff operation)
+    /// Create a new user for specific internal operations
     /// </summary>
-    /// <remarks>
-    /// This endpoint is for creating users with roles: TaxPayer, TaxExpertLead, TaxExpert, Sales, Developer, Support.
-    /// Admin role cannot be assigned through this endpoint.
-    /// Public registration uses /api/auth/register which creates TaxPayer users only.
-    /// </remarks>
     [HttpPost]
     [ProducesResponseType(typeof(BaseResponse<CreateUserResult>), StatusCodes.Status201Created)]
     [ProducesResponseType(typeof(BaseResponse<CreateUserResult>), StatusCodes.Status400BadRequest)]
@@ -52,9 +47,6 @@ public class UserController : ControllerBase
         }
     }
 
-    /// <summary>
-    /// Get all users with optional filtering and pagination
-    /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(BaseResponse<IEnumerable<UserDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<BaseResponse<IEnumerable<UserDto>>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
@@ -69,9 +61,6 @@ public class UserController : ControllerBase
             result));
     }
 
-    /// <summary>
-    /// Get a specific user by ID
-    /// </summary>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(BaseResponse<UserDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
@@ -88,15 +77,6 @@ public class UserController : ControllerBase
         return Ok(new BaseResponse<UserDto>(true, "User retrieved successfully", result));
     }
 
-    /// <summary>
-    /// Update user details
-    /// </summary>
-    /// <remarks>
-    /// Fields that can be updated: FirstName, LastName, PhoneNumber, Email.
-    /// Email update requires re-verification.
-    /// Password is updated through /api/auth/change-password.
-    /// Roles are managed through /api/role/users/{userId}/roles.
-    /// </remarks>
     [HttpPut("{id}")]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
@@ -110,12 +90,10 @@ public class UserController : ControllerBase
     }
 
     /// <summary>
-    /// Deactivate/soft delete a user (Admin operation)
+    /// Deactivate a user account
     /// </summary>
-    /// <remarks>
-    /// This performs a soft delete by marking the user as inactive.
-    /// Admin users cannot be deactivated through this endpoint.
-    /// </remarks>
+    // This performs a soft delete by marking the user as inactive.
+    // Admin users cannot be deactivated through this endpoint.
     [HttpDelete("{id}")]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]

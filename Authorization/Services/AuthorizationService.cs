@@ -22,8 +22,8 @@ public class AuthorizationService : IAuthorizationService
         if (!userRoles.Any())
         {
             return Task.FromResult(AuthorizationResult.Fail(
-             "User has no valid roles assigned",
-               new List<string> { "Any valid role required" }));
+             "Account has no roles. Contact Support.",
+               new List<string> { "Role required" }));
         }
 
         // Check if user has permission through their role(s)
@@ -47,7 +47,7 @@ public class AuthorizationService : IAuthorizationService
         var rolesWithPermission = GetRolesWithPermission(method, resource);
 
         return Task.FromResult(AuthorizationResult.Fail(
-            $"User does not have permission to {method} {resource}",
+            $"Permission required for this resource.",
             rolesWithPermission.Select(r => r.ToString()).ToList()));
     }
 

@@ -13,7 +13,7 @@ namespace Application.Commands.Users;
 /// <summary>
 /// Command to update user details (Admin/Staff operation)
 /// </summary>
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.Users)]
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class UpdateUserCommand : IRequest<Unit>
 {
     [JsonIgnore]
@@ -34,6 +34,13 @@ public class UpdateUserCommand : IRequest<Unit>
     [EmailAddress(ErrorMessage = "Invalid email format")]
     [MaxLength(255)]
     public string? Email { get; set; }
+
+    [MaxLength(20)]
+    public string? TIN { get; set; }
+
+    [MaxLength(20)]
+    public string? NIN { get; set; }
+
     [JsonIgnore]
     public string? IpAddress { get; set; }
 }
@@ -46,7 +53,7 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
             .NotEmpty()
             .WithMessage("User ID is required");
 
-         RuleFor(x => x.FirstName)
+        RuleFor(x => x.FirstName)
             .MinimumLength(2)
             .MaximumLength(100)
             .When(x => !string.IsNullOrWhiteSpace(x.FirstName));
@@ -66,12 +73,24 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
             .MaximumLength(255)
             .When(x => !string.IsNullOrWhiteSpace(x.Email));
 
-            // At least one field must be provided
+        RuleFor(x => x.TIN)
+            .Matches(@"^\d{8,20}$")
+            .When(x => !string.IsNullOrWhiteSpace(x.TIN))
+            .WithMessage("TIN must be 8-20 digits");
+
+        RuleFor(x => x.NIN)
+            .Matches(@"^\d{11}$")
+            .When(x => !string.IsNullOrWhiteSpace(x.NIN))
+            .WithMessage("NIN must be 11 digits");
+
+        // At least one field must be provided
         RuleFor(x => x)
             .Must(x => !string.IsNullOrWhiteSpace(x.FirstName) ||
-            !string.IsNullOrWhiteSpace(x.LastName) ||
-            !string.IsNullOrWhiteSpace(x.PhoneNumber) ||
-            !string.IsNullOrWhiteSpace(x.Email))
+                !string.IsNullOrWhiteSpace(x.LastName) ||
+                !string.IsNullOrWhiteSpace(x.PhoneNumber) ||
+                !string.IsNullOrWhiteSpace(x.Email) ||
+                !string.IsNullOrWhiteSpace(x.TIN) ||
+                !string.IsNullOrWhiteSpace(x.NIN))
             .WithMessage("At least one field must be provided for update");
     }
 }
@@ -98,24 +117,14 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
 
         try
         {
-            // Get existing user
-            var user = await _userIdentityService.GetUserByIdAsync(request.UserId);
-            if (user == null)
-            {
-                _loggerManager.LogWarning("User not found: {UserId}", request.UserId);
-                return Unit.Value;
-            }
-
-            var emailChanged = false;
-            var newEmail = user.Email;
-
-            // Update fields if provided
             await _userIdentityService.UpdateUserAsync(
                 request.UserId,
                 request.FirstName,
                 request.LastName,
                 request.PhoneNumber,
-                request.Email
+                request.Email,
+                request.TIN,
+                request.NIN
             );
 
             _loggerManager.LogInfo("User updated successfully: {UserId}", request.UserId);

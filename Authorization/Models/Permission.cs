@@ -162,6 +162,8 @@ public static class RolePermissions
             UserRole.TaxPayer,
             new List<Permission>
             {
+                new(AuthorizationMethod.Update, AuthorizationResource.Users),
+                
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles), // Own profile
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles), // Own profile
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns), // Own returns
