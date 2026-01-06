@@ -61,10 +61,10 @@ public class BookkeepingController : ControllerBase
             Description = request.Description,
             SubtotalAmount = request.SubtotalAmount,
             VATAmount = request.VATAmount,
+            Currency = request.Currency,
             TransactionDate = request.TransactionDate,
             SourceOfIncome = request.SourceOfIncome,
             CountryOfIncomeSource = request.CountryOfIncomeSource,
-            ConversionRate = request.ConversionRate,
             FileStream = request.File?.OpenReadStream(),
             FileName = request.File?.FileName,
             FileSizeInBytes = request.File?.Length
@@ -84,17 +84,17 @@ public class BookkeepingController : ControllerBase
     /// Update an existing bookkeeping record
     /// </summary>
     [HttpPut("{id}")]
-    public async Task<ActionResult<BaseResponse<object>>> Update(
+    public async Task<ActionResult<BaseResponse<UpdateBookkeepingResult>>> Update(
         Guid id,
         [FromBody] UpdateBookkeepingCommand command)
     {
         command.Id = id;
-        await _mediator.Send(command);
+        var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<object>(
+        return Ok(new BaseResponse<UpdateBookkeepingResult>(
             true,
             "Bookkeeping record updated successfully",
-            null));
+            result));
     }
 
     /// <summary>
@@ -309,13 +309,13 @@ public class CreateBookkeepingRequest
 
     public decimal VATAmount { get; set; }
 
+    public string Currency { get; set; } = "NGN";
+
     public DateTime TransactionDate { get; set; }
 
     public string? SourceOfIncome { get; set; }
 
     public string? CountryOfIncomeSource { get; set; }
-
-    public decimal? ConversionRate { get; set; }
 
     public IFormFile? File { get; set; } // Optional file upload
 }

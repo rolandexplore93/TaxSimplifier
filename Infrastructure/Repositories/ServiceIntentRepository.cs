@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,6 +17,15 @@ public class ServiceIntentRepository : RepositoryCrud<ServiceIntent, Guid>, ISer
         return await _dbSet
             .AsNoTracking()
             .Where(x => x.UserId == userId && x.ServiceType == serviceType)
+            .OrderByDescending(x => x.CreatedAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<ServiceIntent?> GetPendingByUserIdAsync(Guid userId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.UserId == userId && x.Status == ServiceIntentStatus.Pending)
             .OrderByDescending(x => x.CreatedAt)
             .FirstOrDefaultAsync();
     }

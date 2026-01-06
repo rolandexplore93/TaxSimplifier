@@ -59,7 +59,8 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     [Required]
     public bool AgreeTermsAndConditions { get; set; }
 
-    public RegistrationPath? FromPath { get; set; }
+
+    public RegistrationPath FromPath { get; set; } = RegistrationPath.Register;
 
     [JsonIgnore]
     public UserRole Role { get; set; } = UserRole.TaxPayer;
@@ -130,13 +131,12 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         RuleFor(x => x.PhoneNumber)
             .NotEmpty()
             .WithMessage("Phone number is required")
-            .MaximumLength(20)
             .Matches(@"^\d+$")
             .WithMessage("Phone number must contain only digits (no spaces, dashes, or + prefix)")
             .MinimumLength(7)
             .WithMessage("Phone number must be at least 7 digits")
-            .MaximumLength(15)
-            .WithMessage("Phone number must not exceed 15 digits");
+            .MaximumLength(20)
+            .WithMessage("Phone number must not exceed 20 digits");
 
         RuleFor(x => x.CountryCode)
             .NotEmpty()
@@ -162,7 +162,6 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
 
         RuleFor(x => x.FromPath)
             .IsInEnum()
-            .When(x => x.FromPath.HasValue)
             .WithMessage("Invalid registration path");
 
         RuleFor(x => x.ReferralCode)
@@ -175,18 +174,18 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
 
         RuleFor(x => x.SelectedPackage)
             .GreaterThan(0)
-            .When(x => x.FromPath.HasValue && x.FromPath.Value != RegistrationPath.Register)
+            .When(x => x.FromPath != RegistrationPath.Register && x.FromPath != RegistrationPath.Unknown)
             .WithMessage("Selected package is required when registering from a service path");
 
         RuleFor(x => x.PlanType)
             .IsInEnum()
-            .When(x => x.FromPath.HasValue && x.FromPath.Value != RegistrationPath.Register && x.PlanType.HasValue)
+            .When(x => x.FromPath != RegistrationPath.Register && x.FromPath != RegistrationPath.Unknown && x.PlanType.HasValue)
             .WithMessage("Invalid plan type");
 
         RuleFor(x => x.TaxYear)
             .GreaterThanOrEqualTo(2020)
             .LessThanOrEqualTo(DateTime.UtcNow.Year + 1)
-            .When(x => x.FromPath.HasValue && x.FromPath.Value == RegistrationPath.TaxCategory && x.TaxYear.HasValue)
+            .When(x => x.FromPath == RegistrationPath.TaxCategory && x.TaxYear.HasValue)
             .WithMessage("Tax year must be between 2020 and next year");
 
         RuleFor(x => x.TIN)
@@ -194,7 +193,7 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage("TIN is required for tax returns subscription")
             .Matches(@"^[0-9]{8,20}$")
             .WithMessage("TIN must be 8-20 digits")
-            .When(x => x.FromPath.HasValue && x.FromPath.Value == RegistrationPath.TaxCategory);
+            .When(x => x.FromPath == RegistrationPath.TaxCategory);
     }
 
     /// <summary>
@@ -287,6 +286,11 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         _loggerManager.LogInfo("Starting user registration for email: {Email}", request.Email);
 
+        if (request.FromPath == RegistrationPath.Unknown)
+        {
+            request.FromPath = RegistrationPath.Register;
+        }
+
         // Validate referral code if provided
         Guid? referralCodeId = null;
         Guid? referrerId = null;
@@ -329,22 +333,20 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         }
 
         _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ",
-            request.Email,
-            request.FromPath?.ToString() ?? "Unknown");
+         request.Email,
+       request.FromPath.ToString());
 
         Guid? serviceIntentId = null;
-        if (request.FromPath.HasValue && request.FromPath.Value != RegistrationPath.Register &&
-            request.SelectedPackage.HasValue && request.PlanType.HasValue)
+        if (request.FromPath != RegistrationPath.Register &&
+        request.SelectedPackage.HasValue && request.PlanType.HasValue)
         {
             try
             {
                 serviceIntentId = await CreateServiceIntentAsync(userId, request);
                 _loggerManager.LogInfo("ServiceIntent created for user {UserId}: {ServiceIntentId}", userId, serviceIntentId);
 
-                if (request.FromPath.Value == RegistrationPath.TaxCategory &&
-                    request.PlanType.Value == PlanType.FreeTrial &&
-                    request.TaxYear.HasValue &&
-                    !string.IsNullOrWhiteSpace(request.TIN))
+                if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial &&
+                    request.TaxYear.HasValue && !string.IsNullOrWhiteSpace(request.TIN))
                 {
                     await ActivateFreeTrialSubscriptionAsync(userId, request, serviceIntentId.Value);
                     _loggerManager.LogInfo("Free trial subscription activated for user {UserId}", userId);
@@ -373,7 +375,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
 
     private async Task<Guid> CreateServiceIntentAsync(Guid userId, RegisterUserCommand request)
     {
-        var serviceType = MapRegistrationPathToServiceType(request.FromPath!.Value);
+        var serviceType = MapRegistrationPathToServiceType(request.FromPath);
         var expiresAt = serviceType == ServiceType.TaxReturns && request.TaxYear.HasValue
              ? new DateTime(request.TaxYear.Value, 12, 31)
          : (DateTime?)null;

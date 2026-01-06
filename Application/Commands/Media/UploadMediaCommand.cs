@@ -56,6 +56,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
 {
     private readonly IMediaRepository _mediaRepository;
     private readonly IBookkeepingRepository _bookkeepingRepository;
+    private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ICloudStorageService _cloudStorageService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
@@ -64,6 +65,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
     public UploadMediaCommandHandler(
         IMediaRepository mediaRepository,
         IBookkeepingRepository bookkeepingRepository,
+        ITaxFilingCaseRepository taxFilingCaseRepository,
         ICloudStorageService cloudStorageService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
@@ -71,6 +73,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
     {
         _mediaRepository = mediaRepository;
         _bookkeepingRepository = bookkeepingRepository;
+        _taxFilingCaseRepository = taxFilingCaseRepository;
         _cloudStorageService = cloudStorageService;
         _currentUserService = currentUserService;
         _logger = logger;
@@ -105,11 +108,26 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
+        var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
+        if (taxFilingCase == null)
+        {
+            throw new DomainException(
+                userMessage: "Tax filing case not found",
+                logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found for bookkeeping {request.BookkeepingId}",
+                errorCode: "TAX_FILING_CASE_NOT_FOUND",
+                statusCode: StatusCodes.NotFoundExceptionCode);
+        }
+
+        var folderPath = _cloudStorageService.BuildBookkeepingProofPath(
+            userId,
+            taxFilingCase.TaxYear,
+            bookkeeping.TaxFilingCaseId,
+            request.BookkeepingId);
+
         var uploadResult = await _cloudStorageService.UploadFileAsync(
             request.FileStream,
             request.FileName,
-            "bookkeeping",
-            userId);
+            folderPath);
 
         if (!uploadResult.Success)
         {

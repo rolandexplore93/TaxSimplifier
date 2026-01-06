@@ -155,12 +155,15 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
 
-        // Upload file
+        var folderPath = _cloudStorageService.BuildBankStatementPath(
+            userId,
+            taxFilingCase.TaxYear,
+            request.TaxFilingCaseId);
+
         var uploadResult = await _cloudStorageService.UploadFileAsync(
             request.FileStream,
             request.FileName,
-            "bank-statements",
-            userId);
+            folderPath);
 
         if (!uploadResult.Success)
         {

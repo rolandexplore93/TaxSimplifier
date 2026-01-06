@@ -39,4 +39,13 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
         var lastNumber = lastCase.InternalReferenceNo.Split('-').Last();
         return int.TryParse(lastNumber, out var number) ? number + 1 : 1;
     }
+
+    public async Task<IEnumerable<TaxFilingCase>> GetByUserIdAsync(Guid userId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+    }
 }

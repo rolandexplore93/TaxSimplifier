@@ -14,6 +14,11 @@ public class CloudinaryService : ICloudStorageService
     private readonly CloudinarySettings _settings;
     private readonly ILoggerManager _logger;
 
+    private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".svg"
+    };
+
     public CloudinaryService(
         IOptions<CloudinarySettings> settings,
         ILoggerManager logger)
@@ -27,9 +32,10 @@ public class CloudinaryService : ICloudStorageService
             _settings.ApiSecret);
 
         _cloudinary = new Cloudinary(account);
+        _cloudinary.Api.Secure = true;
     }
 
-    public async Task<CloudUploadResult> UploadFileAsync(Stream fileStream, string fileName, string folder, Guid userId)
+    public async Task<CloudUploadResult> UploadFileAsync(Stream fileStream, string fileName, string folderPath)
     {
         try
         {
@@ -42,48 +48,108 @@ public class CloudinaryService : ICloudStorageService
                 };
             }
 
-            var uploadParams = new ImageUploadParams
+            var extension = Path.GetExtension(fileName).ToLowerInvariant();
+
+            if (IsImageFile(extension))
             {
-                File = new FileDescription(fileName, fileStream),
-                Folder = $"{_settings.Folder}/{folder}/{userId}",
-                UseFilename = true,
-                UniqueFilename = true,
-                Overwrite = false
-            };
-
-            var uploadResult = await _cloudinary.UploadAsync(uploadParams);
-
-            if (uploadResult.StatusCode == System.Net.HttpStatusCode.OK)
-            {
-                _logger.LogInfo("File uploaded to Cloudinary: {PublicId}", uploadResult.PublicId);
-
-                return new CloudUploadResult
-                {
-                    Success = true,
-                    FileUrl = uploadResult.SecureUrl.ToString(),
-                    PublicId = uploadResult.PublicId,
-                    FileName = fileName,
-                    FileSizeInBytes = fileStream.Length
-                };
+                return await UploadImageAsync(fileStream, fileName, folderPath);
             }
-
-            _logger.LogWarning("Cloudinary upload failed: {Error}", uploadResult.Error?.Message);
-
-            return new CloudUploadResult
+            else
             {
-                Success = false,
-                ErrorMessage = uploadResult.Error?.Message ?? "Upload failed"
-            };
+                return await UploadRawFileAsync(fileStream, fileName, folderPath);
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError("Error uploading file to Cloudinary", ex);
+            _logger.LogError("Error uploading file to Cloudinary: {FileName}", ex, fileName);
             return new CloudUploadResult
             {
                 Success = false,
                 ErrorMessage = "An error occurred while uploading the file"
             };
         }
+    }
+
+    public string BuildBookkeepingProofPath(Guid userId, int taxYear, Guid taxFilingCaseId, Guid bookkeepingId)
+    {
+        return $"{_settings.Folder}/users/{userId}/{taxYear}/tax/{taxFilingCaseId}/bookkeeping/{bookkeepingId}/proofs";
+    }
+
+    public string BuildBankStatementPath(Guid userId, int taxYear, Guid taxFilingCaseId)
+    {
+        return $"{_settings.Folder}/users/{userId}/{taxYear}/tax/{taxFilingCaseId}/bank-statements";
+    }
+
+    private async Task<CloudUploadResult> UploadImageAsync(Stream fileStream, string fileName, string folderPath)
+    {
+        var uploadParams = new ImageUploadParams
+        {
+            File = new FileDescription(fileName, fileStream),
+            Folder = folderPath,
+            UseFilename = true,
+            UniqueFilename = true,
+            Overwrite = false
+        };
+
+        var uploadResult = await _cloudinary.UploadAsync(uploadParams);
+
+        if (uploadResult.StatusCode == System.Net.HttpStatusCode.OK)
+        {
+            _logger.LogInfo("Image uploaded to Cloudinary: {PublicId}", uploadResult.PublicId);
+
+            return new CloudUploadResult
+            {
+                Success = true,
+                FileUrl = uploadResult.SecureUrl.ToString(),
+                PublicId = uploadResult.PublicId,
+                FileName = fileName,
+                FileSizeInBytes = fileStream.Length
+            };
+        }
+
+        _logger.LogWarning("Cloudinary image upload failed: {Error}", uploadResult.Error?.Message);
+
+        return new CloudUploadResult
+        {
+            Success = false,
+            ErrorMessage = uploadResult.Error?.Message ?? "Image upload failed"
+        };
+    }
+
+    private async Task<CloudUploadResult> UploadRawFileAsync(Stream fileStream, string fileName, string folderPath)
+    {
+        var uploadParams = new RawUploadParams
+        {
+            File = new FileDescription(fileName, fileStream),
+            Folder = folderPath,
+            UseFilename = true,
+            UniqueFilename = true,
+            Overwrite = false
+        };
+
+        var uploadResult = await _cloudinary.UploadAsync(uploadParams);
+
+        if (uploadResult.StatusCode == System.Net.HttpStatusCode.OK)
+        {
+            _logger.LogInfo("Raw file uploaded to Cloudinary: {PublicId}", uploadResult.PublicId);
+
+            return new CloudUploadResult
+            {
+                Success = true,
+                FileUrl = uploadResult.SecureUrl.ToString(),
+                PublicId = uploadResult.PublicId,
+                FileName = fileName,
+                FileSizeInBytes = fileStream.Length
+            };
+        }
+
+        _logger.LogWarning("Cloudinary raw file upload failed: {Error}", uploadResult.Error?.Message);
+
+        return new CloudUploadResult
+        {
+            Success = false,
+            ErrorMessage = uploadResult.Error?.Message ?? "File upload failed"
+        };
     }
 
     public async Task<bool> DeleteFileAsync(string publicId)
@@ -144,9 +210,15 @@ public class CloudinaryService : ICloudStorageService
     {
         errorMessage = string.Empty;
 
+        if (string.IsNullOrWhiteSpace(fileName))
+        {
+            errorMessage = "File name is required";
+            return false;
+        }
+
         if (fileSizeInBytes == 0)
         {
-            errorMessage = "File is required";
+            errorMessage = "File is empty";
             return false;
         }
 
@@ -160,10 +232,15 @@ public class CloudinaryService : ICloudStorageService
         var extension = Path.GetExtension(fileName).ToLowerInvariant();
         if (!_settings.AllowedFileTypes.Contains(extension))
         {
-            errorMessage = $"File type {extension} is not allowed. Allowed types: {string.Join(", ", _settings.AllowedFileTypes)}";
+            errorMessage = $"File type '{extension}' is not allowed. Allowed types: {string.Join(", ", _settings.AllowedFileTypes)}";
             return false;
         }
 
         return true;
+    }
+
+    private static bool IsImageFile(string extension)
+    {
+        return ImageExtensions.Contains(extension);
     }
 }

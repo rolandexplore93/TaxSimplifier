@@ -70,6 +70,10 @@ public static class AuditActionTags
 
     public const string BANK_STATEMENT_UPLOADED = "BANK_STATEMENT_UPLOADED";
 
+    // Exchange Rate Management (Admin Operations)
+    public const string EXCHANGE_RATE_ADDED = "EXCHANGE_RATE_ADDED";
+    public const string EXCHANGE_RATE_UPDATED = "EXCHANGE_RATE_UPDATED";
+    public const string EXCHANGE_RATE_DELETED = "EXCHANGE_RATE_DELETED";
 
     // Tax Category Management (Admin Operations)
     public const string TAX_CATEGORY_CREATED = "TAX_CATEGORY_CREATED";
@@ -92,6 +96,7 @@ public static class AuditActionTags
     public const string PAYMENT_COMPLETED = "PAYMENT_COMPLETED";
     public const string PAYMENT_FAILED = "PAYMENT_FAILED";
     public const string REFUND_PROCESSED = "REFUND_PROCESSED";
+    public const string SUBSCRIPTION_ACTIVATED = "SUBSCRIPTION_ACTIVATED";
 
     // Data Export/Import
     public const string DATA_EXPORTED = "DATA_EXPORTED";

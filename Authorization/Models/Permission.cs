@@ -83,6 +83,12 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.FMTClass),
                 new(AuthorizationMethod.Update, AuthorizationResource.FMTClass),
                 new(AuthorizationMethod.Delete, AuthorizationResource.FMTClass),
+
+                // Exchange Rates
+                new(AuthorizationMethod.Read, AuthorizationResource.ExchangeRates),
+                new(AuthorizationMethod.Write, AuthorizationResource.ExchangeRates),
+                new(AuthorizationMethod.Update, AuthorizationResource.ExchangeRates),
+                new(AuthorizationMethod.Delete, AuthorizationResource.ExchangeRates),
     
                 // Reports & Analytics
                 new(AuthorizationMethod.Read, AuthorizationResource.Reports),

@@ -17,6 +17,7 @@ public class UserDto
     public IReadOnlyList<string> Roles { get; set; } = new List<string>();
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; }
+    public int TotalTaxReturnsSubscriptions { get; set; }
 }
 
 public class UserDtoMinimal
@@ -25,7 +26,7 @@ public class UserDtoMinimal
     //public string FirstName { get; set; }
     //public string LastName { get; set; }
     //public string Email { get; set; }
-    public string? FromPath { get; set; }
+    //public string? FromPath { get; set; }
     //public IReadOnlyList<string> Roles { get; set; } = new List<string>();
     public string AccessToken { get; set; }
     public DateTime AccessTokenExpiration { get; set; }

@@ -17,4 +17,23 @@ public class SubscriptionBillingRepository : RepositoryCrud<SubscriptionBilling,
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.SubscriptionId == subscriptionId);
     }
+
+    public async Task<SubscriptionBilling?> GetNextDueBillingAsync(Guid subscriptionId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.SubscriptionId == subscriptionId &&
+                         x.NextPaymentDueAt.HasValue &&
+                         x.NextPaymentDueAt.Value > DateTime.UtcNow)
+            .OrderBy(x => x.NextPaymentDueAt)
+            .FirstOrDefaultAsync();
+    }
+
+    public async Task<IEnumerable<SubscriptionBilling>> GetUnpaidBillingsAsync(Guid subscriptionId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.SubscriptionId == subscriptionId && x.BalanceRemaining > 0)
+            .ToListAsync();
+    }
 }

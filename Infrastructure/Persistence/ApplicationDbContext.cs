@@ -12,7 +12,6 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     {
     }
 
-    // REFACTORED: Now using Domain entities directly (no *DB models)
     public DbSet<Waitlist> Waitlists { get; set; }
     public DbSet<AuditLog> AuditLogs { get; set; }
     public DbSet<RefreshToken> RefreshTokens { get; set; }
@@ -24,6 +23,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<ReferralAccount> ReferralAccounts { get; set; }
     public DbSet<TaxCategory> TaxCategories { get; set; }
     public DbSet<FMTClass> FMTClasses { get; set; }
+    public DbSet<ExchangeRate> ExchangeRates { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

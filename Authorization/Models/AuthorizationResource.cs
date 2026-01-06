@@ -36,6 +36,8 @@ public enum AuthorizationResource
     Payments = 50,
     Invoices = 51,
     Refunds = 52,
+    ServiceIntents = 53,
+    ExchangeRates = 54,
 
     // Reports & Analytics
     Reports = 60,

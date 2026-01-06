@@ -30,4 +30,13 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
     }
+
+    public async Task<IEnumerable<Subscription>> GetByUserIdAndYearAsync(Guid userId, int year)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.UserId == userId && x.TaxYear == year)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+    }
 }

@@ -14,7 +14,7 @@ using System.Text.Json.Serialization;
 namespace Application.Commands.Bookkeeping;
 
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.TaxReturns)]
-public class UpdateBookkeepingCommand : IRequest<Unit>
+public class UpdateBookkeepingCommand : IRequest<UpdateBookkeepingResult>
 {
     [JsonIgnore]
     public Guid Id { get; set; }
@@ -34,6 +34,10 @@ public class UpdateBookkeepingCommand : IRequest<Unit>
     public decimal VATAmount { get; set; }
 
     [Required]
+    [StringLength(3, MinimumLength = 3)]
+    public string Currency { get; set; } = "NGN";
+
+    [Required]
     public DateTime TransactionDate { get; set; }
 
     [MaxLength(100)]
@@ -42,10 +46,22 @@ public class UpdateBookkeepingCommand : IRequest<Unit>
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
 
-    public decimal? ConversionRate { get; set; }
-
     [JsonIgnore]
     public string? IpAddress { get; set; }
+}
+
+public class UpdateBookkeepingResult
+{
+    public Guid Id { get; set; }
+    public string Currency { get; set; }
+    public decimal SubtotalAmount { get; set; }
+    public decimal VATAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+    public decimal? ConversionRate { get; set; }
+    public decimal? SubtotalAmountNaira { get; set; }
+    public decimal? VATAmountNaira { get; set; }
+    public decimal? TotalAmountNaira { get; set; }
+    public DateTime ModifiedAt { get; set; }
 }
 
 public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkeepingCommand>
@@ -55,7 +71,7 @@ public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkee
         RuleFor(x => x.Id)
             .NotEmpty().WithMessage("Bookkeeping ID is required");
 
-         RuleFor(x => x.Category)
+        RuleFor(x => x.Category)
             .NotEmpty().WithMessage("Category is required")
             .MaximumLength(50);
 
@@ -68,36 +84,40 @@ public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkee
         RuleFor(x => x.VATAmount)
             .GreaterThanOrEqualTo(0).WithMessage("VAT amount must be greater than or equal to 0");
 
+        RuleFor(x => x.Currency)
+            .NotEmpty().WithMessage("Currency is required")
+            .Length(3).WithMessage("Currency code must be exactly 3 characters")
+            .Matches("^[A-Za-z]{3}$").WithMessage("Currency code must be 3 letters (e.g., NGN, USD, GBP)");
+
         RuleFor(x => x.TransactionDate)
             .NotEmpty().WithMessage("Transaction date is required")
             .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Transaction date cannot be in the future");
-
-        RuleFor(x => x.ConversionRate)
-            .GreaterThan(0).WithMessage("Conversion rate must be greater than 0")
-            .When(x => x.ConversionRate.HasValue);
     }
 }
 
-public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeepingCommand, Unit>
+public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeepingCommand, UpdateBookkeepingResult>
 {
     private readonly IBookkeepingRepository _bookkeepingRepository;
+    private readonly IExchangeRateService _exchangeRateService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
 
     public UpdateBookkeepingCommandHandler(
         IBookkeepingRepository bookkeepingRepository,
+        IExchangeRateService exchangeRateService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
     {
         _bookkeepingRepository = bookkeepingRepository;
+        _exchangeRateService = exchangeRateService;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
     }
 
-    public async Task<Unit> Handle(UpdateBookkeepingCommand request, CancellationToken cancellationToken)
+    public async Task<UpdateBookkeepingResult> Handle(UpdateBookkeepingCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
@@ -125,16 +145,48 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
+        var totalAmount = request.SubtotalAmount + request.VATAmount;
+        var currencyCode = request.Currency.ToUpperInvariant();
+
         bookkeeping.Category = request.Category.Trim();
         bookkeeping.Description = request.Description?.Trim();
         bookkeeping.SubtotalAmount = request.SubtotalAmount;
         bookkeeping.VATAmount = request.VATAmount;
-        bookkeeping.TotalAmount = request.SubtotalAmount + request.VATAmount;
+        bookkeeping.TotalAmount = totalAmount;
+        bookkeeping.Currency = currencyCode;
         bookkeeping.TransactionDate = request.TransactionDate;
         bookkeeping.SourceOfIncome = request.SourceOfIncome?.Trim();
         bookkeeping.CountryOfIncomeSource = request.CountryOfIncomeSource?.Trim();
-        bookkeeping.ConversionRate = request.ConversionRate;
         bookkeeping.ModifiedAt = DateTime.UtcNow;
+
+        if (currencyCode != "NGN")
+        {
+            var rate = await _exchangeRateService.GetApplicableRateAsync(currencyCode, request.TransactionDate, cancellationToken);
+
+            if (rate == null)
+            {
+                throw new DomainException(
+                    userMessage: $"CBN exchange rate for {currencyCode} is not available. Please contact support or try again later.",
+                    logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
+                    errorCode: "EXCHANGE_RATE_NOT_FOUND",
+                    statusCode: StatusCodes.UnprocessableEntityExceptionCode);
+            }
+
+            bookkeeping.ConversionRate = rate.CentralRate;
+            bookkeeping.SubtotalAmountNaira = request.SubtotalAmount * rate.CentralRate;
+            bookkeeping.VATAmountNaira = request.VATAmount * rate.CentralRate;
+            bookkeeping.TotalAmountNaira = totalAmount * rate.CentralRate;
+
+            _logger.LogInfo("Applied CBN rate {CentralRate} for {Currency} on {Date} (rate date: {RateDate})",
+                rate.CentralRate, currencyCode, request.TransactionDate, rate.RateDate);
+        }
+        else
+        {
+            bookkeeping.ConversionRate = 1;
+            bookkeeping.SubtotalAmountNaira = request.SubtotalAmount;
+            bookkeeping.VATAmountNaira = request.VATAmount;
+            bookkeeping.TotalAmountNaira = totalAmount;
+        }
 
         await _bookkeepingRepository.UpdateAsync(bookkeeping);
 
@@ -151,6 +203,18 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             $"Bookkeeping record updated: {request.Id}",
             AuditSeverity.Information);
 
-        return Unit.Value;
+        return new UpdateBookkeepingResult
+        {
+            Id = bookkeeping.Id,
+            Currency = bookkeeping.Currency,
+            SubtotalAmount = bookkeeping.SubtotalAmount,
+            VATAmount = bookkeeping.VATAmount,
+            TotalAmount = bookkeeping.TotalAmount,
+            ConversionRate = bookkeeping.ConversionRate,
+            SubtotalAmountNaira = bookkeeping.SubtotalAmountNaira,
+            VATAmountNaira = bookkeeping.VATAmountNaira,
+            TotalAmountNaira = bookkeeping.TotalAmountNaira,
+            ModifiedAt = bookkeeping.ModifiedAt ?? DateTime.UtcNow
+        };
     }
 }

@@ -254,10 +254,16 @@ namespace Infrastructure.Migrations
                     b.Property<decimal>("SubtotalAmount")
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<decimal?>("SubtotalAmountNaira")
+                        .HasColumnType("decimal(18,2)");
+
                     b.Property<Guid>("TaxFilingCaseId")
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("TotalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("TotalAmountNaira")
                         .HasColumnType("decimal(18,2)");
 
                     b.Property<DateTime>("TransactionDate")
@@ -267,6 +273,9 @@ namespace Infrastructure.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<decimal>("VATAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal?>("VATAmountNaira")
                         .HasColumnType("decimal(18,2)");
 
                     b.HasKey("Id");
@@ -294,6 +303,46 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_Bookkeepings_UserId_TaxFilingCaseId");
 
                     b.ToTable("Bookkeepings", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.ExchangeRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("BuyingRate")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<decimal>("CentralRate")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.Property<string>("CurrencyCode")
+                        .IsRequired()
+                        .HasMaxLength(3)
+                        .HasColumnType("nvarchar(3)");
+
+                    b.Property<DateTime>("RateDate")
+                        .HasColumnType("datetime2");
+
+                    b.Property<decimal>("SellingRate")
+                        .HasColumnType("decimal(18,6)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CurrencyCode")
+                        .HasDatabaseName("IX_ExchangeRates_CurrencyCode");
+
+                    b.HasIndex("RateDate")
+                        .HasDatabaseName("IX_ExchangeRates_RateDate");
+
+                    b.HasIndex("CurrencyCode", "RateDate")
+                        .IsUnique()
+                        .HasDatabaseName("IX_ExchangeRates_CurrencyCode_RateDate");
+
+                    b.ToTable("ExchangeRates", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.FMTClass", b =>

@@ -38,6 +38,10 @@ public class CreateBookkeepingCommand : IRequest<CreateBookkeepingResult>
     public decimal VATAmount { get; set; }
 
     [Required]
+    [StringLength(3, MinimumLength = 3)]
+    public string Currency { get; set; } = "NGN";
+
+    [Required]
     public DateTime TransactionDate { get; set; }
 
     [MaxLength(100)]
@@ -45,8 +49,6 @@ public class CreateBookkeepingCommand : IRequest<CreateBookkeepingResult>
 
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
-
-    public decimal? ConversionRate { get; set; }
 
     public Stream? FileStream { get; set; }
     public string? FileName { get; set; }
@@ -64,7 +66,14 @@ public class CreateBookkeepingResult
     public Guid Id { get; set; }
     public BookkeepingType BookkeepingType { get; set; }
     public string Category { get; set; }
+    public string Currency { get; set; }
+    public decimal SubtotalAmount { get; set; }
+    public decimal VATAmount { get; set; }
     public decimal TotalAmount { get; set; }
+    public decimal? ConversionRate { get; set; }
+    public decimal? SubtotalAmountNaira { get; set; }
+    public decimal? VATAmountNaira { get; set; }
+    public decimal? TotalAmountNaira { get; set; }
     public DateTime TransactionDate { get; set; }
     public DateTime CreatedAt { get; set; }
     public bool IsFileUploaded { get; set; }
@@ -93,13 +102,14 @@ public class CreateBookkeepingCommandValidator : AbstractValidator<CreateBookkee
         RuleFor(x => x.VATAmount)
             .GreaterThanOrEqualTo(0).WithMessage("VAT amount must be greater than or equal to 0");
 
+        RuleFor(x => x.Currency)
+            .NotEmpty().WithMessage("Currency is required")
+            .Length(3).WithMessage("Currency code must be exactly 3 characters")
+            .Matches("^[A-Za-z]{3}$").WithMessage("Currency code must be 3 letters (e.g., NGN, USD, GBP)");
+
         RuleFor(x => x.TransactionDate)
             .NotEmpty().WithMessage("Transaction date is required")
             .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Transaction date cannot be in the future");
-
-        RuleFor(x => x.ConversionRate)
-            .GreaterThan(0).WithMessage("Conversion rate must be greater than 0")
-            .When(x => x.ConversionRate.HasValue);
 
         When(x => x.FileStream != null, () =>
         {
@@ -120,6 +130,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
     private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
     private readonly IMediaRepository _mediaRepository;
     private readonly ICloudStorageService _cloudStorageService;
+    private readonly IExchangeRateService _exchangeRateService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
@@ -130,6 +141,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         IFeatureEntitlementRepository featureEntitlementRepository,
         IMediaRepository mediaRepository,
         ICloudStorageService cloudStorageService,
+        IExchangeRateService exchangeRateService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
@@ -139,6 +151,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         _featureEntitlementRepository = featureEntitlementRepository;
         _mediaRepository = mediaRepository;
         _cloudStorageService = cloudStorageService;
+        _exchangeRateService = exchangeRateService;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
@@ -175,6 +188,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         await ValidateFeatureEntitlementAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType);
 
         var totalAmount = request.SubtotalAmount + request.VATAmount;
+        var currencyCode = request.Currency.ToUpperInvariant();
 
         var bookkeeping = new Domain.Entities.Bookkeeping
         {
@@ -187,15 +201,44 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             SubtotalAmount = request.SubtotalAmount,
             VATAmount = request.VATAmount,
             TotalAmount = totalAmount,
+            Currency = currencyCode,
             TransactionDate = request.TransactionDate,
             SourceOfIncome = request.SourceOfIncome?.Trim(),
             CountryOfIncomeSource = request.CountryOfIncomeSource?.Trim(),
-            ConversionRate = request.ConversionRate,
             IsDeductible = null,
             IsReconciled = null,
             IsFileUploaded = request.FileStream != null,
             CreatedAt = DateTime.UtcNow
         };
+
+        if (currencyCode != "NGN")
+        {
+            var rate = await _exchangeRateService.GetApplicableRateAsync(currencyCode, request.TransactionDate, cancellationToken);
+
+            if (rate == null)
+            {
+                throw new DomainException(
+                    userMessage: $"CBN exchange rate for {currencyCode} is not available. Please contact support or try again later.",
+                    logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
+                    errorCode: "EXCHANGE_RATE_NOT_FOUND",
+                    statusCode: StatusCodes.UnprocessableEntityExceptionCode);
+            }
+
+            bookkeeping.ConversionRate = rate.CentralRate;
+            bookkeeping.SubtotalAmountNaira = request.SubtotalAmount * rate.CentralRate;
+            bookkeeping.VATAmountNaira = request.VATAmount * rate.CentralRate;
+            bookkeeping.TotalAmountNaira = totalAmount * rate.CentralRate;
+
+            _logger.LogInfo("Applied CBN rate {CentralRate} for {Currency} on {Date} (rate date: {RateDate})",
+                rate.CentralRate, currencyCode, request.TransactionDate, rate.RateDate);
+        }
+        else
+        {
+            bookkeeping.ConversionRate = 1;
+            bookkeeping.SubtotalAmountNaira = request.SubtotalAmount;
+            bookkeeping.VATAmountNaira = request.VATAmount;
+            bookkeeping.TotalAmountNaira = totalAmount;
+        }
 
         await _bookkeepingRepository.CreateAsync(bookkeeping);
 
@@ -204,11 +247,16 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         {
             try
             {
+                var folderPath = _cloudStorageService.BuildBookkeepingProofPath(
+                    userId,
+                    taxFilingCase.TaxYear,
+                    request.TaxFilingCaseId,
+                    bookkeeping.Id);
+
                 var uploadResult = await _cloudStorageService.UploadFileAsync(
                     request.FileStream,
                     request.FileName,
-                    "bookkeeping",
-                    userId);
+                    folderPath);
 
                 if (uploadResult.Success)
                 {
@@ -265,7 +313,14 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             Id = bookkeeping.Id,
             BookkeepingType = bookkeeping.BookkeepingType,
             Category = bookkeeping.Category,
+            Currency = bookkeeping.Currency,
+            SubtotalAmount = bookkeeping.SubtotalAmount,
+            VATAmount = bookkeeping.VATAmount,
             TotalAmount = bookkeeping.TotalAmount,
+            ConversionRate = bookkeeping.ConversionRate,
+            SubtotalAmountNaira = bookkeeping.SubtotalAmountNaira,
+            VATAmountNaira = bookkeeping.VATAmountNaira,
+            TotalAmountNaira = bookkeeping.TotalAmountNaira,
             TransactionDate = bookkeeping.TransactionDate,
             CreatedAt = bookkeeping.CreatedAt,
             IsFileUploaded = bookkeeping.IsFileUploaded

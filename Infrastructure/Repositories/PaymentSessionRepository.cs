@@ -1,5 +1,6 @@
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -32,5 +33,15 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
+    }
+
+    public async Task<PaymentSession?> GetPendingByServiceIntentIdAsync(Guid serviceIntentId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.ServiceIntentId == serviceIntentId &&
+                        x.PaymentStatus == PaymentStatus.Initialized)
+            .OrderByDescending(x => x.CreatedAt)
+            .FirstOrDefaultAsync();
     }
 }

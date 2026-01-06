@@ -2,8 +2,8 @@ namespace Domain.Enums;
 
 public enum PlanType
 {
-    FreeTrial,
-    PayOnce,
-    TwoInstallments,
-    FourInstallments
+    FreeTrial = 0,
+    PayOnce = 1,
+    TwoInstallments = 2,
+    FourInstallments = 4
 }

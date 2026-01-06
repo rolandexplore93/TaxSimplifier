@@ -1,5 +1,6 @@
 using Application.Commands.Payments;
 using Application.Queries.Payments;
+using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -14,15 +15,20 @@ public class PaymentController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IConfiguration _configuration;
+    private readonly IUserIpAccessor _userIpAccessor;
 
-    public PaymentController(IMediator mediator, IConfiguration configuration)
+    public PaymentController(
+        IMediator mediator,
+        IConfiguration configuration,
+        IUserIpAccessor userIpAccessor)
     {
         _mediator = mediator;
         _configuration = configuration;
+        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
-    /// Initialize payment for a service intent
+    /// Initialize payment for a service intent (from registration flow)
     /// </summary>
     /// <remarks>
     /// Creates a payment session and returns authorization URL for payment provider.
@@ -31,6 +37,26 @@ public class PaymentController : ControllerBase
     [HttpPost("initialize")]
     public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializePayment([FromBody] InitializePaymentCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
+        var result = await _mediator.Send(command);
+
+        return Ok(new BaseResponse<InitializePaymentResult>(
+            true,
+            "Payment initialized successfully. Redirect user to authorization URL",
+            result));
+    }
+
+    /// <summary>
+    /// Initialize payment for a tax plan (logged-in user from dashboard)
+    /// </summary>
+    /// <remarks>
+    /// For users who registered without a service intent and want to activate a tax plan.
+    /// Creates a payment session and returns authorization URL for payment provider.
+    /// </remarks>
+    [HttpPost("initialize-tax-plan")]
+    public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializeTaxPlanPayment([FromBody] InitializeTaxPlanPaymentCommand command)
+    {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<InitializePaymentResult>(
@@ -59,7 +85,7 @@ public class PaymentController : ControllerBase
     /// </summary>
     /// <remarks>
     /// This endpoint is called by the payment provider after user completes payment.
-    /// It verifies the payment and redirects to frontend with status.
+    /// It only redirects to frontend - verification is handled via webhook.
     /// </remarks>
     [AllowAnonymous]
     [HttpGet("callback")]
@@ -75,6 +101,6 @@ public class PaymentController : ControllerBase
 
     private string GetFrontendUrl()
     {
-        return _configuration.GetValue<string>("FrontendUrl") ?? "https://filemytax.ng";
+        return _configuration.GetValue<string>("EmailSettings:BaseFrontendUrl") ?? "https://filemytax.ng";
     }
 }

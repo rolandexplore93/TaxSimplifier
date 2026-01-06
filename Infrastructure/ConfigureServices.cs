@@ -112,6 +112,8 @@ public static class ConfigureServices
         services.AddScoped<IReferralService, ReferralService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<ICloudStorageService, CloudinaryService>();
+        services.AddScoped<IPaymentFulfillmentService, PaymentFulfillmentService>();
+        services.AddScoped<IExchangeRateService, ExchangeRateService>();
 
         services.AddScoped<PaystackService>();
         services.AddScoped<FlutterwaveService>();
@@ -208,5 +210,6 @@ public static class ConfigureServices
         services.AddScoped<IBookkeepingRepository, BookkeepingRepository>();
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<IBankStatementRepository, BankStatementRepository>();
+        services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
     }
 }

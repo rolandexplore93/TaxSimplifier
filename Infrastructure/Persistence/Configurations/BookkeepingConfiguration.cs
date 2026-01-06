@@ -47,6 +47,18 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
             .HasMaxLength(3)
             .HasDefaultValue("NGN");
 
+        builder.Property(x => x.ConversionRate)
+            .HasColumnType("decimal(18,6)");
+
+        builder.Property(x => x.SubtotalAmountNaira)
+            .HasColumnType("decimal(18,2)");
+
+        builder.Property(x => x.VATAmountNaira)
+            .HasColumnType("decimal(18,2)");
+
+        builder.Property(x => x.TotalAmountNaira)
+            .HasColumnType("decimal(18,2)");
+
         builder.Property(x => x.TransactionDate)
             .IsRequired();
 
@@ -65,9 +77,6 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
 
         builder.Property(x => x.CountryOfIncomeSource)
             .HasMaxLength(50);
-
-        builder.Property(x => x.ConversionRate)
-            .HasColumnType("decimal(18,6)");
 
         builder.Property(x => x.IsDeductible)
             .IsRequired(false);
@@ -92,7 +101,7 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
             .HasDatabaseName("IX_Bookkeepings_IsReconciled")
             .HasFilter("[IsReconciled] IS NOT NULL");
 
-            // Composite indexes
+        // Composite indexes
         builder.HasIndex(x => new { x.UserId, x.TaxFilingCaseId })
             .HasDatabaseName("IX_Bookkeepings_UserId_TaxFilingCaseId");
 

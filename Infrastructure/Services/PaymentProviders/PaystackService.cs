@@ -142,7 +142,7 @@ public class PaystackService : IPaymentProviderService
     {
         try
         {
-            var hash = ComputeHmacSha512Hash(_settings.WebhookSecret, payload);
+            var hash = ComputeHmacSha512Hash(_settings.SecretKey, payload);
             return hash.Equals(signature, StringComparison.OrdinalIgnoreCase);
         }
         catch (Exception ex)

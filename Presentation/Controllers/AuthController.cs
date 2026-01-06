@@ -71,7 +71,6 @@ public class AuthController : ControllerBase
 
         var userDtoMinimal = new UserDtoMinimal
         {
-            FromPath = result.FromPath,
             AccessToken = result.AccessToken,
             AccessTokenExpiration = result.AccessTokenExpiration
         };
@@ -229,7 +228,6 @@ public class AuthController : ControllerBase
 
         var userDtoMinimal = new UserDtoMinimal
         {
-            FromPath = result.FromPath,
             AccessToken = result.AccessToken,
             AccessTokenExpiration = result.AccessTokenExpiration
         };

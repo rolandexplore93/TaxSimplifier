@@ -42,12 +42,15 @@ public class InitializePaymentCommandValidator : AbstractValidator<InitializePay
     public InitializePaymentCommandValidator()
     {
         RuleFor(x => x.ServiceIntentId)
-            .NotEmpty().WithMessage("Service intent ID is required");
+        .NotEmpty().WithMessage("Service intent ID is required");
     }
 }
 
 public class InitializePaymentCommandHandler : IRequestHandler<InitializePaymentCommand, InitializePaymentResult>
 {
+    private const decimal MinimumAmountNGN = 50m;
+    private const string Currency = "NGN";
+
     private readonly IServiceIntentRepository _serviceIntentRepository;
     private readonly IPaymentSessionRepository _paymentSessionRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
@@ -123,6 +126,19 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
+        var existingSession = await _paymentSessionRepository.GetPendingByServiceIntentIdAsync(request.ServiceIntentId);
+        if (existingSession != null)
+        {
+            _logger.LogInfo("Returning existing payment session for ServiceIntent {ServiceIntentId}", request.ServiceIntentId);
+            return new InitializePaymentResult
+            {
+                PaymentReference = existingSession.PaymentReference,
+                AuthorizationUrl = $"https://checkout.paystack.com/{existingSession.ProviderReference}",
+                AccessCode = existingSession.ProviderReference ?? string.Empty,
+                PaymentSessionId = existingSession.Id
+            };
+        }
+
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)serviceIntent.SelectedPackage);
         if (fmtClass == null)
         {
@@ -134,11 +150,20 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         }
 
         var subtotalAmount = serviceIntent.PlanType == PlanType.PayOnce
-          ? fmtClass.CostForPayOnce
-                 : fmtClass.CostForFourInstallment;
+         ? fmtClass.CostForPayOnce
+      : fmtClass.CostForFourInstallment;
 
         var vatAmount = subtotalAmount * (_paymentSettings.VATRate / 100);
         var totalAmount = subtotalAmount + vatAmount;
+
+        if (totalAmount < MinimumAmountNGN)
+        {
+            throw new DomainException(
+                userMessage: $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
+                logMessage: $"Payment amount {totalAmount} is below minimum {MinimumAmountNGN}",
+                errorCode: "PAYMENT_AMOUNT_BELOW_MINIMUM",
+                statusCode: StatusCodes.BadRequestExceptionCode);
+        }
 
         var paymentReference = GeneratePaymentReference();
         var callbackUrl = $"{_paymentSettings.CallbackUrl}?reference={paymentReference}";
@@ -159,7 +184,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             TotalAmount = totalAmount,
             VATRate = _paymentSettings.VATRate,
             PaymentStatus = PaymentStatus.Initialized,
-            Currency = "NGN",
+            Currency = Currency,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -169,21 +194,25 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         var provider = _paymentProviderFactory.GetProvider(paymentSession.ProviderChannel);
         var metadata = new Dictionary<string, string>
         {
-            { "service_intent_id", serviceIntent.Id.ToString() },
-            { "user_id", userId.ToString() },
-            { "payment_session_id", paymentSession.Id.ToString() }
+      { "service_intent_id", serviceIntent.Id.ToString() },
+       { "user_id", userId.ToString() },
+     { "payment_session_id", paymentSession.Id.ToString() }
         };
 
         var initializationResponse = await provider.InitializePaymentAsync(
             userContext.Email ?? string.Empty,
             totalAmount,
-            paymentSession.Currency,
+            Currency,
             paymentReference,
             callbackUrl,
             metadata);
 
         if (!initializationResponse.Success)
         {
+            paymentSession.PaymentStatus = PaymentStatus.Failed;
+            paymentSession.ErrorMessage = "Failed to initialize with payment provider";
+            await _paymentSessionRepository.UpdateAsync(paymentSession);
+
             throw new DomainException(
                 userMessage: "Failed to initialize payment. Please try again",
                 logMessage: $"Payment provider failed to initialize payment for reference {paymentReference}",
@@ -202,7 +231,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             request.IpAddress,
             null,
             null,
-            $"Payment initiated: {paymentReference}, Amount: {totalAmount}",
+            $"Payment initiated: {paymentReference}, Amount: {totalAmount} {Currency}",
             AuditSeverity.Information);
 
         _logger.LogInfo("Payment initialized successfully: {PaymentReference}", paymentReference);

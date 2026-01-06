@@ -28,13 +28,16 @@ public class GetCurrentUserQueryValidator : AbstractValidator<GetCurrentUserQuer
 public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, UserDto?>
 {
     private readonly IUserIdentityService _userIdentityService;
+    private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly ILoggerManager _loggerManager;
 
     public GetCurrentUserQueryHandler(
         IUserIdentityService userIdentityService,
+        ISubscriptionRepository subscriptionRepository,
         ILoggerManager loggerManager)
     {
         _userIdentityService = userIdentityService;
+        _subscriptionRepository = subscriptionRepository;
         _loggerManager = loggerManager;
     }
 
@@ -42,6 +45,14 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
     {
         _loggerManager.LogInfo("Getting current user details for userId: {UserId}", request.UserId);
 
-        return await _userIdentityService.GetUserByIdAsync(request.UserId);
+        var userDto = await _userIdentityService.GetUserByIdAsync(request.UserId);
+
+        if (userDto != null)
+        {
+            var subscriptions = await _subscriptionRepository.GetUserSubscriptionsAsync(request.UserId);
+            userDto.TotalTaxReturnsSubscriptions = subscriptions.Count();
+        }
+
+        return userDto;
     }
 }

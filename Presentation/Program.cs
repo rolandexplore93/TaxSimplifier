@@ -4,6 +4,7 @@ using Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Presentation.DTO.Common.Responses.Validation;
 using Presentation.Filters;
+using Presentation.Helpers;
 using Presentation.Middlewares;
 using Presentation.Middlewares.RateLimitingOptions;
 using Serilog;
@@ -77,6 +78,9 @@ public class Program
                     options.SuppressModelStateInvalidFilter = true;
                 });
 
+            // Register Payment Configuration Validator
+            builder.Services.AddSingleton<PaymentConfigurationValidator>();
+
             // Learn more about configuring Swagger/OpenAPI at https://aka.ms/aspnetcore/swashbuckle
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen(options =>
@@ -113,11 +117,31 @@ public class Program
                         Array.Empty<string>()
                     }
                 });
+
+                var xmlFilename = $"{Assembly.GetExecutingAssembly().GetName().Name}.xml";
+                options.IncludeXmlComments(Path.Combine(AppContext.BaseDirectory, xmlFilename));
             });
 
             builder.Host.UseSerilog();
 
             var app = builder.Build();
+
+            // Validate Payment Configuration at Startup
+            using (var scope = app.Services.CreateScope())
+            {
+                var services = scope.ServiceProvider;
+                try
+                {
+                    var paymentValidator = services.GetRequiredService<PaymentConfigurationValidator>();
+                    paymentValidator.Validate();
+                }
+                catch (Exception ex)
+                {
+                    var logger = services.GetRequiredService<ILogger<Program>>();
+                    logger.LogCritical(ex, "Payment configuration validation failed! Application cannot start.");
+                    throw;
+                }
+            }
 
             // DATABASE INITIALIZATION: Run migrations and seeding on startup
             using (var scope = app.Services.CreateScope())

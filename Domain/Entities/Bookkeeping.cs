@@ -35,17 +35,17 @@ public class Bookkeeping : BaseEntity<Guid>
     public string? Description { get; set; }
 
     /// <summary>
-    /// Subtotal amount before VAT
+    /// Subtotal amount before VAT (in original currency)
     /// </summary>
     public decimal SubtotalAmount { get; set; }
 
     /// <summary>
-    /// VAT amount
+    /// VAT amount (in original currency)
     /// </summary>
     public decimal VATAmount { get; set; }
 
     /// <summary>
-    /// Total amount (Subtotal + VAT)
+    /// Total amount (Subtotal + VAT) in original currency
     /// </summary>
     public decimal TotalAmount { get; set; }
 
@@ -53,6 +53,26 @@ public class Bookkeeping : BaseEntity<Guid>
     /// Currency code (default: NGN)
     /// </summary>
     public string Currency { get; set; } = "NGN";
+
+    /// <summary>
+    /// Conversion rate from CBN CentralRate (null if currency is NGN)
+    /// </summary>
+    public decimal? ConversionRate { get; set; }
+
+    /// <summary>
+    /// Subtotal amount converted to Naira (null if currency is NGN)
+    /// </summary>
+    public decimal? SubtotalAmountNaira { get; set; }
+
+    /// <summary>
+    /// VAT amount converted to Naira (null if currency is NGN)
+    /// </summary>
+    public decimal? VATAmountNaira { get; set; }
+
+    /// <summary>
+    /// Total amount converted to Naira (null if currency is NGN)
+    /// </summary>
+    public decimal? TotalAmountNaira { get; set; }
 
     /// <summary>
     /// Date of the transaction
@@ -83,11 +103,6 @@ public class Bookkeeping : BaseEntity<Guid>
     /// Country where income was earned (for Inflow type)
     /// </summary>
     public string? CountryOfIncomeSource { get; set; }
-
-    /// <summary>
-    /// Conversion rate if income is from foreign country
-    /// </summary>
-    public decimal? ConversionRate { get; set; }
 
     /// <summary>
     /// Whether this expense is tax deductible
