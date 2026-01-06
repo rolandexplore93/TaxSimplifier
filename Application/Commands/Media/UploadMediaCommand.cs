@@ -163,7 +163,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
 
         _logger.LogInfo("Media file uploaded: {Id} for Bookkeeping {BookkeepingId}", media.Id, request.BookkeepingId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.DOCUMENT_UPLOADED,
             userId,
             userContext.Email,
@@ -171,7 +171,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             request.IpAddress,
             null,
             null,
-            $"File uploaded: {request.FileName} for Bookkeeping {request.BookkeepingId}",
+            request,
             AuditSeverity.Information);
 
         return new UploadMediaResult

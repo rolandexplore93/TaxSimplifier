@@ -8,6 +8,7 @@ using Domain.Entities;
 using Domain.Enums;
 using MediatR;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.TaxCategories;
 
@@ -15,6 +16,9 @@ namespace Application.Commands.TaxCategories;
 public class DeleteTaxCategoryCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategoryCommand, Unit>
@@ -71,15 +75,15 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
 
         _logger.LogWarning("Tax category deleted: {CategoryName} by user {UserId}", categoryName, userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.TAX_CATEGORY_DELETED,
             userId,
             userContext.Email,
             userContext.Roles,
-            userContext.IpAddress,
+            request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(request),
+            request,
             AuditSeverity.Warning);
 
         return Unit.Value;

@@ -8,7 +8,7 @@ using Presentation.DTO.Common;
 namespace Presentation.Controllers;
 
 [ApiController]
-[Route("api/admin/[controller]")]
+[Route("api/[controller]")]
 [Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
 public class AdminReferralController : ControllerBase
 {

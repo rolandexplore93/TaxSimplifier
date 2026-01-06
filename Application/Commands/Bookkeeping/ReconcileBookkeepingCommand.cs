@@ -96,7 +96,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             request.IsReconciled ? "reconciled" : "not reconciled",
             userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_RECONCILED : AuditActionTags.EXPENSE_BOOKKEEPING_RECONCILED,
             userId,
             userContext.Email,
@@ -104,7 +104,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             request.IpAddress,
             null,
             null,
-            $"Bookkeeping {request.BookkeepingId} marked as {(request.IsReconciled ? "reconciled" : "not reconciled")}",
+            request,
             AuditSeverity.Information);
 
         return Unit.Value;

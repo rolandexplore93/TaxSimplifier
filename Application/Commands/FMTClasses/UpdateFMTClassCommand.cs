@@ -51,6 +51,9 @@ public class UpdateFMTClassCommand : IRequest<Unit>
 
     [Required]
     public TaxReturnsPackageKey TaxReturnsPackageKey { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class UpdateFMTClassCommandValidator : AbstractValidator<UpdateFMTClassCommand>
@@ -182,15 +185,15 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
         _logger.LogInfo("FMT Class updated: {OldClassName} -> {NewClassName} ({PlanName}) by user {UserId}",
             oldClassName, fmtClass.ClassName, fmtClass.PlanName, userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.FMT_CLASS_UPDATED,
             userId,
             userContext.Email,
             userContext.Roles,
-            userContext.IpAddress,
+            request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(request),
+            request,
             AuditSeverity.Information);
 
         return Unit.Value;

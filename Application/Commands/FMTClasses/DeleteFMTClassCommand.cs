@@ -8,6 +8,7 @@ using Domain.Entities;
 using Domain.Enums;
 using MediatR;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.FMTClasses;
 
@@ -15,6 +16,9 @@ namespace Application.Commands.FMTClasses;
 public class DeleteFMTClassCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassCommand, Unit>
@@ -64,15 +68,15 @@ public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassComman
         _logger.LogWarning("FMT Class deleted: {ClassName} ({PlanName}) by user {UserId}",
             className, planName, userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.FMT_CLASS_DELETED,
             userId,
             userContext.Email,
             userContext.Roles,
-            userContext.IpAddress,
+            request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(request),
+            request,
             AuditSeverity.Warning);
 
         return Unit.Value;

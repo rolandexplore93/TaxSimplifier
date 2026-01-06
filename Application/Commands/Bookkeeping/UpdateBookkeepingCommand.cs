@@ -192,7 +192,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
 
         _logger.LogInfo("Bookkeeping record updated: {Id}", request.Id);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_UPDATED : AuditActionTags.EXPENSE_BOOKKEEPING_UPDATED,
             userId,
             userContext.Email,
@@ -200,7 +200,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             request.IpAddress,
             null,
             null,
-            $"Bookkeeping record updated: {request.Id}",
+            request,
             AuditSeverity.Information);
 
         return new UpdateBookkeepingResult

@@ -1,5 +1,6 @@
 using Application.Commands.TaxCategories;
 using Application.Queries.TaxCategories;
+using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,10 +14,12 @@ namespace Presentation.Controllers;
 public class TaxCategoriesController : ControllerBase
 {
     private readonly IMediator _mediator;
+    private readonly IUserIpAccessor _userIpAccessor;
 
-    public TaxCategoriesController(IMediator mediator)
+    public TaxCategoriesController(IMediator mediator, IUserIpAccessor userIpAccessor)
     {
         _mediator = mediator;
+        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -73,6 +76,7 @@ public class TaxCategoriesController : ControllerBase
     public async Task<ActionResult<BaseResponse<CreateTaxCategoryResult>>> Create(
         [FromBody] CreateTaxCategoryCommand command)
     {
+        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
 
         return CreatedAtAction(
@@ -97,6 +101,7 @@ public class TaxCategoriesController : ControllerBase
         [FromBody] UpdateTaxCategoryCommand command)
     {
         command.Id = id;
+        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<UpdateTaxCategoryResult>(
@@ -115,7 +120,11 @@ public class TaxCategoriesController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<ActionResult<BaseResponse<object>>> Delete(Guid id)
     {
-        var command = new DeleteTaxCategoryCommand { Id = id };
+        var command = new DeleteTaxCategoryCommand
+        {
+            Id = id,
+            IpAddress = _userIpAccessor.GetUserIp()
+        };
         await _mediator.Send(command);
 
         return Ok(new BaseResponse<object>(

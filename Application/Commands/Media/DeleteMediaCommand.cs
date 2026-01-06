@@ -109,7 +109,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
 
         _logger.LogInfo("Media file deleted: {Id}", request.Id);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.DOCUMENT_DELETED,
             userId,
             userContext.Email,
@@ -117,7 +117,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
             request.IpAddress,
             null,
             null,
-            $"File deleted: {media.OriginalFileName}",
+            new { request.Id, media.OriginalFileName },
             AuditSeverity.Warning);
 
         return Unit.Value;

@@ -50,15 +50,15 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, bool>
         {
             var userId = await _tokenService.RevokeTokenAsync(request.RefreshToken, request.IpAddress, "User logout");
             _loggerManager.LogInfo("User logged out successfully from IP: {IpAddress}", request.IpAddress);
-            await _auditService.LogAsync(
+            await _auditService.LogWithPayloadAsync(
                     AuditActionTags.USER_LOGOUT,
                     userId,
                     null,
-                    null, // userRole
+                    null,
                     request.IpAddress,
-                    null, // userAgent
-                    null, // taxProfileId
-                    null, // requestObject
+                    null,
+                    null,
+                    null,
                     AuditSeverity.Information
                 );
             return true;

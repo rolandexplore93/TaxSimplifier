@@ -11,16 +11,16 @@ using Presentation.DTO.Common;
 namespace Presentation.Controllers;
 
 [ApiController]
-[Route("api/admin/exchange-rates")]
+[Route("api/exchange-rates")]
 [Authorize(Roles = "Admin")]
-public class AdminExchangeRateController : ControllerBase
+public class ExchangeRateController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILoggerManager _logger;
     private readonly ICurrentUserService _currentUserService;
     private readonly IUserIpAccessor _userIpAccessor;
 
-    public AdminExchangeRateController(
+    public ExchangeRateController(
         IMediator mediator,
         ILoggerManager logger,
         ICurrentUserService currentUserService,

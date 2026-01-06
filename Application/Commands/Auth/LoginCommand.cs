@@ -90,7 +90,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
         if (userDto == null)
         {
-            await _auditService.LogAsync(
+            await _auditService.LogWithPayloadAsync(
                 AuditActionTags.USER_LOGIN_FAILED,
                 null,
                 request.Email,
@@ -98,7 +98,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 request.IpAddress,
                 null,
                 null,
-                null,
+                new { request.Email },
                 AuditSeverity.Information
             );
 
@@ -120,7 +120,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
         _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
                 AuditActionTags.USER_LOGIN_SUCCESS,
                 userDto.UserId,
                 request.Email,
@@ -128,7 +128,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 request.IpAddress,
                 null,
                 null,
-                null,
+                new { request.Email },
                 AuditSeverity.Information
             );
 

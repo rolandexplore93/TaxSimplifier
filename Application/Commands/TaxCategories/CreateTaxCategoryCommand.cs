@@ -11,6 +11,7 @@ using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.TaxCategories;
 
@@ -24,6 +25,9 @@ public class CreateTaxCategoryCommand : IRequest<CreateTaxCategoryResult>
 
     [MaxLength(255)]
     public string? Description { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreateTaxCategoryResult
@@ -101,15 +105,15 @@ public class CreateTaxCategoryCommandHandler : IRequestHandler<CreateTaxCategory
 
         _logger.LogInfo("Tax category created: {CategoryName} by user {UserId}", taxCategory.CategoryName, userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.TAX_CATEGORY_CREATED,
             userId,
             userContext.Email,
             userContext.Roles,
-            userContext.IpAddress,
+            request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(request),
+            request,
             AuditSeverity.Information);
 
         return new CreateTaxCategoryResult

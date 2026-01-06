@@ -103,7 +103,7 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
         _logger.LogInfo("Exchange rate updated: {CurrencyCode} on {RateDate}, CentralRate changed from {OldRate} to {NewRate}",
             exchangeRate.CurrencyCode, exchangeRate.RateDate, oldCentralRate, request.CentralRate);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.EXCHANGE_RATE_UPDATED,
             request.AdminUserId,
             null,
@@ -111,7 +111,7 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
             request.IpAddress,
             null,
             null,
-            $"Exchange rate updated: {exchangeRate.CurrencyCode} on {exchangeRate.RateDate:yyyy-MM-dd}, CentralRate: {oldCentralRate} -> {request.CentralRate}",
+            request,
             AuditSeverity.Information);
 
         return Unit.Value;

@@ -25,14 +25,12 @@ public class CurrentUserService : ICurrentUserService
         var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         var email = httpContext.User.FindFirst(ClaimTypes.Email)?.Value;
         var roles = httpContext.User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
-        var ipAddress = httpContext.Connection.RemoteIpAddress?.ToString();
 
         var userContext = new UserContext
         {
             UserId = string.IsNullOrEmpty(userId) ? null : Guid.Parse(userId),
             Email = email,
-            Roles = roles,
-            IpAddress = ipAddress
+            Roles = roles
         };
 
         return Task.FromResult<UserContext?>(userContext);

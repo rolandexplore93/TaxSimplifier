@@ -297,7 +297,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         _logger.LogInfo("Bookkeeping record created: {Id} for TaxFilingCase {TaxFilingCaseId}",
             bookkeeping.Id, request.TaxFilingCaseId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             request.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_ADDED : AuditActionTags.EXPENSE_BOOKKEEPING_ADDED,
             userId,
             userContext.Email,
@@ -305,7 +305,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             request.IpAddress,
             null,
             null,
-            $"Bookkeeping {request.BookkeepingType} record created: {bookkeeping.Id}",
+            request,
             AuditSeverity.Information);
 
         return new CreateBookkeepingResult

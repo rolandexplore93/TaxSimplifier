@@ -202,7 +202,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         _logger.LogInfo("Bank statement uploaded: {Id} for {Month}/{Year}",
             bankStatement.Id, request.Month, request.Year);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.BANK_STATEMENT_UPLOADED,
             userId,
             userContext.Email,
@@ -210,7 +210,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             request.IpAddress,
             null,
             null,
-            $"Bank statement uploaded: {request.BankName} - {GetMonthName(request.Month)} {request.Year}",
+            request,
             AuditSeverity.Information);
 
         return new UploadBankStatementResult

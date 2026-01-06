@@ -106,7 +106,7 @@ public class MarkExpenseAsDeductibleCommandHandler : IRequestHandler<MarkExpense
               request.IsDeductible ? "deductible" : "non-deductible",
              userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.EXPENSE_BOOKKEEPING_MARKED_DEDUCTIBLE,
             userId,
             userContext.Email,
@@ -114,7 +114,7 @@ public class MarkExpenseAsDeductibleCommandHandler : IRequestHandler<MarkExpense
             request.IpAddress,
             null,
             null,
-            $"Expense {request.BookkeepingId} marked as {(request.IsDeductible ? "deductible" : "non-deductible")}",
+            request,
             AuditSeverity.Information);
 
         return Unit.Value;

@@ -1,3 +1,4 @@
+using Application.Common;
 using Application.Common.Logging;
 using Application.Interfaces;
 using Domain.Common;
@@ -41,7 +42,7 @@ public class AuditService : IAuditService
                 IpAddress = ipAddress,
                 UserAgent = userAgent,
                 TaxProfileId = taxProfileId,
-                RequestObject = requestObject != null ? JsonSerializer.Serialize(requestObject) : null,
+                RequestObject = requestObject,
                 Severity = severity
             };
 
@@ -51,8 +52,34 @@ public class AuditService : IAuditService
         }
         catch (Exception ex)
         {
+            _logger.LogError("Failed to create audit log for action {ActionTag}", ex, actionTag);
             throw;
         }
+    }
+
+    public async Task LogWithPayloadAsync(
+        string actionTag,
+        Guid? userId = null,
+        string? userEmail = null,
+        List<string>? userRoles = null,
+        string? ipAddress = null,
+        string? userAgent = null,
+        Guid? taxProfileId = null,
+        object? requestPayload = null,
+        AuditSeverity severity = AuditSeverity.Information)
+    {
+        var sanitizedPayload = AuditPayloadSanitizer.Sanitize(requestPayload);
+
+        await LogAsync(
+            actionTag,
+            userId,
+            userEmail,
+            userRoles,
+            ipAddress,
+            userAgent,
+            taxProfileId,
+            sanitizedPayload,
+            severity);
     }
 
     public async Task<IEnumerable<AuditLog>> GetAuditLogsAsync(

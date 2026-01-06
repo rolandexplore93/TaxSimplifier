@@ -27,6 +27,9 @@ public class UpdateTaxCategoryCommand : IRequest<UpdateTaxCategoryResult>
 
     [MaxLength(255)]
     public string? Description { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class UpdateTaxCategoryResult
@@ -127,15 +130,15 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
         _logger.LogInfo("Tax category updated: {OldName} -> {NewName} by user {UserId}",
             oldName, taxCategory.CategoryName, userId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.TAX_CATEGORY_UPDATED,
             userId,
             userContext.Email,
             userContext.Roles,
-            userContext.IpAddress,
+            request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(request),
+            request,
             AuditSeverity.Information);
 
         return new UpdateTaxCategoryResult

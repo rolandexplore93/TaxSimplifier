@@ -56,7 +56,7 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         {
             UserId = userContext.UserId.Value,
             Roles = userContext.Roles.ToList(),
-            IpAddress = userContext.IpAddress,
+            //IpAddress = userContext.IpAddress,
             ResourceId = GetResourceId(request),
             ResourceOwnerId = GetResourceOwnerId(request)
         };
@@ -172,5 +172,4 @@ public class UserContext
     public Guid? UserId { get; set; }
     public string? Email { get; set; }
     public List<string> Roles { get; set; } = new();
-    public string? IpAddress { get; set; }
 }

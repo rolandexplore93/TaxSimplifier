@@ -85,15 +85,15 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
 
         _loggerManager.LogInfo("Password changed successfully for user: {UserId}", request.UserId);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             Domain.Enums.AuditActionTags.PASSWORD_CHANGED,
             request.UserId,
             null,
             null,
+            request.IpAddress,
             null,
             null,
-            null,
-            null,
+            new { request.UserId },
             Domain.Entities.AuditSeverity.Information
         );
 

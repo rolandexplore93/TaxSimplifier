@@ -11,6 +11,7 @@ using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Application.Commands.FMTClasses;
 
@@ -51,6 +52,9 @@ public class CreateFMTClassCommand : IRequest<CreateFMTClassResult>
 
     [Required]
     public TaxReturnsPackageKey TaxReturnsPackageKey { get; set; }
+
+    [JsonIgnore]
+    public string? IpAddress { get; set; }
 }
 
 public class CreateFMTClassResult
@@ -209,15 +213,28 @@ public class CreateFMTClassCommandHandler : IRequestHandler<CreateFMTClassComman
         _logger.LogInfo("FMT Class created: {ClassName} ({PlanName}) in category {CategoryName} by user {UserId}",
             fmtClass.ClassName, fmtClass.PlanName, taxCategory.CategoryName, userId);
 
-        await _auditService.LogAsync(
+        var auditPayload = new
+        {
+            request.TaxCategoryId,
+            request.ClassName,
+            request.PlanName,
+            request.Description,
+            request.GrossIncomeFrom,
+            request.GrossIncomeTo,
+            request.CostForFourInstallment,
+            request.CostForPayOnce,
+            request.TaxReturnsPackageKey
+        };
+
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.FMT_CLASS_CREATED,
             userId,
             userContext.Email,
             userContext.Roles,
-            userContext.IpAddress,
+            request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(request),
+            request,
             AuditSeverity.Information);
 
         return new CreateFMTClassResult

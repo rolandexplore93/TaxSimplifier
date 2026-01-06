@@ -121,7 +121,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
             _loggerManager.LogError("Failed to credit activation bonus", ex);
         }
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.EMAIL_CONFIRMED,
             userDto.UserId,
             userDto.Email,

@@ -358,7 +358,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             }
         }
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.USER_REGISTERED,
             userId,
             request.Email,
@@ -366,7 +366,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             request.IpAddress,
             null,
             null,
-            JsonSerializer.Serialize(SanitizeRequestForAudit(request)),
+            request,
             AuditSeverity.Information
         );
 

@@ -129,7 +129,7 @@ public class AddExchangeRateCommandHandler : IRequestHandler<AddExchangeRateComm
         _logger.LogInfo("Exchange rate added: {CurrencyCode} on {RateDate} with CentralRate {CentralRate}",
             currencyCode, rateDate, request.CentralRate);
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
             AuditActionTags.EXCHANGE_RATE_ADDED,
             request.AdminUserId,
             null,
@@ -137,7 +137,7 @@ public class AddExchangeRateCommandHandler : IRequestHandler<AddExchangeRateComm
             request.IpAddress,
             null,
             null,
-            $"Exchange rate added: {currencyCode} on {rateDate:yyyy-MM-dd}, CentralRate: {request.CentralRate}",
+            request,
             AuditSeverity.Information);
 
         return new AddExchangeRateResult
