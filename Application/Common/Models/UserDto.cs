@@ -18,6 +18,8 @@ public class UserDto
     public DateTime CreatedAt { get; set; }
     public bool IsActive { get; set; }
     public int TotalTaxReturnsSubscriptions { get; set; }
+    public string? TIN { get; set; }
+    public string? NIN { get; set; }
 }
 
 public class UserDtoMinimal

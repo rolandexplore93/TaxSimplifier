@@ -47,12 +47,6 @@ public class AuthController : ControllerBase
         return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email to confirm your account.", null));
     }
 
-    /// <summary>
-    /// Login with email and password
-    /// </summary>
-    /// <remarks>
-    /// SECURITY: Refresh token is set as HttpOnly cookie (not in response body)
-    /// </remarks>
     [HttpPost("login")]
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> Login([FromBody] LoginCommand command)
     {
@@ -79,11 +73,8 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Refresh access token using refresh token from HttpOnly cookie
+    /// Refresh access token using refresh token
     /// </summary>
-    /// <remarks>
-    /// SECURITY: Reads refresh token from HttpOnly cookie (not from request body)
-    /// </remarks>
     [HttpPost("refresh-token")]
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> RefreshToken()
     {
@@ -124,12 +115,6 @@ public class AuthController : ControllerBase
             userDtoMinimal));
     }
 
-    /// <summary>
-    /// Logout and revoke refresh token
-    /// </summary>
-    /// <remarks>
-    /// SECURITY: Reads refresh token from HttpOnly cookie and clears it
-    /// </remarks>
     [Authorize]
     [HttpPost("logout")]
     public async Task<ActionResult<BaseResponse<object>>> Logout()
@@ -176,9 +161,6 @@ public class AuthController : ControllerBase
         return BadRequest(new BaseResponse<object>(false, "We are sorry, the requested action cannot be completed due to technical reasons. Please try again later or contact our support team..", null));
     }
 
-    /// <summary>
-    /// Reset password using reset token
-    /// </summary>
     [HttpPost("reset-password")]
     public async Task<ActionResult<BaseResponse<object>>> ResetPassword([FromBody] ResetPasswordCommand command)
     {
@@ -187,9 +169,6 @@ public class AuthController : ControllerBase
         return Ok(new BaseResponse<object>(true, "Password reset successful. You can now login with your new password.", null));
     }
 
-    /// <summary>
-    /// Change password for authenticated user
-    /// </summary>
     [Authorize]
     [HttpPost("change-password")]
     public async Task<ActionResult<BaseResponse<object>>> ChangePassword([FromBody] ChangePasswordCommand command)
@@ -206,13 +185,6 @@ public class AuthController : ControllerBase
         return Ok(new BaseResponse<object>(true, "Password changed successfully", null));
     }
 
-    /// <summary>
-    /// Confirm email address
-    /// </summary>
-    /// <remarks>
-    /// AUTO-LOGIN: After email confirmation, user is automatically logged in
-    /// SECURITY: Refresh token is set as HttpOnly cookie
-    /// </remarks>
     [HttpPost("confirm-email")]
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
@@ -238,9 +210,6 @@ public class AuthController : ControllerBase
             userDtoMinimal));
     }
 
-    /// <summary>
-    /// Resend email confirmation
-    /// </summary>
     [HttpPost("resend-confirmation")]
     public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
     {
@@ -250,9 +219,6 @@ public class AuthController : ControllerBase
         return Ok(new BaseResponse<object>(true, "We have sent a new confirmation link to your email address.", null));
     }
 
-    /// <summary>
-    /// Verify if a token is valid
-    /// </summary>
     [HttpPost("verify-token")]
     public async Task<ActionResult<BaseResponse<VerifyTokenResult>>> VerifyToken([FromBody] VerifyTokenQuery query)
     {
@@ -293,7 +259,7 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Enable two-factor authentication - Step 1: Get QR code
+    /// Enable two-factor authentication (Get QR code)
     /// </summary>
     [Authorize]
     [HttpPost("2fa/enable")]

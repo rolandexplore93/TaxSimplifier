@@ -71,6 +71,7 @@ public class IdentityService : IUserIdentityService
             LastName = request.LastName,
             PhoneNumber = request.PhoneNumber,
             CountryCode = request.CountryCode,
+            TIN = request.TIN,
             EmailConfirmed = false,
             CreatedAt = DateTime.UtcNow,
             FromPath = request.FromPath,
@@ -142,7 +143,9 @@ public class IdentityService : IUserIdentityService
                 FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
                 Roles = roles.ToList(),
                 CreatedAt = user.CreatedAt,
-                IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
+                IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+                TIN = user.TIN,
+                NIN = user.NIN
             };
         }
 
@@ -199,7 +202,9 @@ public class IdentityService : IUserIdentityService
                     FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
                     Roles = roles.ToList(),
                     CreatedAt = user.CreatedAt,
-                    IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
+                    IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+                    TIN = user.TIN,
+                    NIN = user.NIN
                 };
             }
 
@@ -232,7 +237,9 @@ public class IdentityService : IUserIdentityService
                 FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
                 Roles = roles2.ToList(),
                 CreatedAt = user.CreatedAt,
-                IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
+                IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+                TIN = user.TIN,
+                NIN = user.NIN
             };
         }
         catch (System.Security.Cryptography.CryptographicException)
@@ -378,7 +385,9 @@ public class IdentityService : IUserIdentityService
             FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
             Roles = roles.ToList(),
             CreatedAt = user.CreatedAt,
-            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
+            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+            TIN = user.TIN,
+            NIN = user.NIN
         };
     }
 
@@ -405,7 +414,9 @@ public class IdentityService : IUserIdentityService
             FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
             Roles = roles.ToList(),
             CreatedAt = user.CreatedAt,
-            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow
+            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+            TIN = user.TIN,
+            NIN = user.NIN
         };
     }
 
@@ -432,7 +443,9 @@ public class IdentityService : IUserIdentityService
                 FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
                 Roles = roles.ToList(),
                 CreatedAt = user.CreatedAt,
-                IsActive = isActive
+                IsActive = isActive,
+                TIN = user.TIN,
+                NIN = user.NIN
             });
         }
 

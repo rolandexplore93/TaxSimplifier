@@ -22,7 +22,7 @@ public class AdminReferralController : ControllerBase
     }
 
     /// <summary>
-    /// Generate referral code for a specific user (Admin operation)
+    /// Generate referral code for a specific user
     /// </summary>
     [HttpPost("generate-code/{userId}")]
     public async Task<ActionResult<BaseResponse<GenerateReferralCodeResult>>> GenerateCodeForUser(Guid userId)
@@ -99,7 +99,7 @@ public class AdminReferralController : ControllerBase
     }
 
     /// <summary>
-    /// Get user's referral statistics (Admin view)
+    /// Get user's referral statistics
     /// </summary>
     [HttpGet("users/{userId}/referrals")]
     public async Task<ActionResult<BaseResponse<GetUserReferralsResult>>> GetUserReferrals(Guid userId)
@@ -118,7 +118,7 @@ public class AdminReferralController : ControllerBase
     }
 
     /// <summary>
-    /// Get user's account balance (Admin view)
+    /// Get user's account balance
     /// </summary>
     [HttpGet("users/{userId}/balance")]
     public async Task<ActionResult<BaseResponse<GetReferralAccountBalanceResult>>> GetUserBalance(Guid userId)
