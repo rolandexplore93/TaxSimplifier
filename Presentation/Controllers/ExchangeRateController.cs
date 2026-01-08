@@ -33,7 +33,7 @@ public class ExchangeRateController : ControllerBase
     }
 
     /// <summary>
-    /// Add a new CBN exchange rate (Admin only)
+    /// Add a new CBN exchange rate
     /// </summary>
     [HttpPost]
     [ProducesResponseType(typeof(BaseResponse<AddExchangeRateResult>), StatusCodes.Status201Created)]
@@ -42,13 +42,36 @@ public class ExchangeRateController : ControllerBase
     public async Task<ActionResult<BaseResponse<AddExchangeRateResult>>> AddExchangeRate([FromBody] AddExchangeRateCommand command)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
-        command.AdminUserId = userContext?.UserId ?? Guid.Empty;
+        command.UserId = userContext?.UserId;
+        command.Roles = userContext?.Roles;
         command.IpAddress = _userIpAccessor.GetUserIp();
 
         var result = await _mediator.Send(command);
 
         return StatusCode(StatusCodes.Status201Created,
             new BaseResponse<AddExchangeRateResult>(true, "Exchange rate added successfully", result));
+    }
+
+    /// <summary>
+    /// Bulk add CBN exchange rates
+    /// </summary>
+    /// <remarks>
+    /// Upload up to 100 exchange rates at once.
+    /// </remarks>
+    [HttpPost("bulk")]
+    [ProducesResponseType(typeof(BaseResponse<AddBulkExchangeRatesResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<ActionResult<BaseResponse<AddBulkExchangeRatesResult>>> AddBulkExchangeRates(
+        [FromBody] AddBulkExchangeRatesCommand command,
+        CancellationToken cancellationToken)
+    {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        command.UserId = userContext?.UserId;
+        command.Roles = userContext?.Roles;
+        command.IpAddress = _userIpAccessor.GetUserIp();
+
+        var result = await _mediator.Send(command, cancellationToken);
+        return Ok(new BaseResponse<AddBulkExchangeRatesResult>(true, "Exchange rates added successfully", result));
     }
 
     /// <summary>
@@ -72,7 +95,7 @@ public class ExchangeRateController : ControllerBase
     }
 
     /// <summary>
-    /// Get exchange rates with optional filtering (Admin only)
+    /// Get exchange rates with optional filtering
     /// </summary>
     [HttpGet]
     [ProducesResponseType(typeof(BaseResponse<GetExchangeRatesResult>), StatusCodes.Status200OK)]

@@ -74,6 +74,7 @@ public static class AuditActionTags
     public const string EXCHANGE_RATE_ADDED = "EXCHANGE_RATE_ADDED";
     public const string EXCHANGE_RATE_UPDATED = "EXCHANGE_RATE_UPDATED";
     public const string EXCHANGE_RATE_DELETED = "EXCHANGE_RATE_DELETED";
+    public const string EXCHANGE_RATES_BULK_ADDED = "EXCHANGE_RATES_BULK_ADDED";
 
     // Tax Category Management (Admin Operations)
     public const string TAX_CATEGORY_CREATED = "TAX_CATEGORY_CREATED";

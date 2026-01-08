@@ -35,7 +35,9 @@ public class AddExchangeRateCommand : IRequest<AddExchangeRateResult>
     public decimal SellingRate { get; set; }
 
     [JsonIgnore]
-    public Guid AdminUserId { get; set; }
+    public Guid? UserId { get; set; }
+    [JsonIgnore]
+    public List<string>? Roles { get; set; } = new();
 
     [JsonIgnore]
     public string? IpAddress { get; set; }
@@ -131,9 +133,9 @@ public class AddExchangeRateCommandHandler : IRequestHandler<AddExchangeRateComm
 
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.EXCHANGE_RATE_ADDED,
-            request.AdminUserId,
+            request.UserId,
             null,
-            new List<string> { "Admin" },
+            request.Roles,
             request.IpAddress,
             null,
             null,
