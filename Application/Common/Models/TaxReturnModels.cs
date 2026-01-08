@@ -1,29 +1,28 @@
 namespace Application.Common.Models;
 
-public class TaxProfileCardResult
+public class GetTaxReturnsResult
 {
-    public Guid Id { get; set; }
-    public string ReferenceNumber { get; set; }
-    public string Type { get; set; }
-    public string TypeDisplayName { get; set; }
+    public List<TaxReturnYearGroup> TaxReturnsByYear { get; set; } = new();
+    public int TotalProfiles { get; set; }
+}
+
+public class TaxReturnYearGroup
+{
+    public int TaxYear { get; set; }
+    public List<TaxProfileSummary> TaxProfiles { get; set; } = new();
+}
+
+public class TaxProfileSummary
+{
+    public Guid TaxFilingCaseId { get; set; }
+    public string InternalReferenceNo { get; set; }
+    public string TaxCategoryName { get; set; }
+    public string PlanType { get; set; }
     public string SubscriptionStatus { get; set; }
     public decimal SubscriptionBalance { get; set; }
     public string TaxFilingStatus { get; set; }
-    public DateTime? NextPaymentDue { get; set; }
-    public string FmtClass { get; set; }
-    public int TaxYear { get; set; }
-    public bool IsFreeTrial { get; set; }
-    public bool CanEdit { get; set; }
-    public bool HasMissingDocuments { get; set; }
-    public int TotalBookkeepingEntries { get; set; }
-    public int EntriesWithoutReceipts { get; set; }
-}
-
-public class GetTaxReturnsByYearResult
-{
-    public int Year { get; set; }
-    public List<TaxProfileCardResult> TaxProfiles { get; set; } = new();
-    public int TotalProfiles { get; set; }
+    public DateTime? NextPaymentDueDate { get; set; }
+    public string FMTClassName { get; set; }
 }
 
 public class GetTaxReturnDetailResult

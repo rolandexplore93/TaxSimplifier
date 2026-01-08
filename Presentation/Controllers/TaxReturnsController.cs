@@ -19,22 +19,25 @@ public class TaxReturnsController : ControllerBase
         _mediator = mediator;
     }
 
+    /// <summary>
+    /// Get all tax returns for the current user, grouped by year (current year first)
+    /// </summary>
     [HttpGet]
-    [ResponseCache(Duration = 600)]
-    public async Task<ActionResult<BaseResponse<GetTaxReturnsByYearResult>>> GetTaxReturns(
-      [FromQuery] int? year = null)
+    public async Task<ActionResult<BaseResponse<GetTaxReturnsResult>>> GetTaxReturns()
     {
-        var query = new GetTaxReturnsByYearQuery { Year = year };
+        var query = new GetTaxReturnsQuery();
         var result = await _mediator.Send(query);
 
-        return Ok(new BaseResponse<GetTaxReturnsByYearResult>(
+        return Ok(new BaseResponse<GetTaxReturnsResult>(
             true,
             "Tax returns retrieved successfully",
             result));
     }
 
+    /// <summary>
+    /// Get detailed information for a specific tax filing case
+    /// </summary>
     [HttpGet("{taxFilingCaseId}")]
-    [ResponseCache(Duration = 300)]
     public async Task<ActionResult<BaseResponse<GetTaxReturnDetailResult>>> GetTaxReturnDetail(Guid taxFilingCaseId)
     {
         var query = new GetTaxReturnDetailQuery { TaxFilingCaseId = taxFilingCaseId };
