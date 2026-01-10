@@ -35,6 +35,8 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly IBookkeepingRepository _bookkeepingRepository;
+    private readonly IBookkeepingItemRepository _bookkeepingItemRepository;
+    private readonly IMediaRepository _mediaRepository;
     private readonly IBankStatementRepository _bankStatementRepository;
     private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
     private readonly ICurrentUserService _currentUserService;
@@ -45,6 +47,8 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         ISubscriptionRepository subscriptionRepository,
         IFMTClassRepository fmtClassRepository,
         IBookkeepingRepository bookkeepingRepository,
+        IBookkeepingItemRepository bookkeepingItemRepository,
+        IMediaRepository mediaRepository,
         IBankStatementRepository bankStatementRepository,
         IFeatureEntitlementRepository featureEntitlementRepository,
         ICurrentUserService currentUserService,
@@ -54,6 +58,8 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         _subscriptionRepository = subscriptionRepository;
         _fmtClassRepository = fmtClassRepository;
         _bookkeepingRepository = bookkeepingRepository;
+        _bookkeepingItemRepository = bookkeepingItemRepository;
+        _mediaRepository = mediaRepository;
         _bankStatementRepository = bankStatementRepository;
         _featureEntitlementRepository = featureEntitlementRepository;
         _currentUserService = currentUserService;
@@ -102,28 +108,42 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
 
         var bookkeepingEntries = await _bookkeepingRepository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
 
-        var incomeEntries = bookkeepingEntries
-            .Where(x => x.BookkeepingType == BookkeepingType.Inflow)
-            .Select(MapToBookkeepingEntryResult)
-            .ToList();
+        var incomeEntries = new List<BookkeepingResult>();
+        var expenseEntries = new List<BookkeepingResult>();
+        decimal totalDeductibleAmount = 0;
 
-        var expenseEntries = bookkeepingEntries
-            .Where(x => x.BookkeepingType == BookkeepingType.Expense)
-            .Select(MapToBookkeepingEntryResult)
-            .ToList();
+        foreach (var entry in bookkeepingEntries)
+        {
+            var result = await MapToBookkeepingResultAsync(entry, cancellationToken);
+
+            if (entry.BookkeepingType == BookkeepingType.Inflow)
+            {
+                incomeEntries.Add(result);
+            }
+            else
+            {
+                expenseEntries.Add(result);
+
+                // Calculate deductible amount from items
+                if (result.Items != null)
+                {
+                    totalDeductibleAmount += result.Items
+                        .Where(i => i.IsDeductible == true)
+                        .Sum(i => i.Amount);
+                }
+            }
+        }
 
         var bankStatements = await _bankStatementRepository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
 
-        var summary = new BookkeepingSummaryResult
+        var summary = new BookkeepingSummary
         {
-            TotalIncomeEntries = incomeEntries.Count,
-            TotalExpenseEntries = expenseEntries.Count,
-            TotalIncomeAmount = incomeEntries.Sum(x => x.TotalAmount),
+            TotalInflowCount = incomeEntries.Count,
+            TotalExpenseCount = expenseEntries.Count,
+            TotalInflowAmount = incomeEntries.Sum(x => x.TotalAmount),
             TotalExpenseAmount = expenseEntries.Sum(x => x.TotalAmount),
-            NetIncome = incomeEntries.Sum(x => x.TotalAmount) - expenseEntries.Sum(x => x.TotalAmount),
-            IncomeEntriesWithoutReceipts = incomeEntries.Count(x => !x.IsFileUploaded),
-            ExpenseEntriesWithoutReceipts = expenseEntries.Count(x => !x.IsFileUploaded),
-            HasMissingDocuments = bookkeepingEntries.Any(x => !x.IsFileUploaded)
+            TotalDeductibleAmount = totalDeductibleAmount,
+            NetAmount = incomeEntries.Sum(x => x.TotalAmount) - expenseEntries.Sum(x => x.TotalAmount)
         };
 
         var featureLimits = await GetFeatureLimitsAsync(subscription.Id, summary);
@@ -154,23 +174,60 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         };
     }
 
-    private BookkeepingEntryResult MapToBookkeepingEntryResult(Domain.Entities.Bookkeeping entry)
+    private async Task<BookkeepingResult> MapToBookkeepingResultAsync(Domain.Entities.Bookkeeping entry, CancellationToken cancellationToken)
     {
-        return new BookkeepingEntryResult
+        // Get items for expense type
+        List<BookkeepingItemResult>? items = null;
+        if (entry.BookkeepingType == BookkeepingType.Expense)
+        {
+            var bookkeepingItems = await _bookkeepingItemRepository.GetByBookkeepingIdAsync(entry.Id, cancellationToken);
+            if (bookkeepingItems.Any())
+            {
+                items = bookkeepingItems.Select(i => new BookkeepingItemResult
+                {
+                    Id = i.Id,
+                    ItemName = i.ItemName,
+                    Amount = i.Amount,
+                    IsDeductible = i.IsDeductible
+                }).ToList();
+            }
+        }
+
+        // Get file URL if uploaded
+        string? fileUrl = null;
+        if (entry.IsFileUploaded)
+        {
+            var media = await _mediaRepository.FirstOrDefaultAsync(
+                m => m.BookkeepingId == entry.Id && !m.IsFileDeleted,
+                cancellationToken);
+            fileUrl = media?.FileUrl;
+        }
+
+        return new BookkeepingResult
         {
             Id = entry.Id,
+            BookkeepingType = entry.BookkeepingType,
             Category = entry.Category,
             Description = entry.Description,
+            Currency = entry.Currency,
             SubtotalAmount = entry.SubtotalAmount,
             VATAmount = entry.VATAmount,
             TotalAmount = entry.TotalAmount,
+            ConversionRate = entry.ConversionRate,
+            SubtotalAmountNaira = entry.SubtotalAmountNaira,
+            VATAmountNaira = entry.VATAmountNaira,
+            TotalAmountNaira = entry.TotalAmountNaira,
             TransactionDate = entry.TransactionDate,
-            IsFileUploaded = entry.IsFileUploaded,
-            HasDeductibleItems = entry.HasDeductibleItems,
-            IsReconciled = entry.IsReconciled,
             SourceOfIncome = entry.SourceOfIncome,
             CountryOfIncomeSource = entry.CountryOfIncomeSource,
-            CreatedAt = entry.CreatedAt
+            HasDeductibleItems = entry.HasDeductibleItems,
+            IsReconciled = entry.IsReconciled,
+            IsFileUploaded = entry.IsFileUploaded,
+            FileUrl = fileUrl,
+            NumberOfItems = entry.NumberOfItems,
+            Items = items,
+            CreatedAt = entry.CreatedAt,
+            ModifiedAt = entry.ModifiedAt
         };
     }
 
@@ -212,7 +269,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
 
     private async Task<FeatureLimitResult> GetFeatureLimitsAsync(
         Guid subscriptionId,
-        BookkeepingSummaryResult summary)
+        BookkeepingSummary summary)
     {
         var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
             subscriptionId,
@@ -225,8 +282,8 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 IsFreeTrial = false,
                 MaxIncomeEntries = null,
                 MaxExpenseEntries = null,
-                CurrentIncomeCount = summary.TotalIncomeEntries,
-                CurrentExpenseCount = summary.TotalExpenseEntries,
+                CurrentIncomeCount = summary.TotalInflowCount,
+                CurrentExpenseCount = summary.TotalExpenseCount,
                 CanAddIncome = false,
                 CanAddExpense = false,
                 Message = "Bookkeeping feature not available on your current plan"
@@ -240,8 +297,8 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 IsFreeTrial = false,
                 MaxIncomeEntries = null,
                 MaxExpenseEntries = null,
-                CurrentIncomeCount = summary.TotalIncomeEntries,
-                CurrentExpenseCount = summary.TotalExpenseEntries,
+                CurrentIncomeCount = summary.TotalInflowCount,
+                CurrentExpenseCount = summary.TotalExpenseCount,
                 CanAddIncome = true,
                 CanAddExpense = true,
                 Message = "Unlimited bookkeeping entries"
@@ -255,10 +312,10 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             IsFreeTrial = true,
             MaxIncomeEntries = limitPerType,
             MaxExpenseEntries = limitPerType,
-            CurrentIncomeCount = summary.TotalIncomeEntries,
-            CurrentExpenseCount = summary.TotalExpenseEntries,
-            CanAddIncome = summary.TotalIncomeEntries < limitPerType,
-            CanAddExpense = summary.TotalExpenseEntries < limitPerType,
+            CurrentIncomeCount = summary.TotalInflowCount,
+            CurrentExpenseCount = summary.TotalExpenseCount,
+            CanAddIncome = summary.TotalInflowCount < limitPerType,
+            CanAddExpense = summary.TotalExpenseCount < limitPerType,
             Message = $"Free trial: {limitPerType} income + {limitPerType} expense entries"
         };
     }

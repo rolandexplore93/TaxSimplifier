@@ -1,3 +1,5 @@
+using Domain.Enums;
+
 namespace Application.Common.Models;
 
 public class GetTaxReturnsResult
@@ -28,9 +30,9 @@ public class TaxProfileSummary
 public class GetTaxReturnDetailResult
 {
     public TaxProfileDetailResult Profile { get; set; }
-    public BookkeepingSummaryResult BookkeepingSummary { get; set; }
-    public List<BookkeepingEntryResult> IncomeEntries { get; set; } = new();
-    public List<BookkeepingEntryResult> ExpenseEntries { get; set; } = new();
+    public BookkeepingSummary BookkeepingSummary { get; set; }
+    public List<BookkeepingResult> IncomeEntries { get; set; } = new();
+    public List<BookkeepingResult> ExpenseEntries { get; set; } = new();
     public List<BankStatementResult> BankStatements { get; set; } = new();
     public FeatureLimitResult FeatureLimits { get; set; }
 }
@@ -50,33 +52,50 @@ public class TaxProfileDetailResult
     public DateTime? ModifiedAt { get; set; }
 }
 
-public class BookkeepingSummaryResult
+
+public class BookkeepingSummary
 {
-    public int TotalIncomeEntries { get; set; }
-    public int TotalExpenseEntries { get; set; }
-    public decimal TotalIncomeAmount { get; set; }
+    public int TotalInflowCount { get; set; }
+    public int TotalExpenseCount { get; set; }
+    public decimal TotalInflowAmount { get; set; }
     public decimal TotalExpenseAmount { get; set; }
-    public decimal NetIncome { get; set; }
-    public int IncomeEntriesWithoutReceipts { get; set; }
-    public int ExpenseEntriesWithoutReceipts { get; set; }
-    public bool HasMissingDocuments { get; set; }
+    public decimal TotalDeductibleAmount { get; set; }
+    public decimal NetAmount { get; set; }
 }
 
-public class BookkeepingEntryResult
+public class BookkeepingResult
 {
     public Guid Id { get; set; }
+    public BookkeepingType BookkeepingType { get; set; }
     public string Category { get; set; }
-    public string Description { get; set; }
+    public string? Description { get; set; }
+    public string Currency { get; set; }
     public decimal SubtotalAmount { get; set; }
     public decimal VATAmount { get; set; }
     public decimal TotalAmount { get; set; }
+    public decimal? ConversionRate { get; set; }
+    public decimal? SubtotalAmountNaira { get; set; }
+    public decimal? VATAmountNaira { get; set; }
+    public decimal? TotalAmountNaira { get; set; }
     public DateTime TransactionDate { get; set; }
-    public bool IsFileUploaded { get; set; }
+    public string? SourceOfIncome { get; set; }
+    public string? CountryOfIncomeSource { get; set; }
     public bool? HasDeductibleItems { get; set; }
     public bool? IsReconciled { get; set; }
-    public string SourceOfIncome { get; set; }
-    public string CountryOfIncomeSource { get; set; }
+    public bool IsFileUploaded { get; set; }
+    public string? FileUrl { get; set; }
+    public int? NumberOfItems { get; set; }
+    public List<BookkeepingItemResult>? Items { get; set; }
     public DateTime CreatedAt { get; set; }
+    public DateTime? ModifiedAt { get; set; }
+}
+
+public class BookkeepingItemResult
+{
+    public Guid Id { get; set; }
+    public string? ItemName { get; set; }
+    public decimal Amount { get; set; }
+    public bool? IsDeductible { get; set; }
 }
 
 public class BankStatementResult

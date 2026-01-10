@@ -40,7 +40,11 @@ public static class ConfigureServices
                     options.UseSqlServer(
                         configuration.GetValue<bool>("UseLocalDatabaseServer")
                             ? configuration.GetConnectionString("FMT_Local")
-                            : configuration.GetConnectionString("FMT")
+                            : configuration.GetConnectionString("FMT"),
+                        sqlServerOptions => sqlServerOptions.EnableRetryOnFailure(
+                            maxRetryCount: 5,
+                            maxRetryDelay: TimeSpan.FromSeconds(30),
+                            errorNumbersToAdd: null)
                     );
                 },
                 ServiceLifetime.Transient

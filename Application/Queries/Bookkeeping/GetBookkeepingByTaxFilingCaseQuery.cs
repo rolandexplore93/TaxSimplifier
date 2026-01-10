@@ -1,4 +1,4 @@
-using Application.Commands.Bookkeeping;
+using Application.Common.Models;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
@@ -22,15 +22,6 @@ public class GetBookkeepingByTaxFilingCaseResult
     public List<BookkeepingResult> Records { get; set; } = new();
     public int TotalCount { get; set; }
     public BookkeepingSummary Summary { get; set; }
-}
-
-public class BookkeepingSummary
-{
-    public int TotalInflowCount { get; set; }
-    public int TotalExpenseCount { get; set; }
-    public decimal TotalInflowAmount { get; set; }
-    public decimal TotalExpenseAmount { get; set; }
-    public decimal NetAmount { get; set; }
 }
 
 public class GetBookkeepingByTaxFilingCaseQueryValidator : AbstractValidator<GetBookkeepingByTaxFilingCaseQuery>
@@ -97,6 +88,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
             : await _repository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
 
         var bookkeepingResults = new List<BookkeepingResult>();
+        decimal totalDeductibleAmount = 0;
 
         foreach (var r in records)
         {
@@ -114,6 +106,10 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
                         Amount = i.Amount,
                         IsDeductible = i.IsDeductible
                     }).ToList();
+
+                    totalDeductibleAmount += bookkeepingItems
+                        .Where(i => i.IsDeductible == true)
+                        .Sum(i => i.Amount);
                 }
             }
 
@@ -163,6 +159,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
             TotalExpenseCount = expenseRecords.Count,
             TotalInflowAmount = inflowRecords.Sum(x => x.TotalAmount),
             TotalExpenseAmount = expenseRecords.Sum(x => x.TotalAmount),
+            TotalDeductibleAmount = totalDeductibleAmount,
             NetAmount = inflowRecords.Sum(x => x.TotalAmount) - expenseRecords.Sum(x => x.TotalAmount)
         };
 

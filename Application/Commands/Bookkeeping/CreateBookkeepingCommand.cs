@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Common.Models;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
@@ -85,41 +86,6 @@ public class BookkeepingItemInput
     [Required]
     [Range(0.01, double.MaxValue)]
     public decimal Amount { get; set; }
-}
-
-public class BookkeepingResult
-{
-    public Guid Id { get; set; }
-    public BookkeepingType BookkeepingType { get; set; }
-    public string Category { get; set; }
-    public string? Description { get; set; }
-    public string Currency { get; set; }
-    public decimal SubtotalAmount { get; set; }
-    public decimal VATAmount { get; set; }
-    public decimal TotalAmount { get; set; }
-    public decimal? ConversionRate { get; set; }
-    public decimal? SubtotalAmountNaira { get; set; }
-    public decimal? VATAmountNaira { get; set; }
-    public decimal? TotalAmountNaira { get; set; }
-    public DateTime TransactionDate { get; set; }
-    public string? SourceOfIncome { get; set; }
-    public string? CountryOfIncomeSource { get; set; }
-    public bool? HasDeductibleItems { get; set; }
-    public bool? IsReconciled { get; set; }
-    public bool IsFileUploaded { get; set; }
-    public string? FileUrl { get; set; }
-    public int? NumberOfItems { get; set; }
-    public List<BookkeepingItemResult>? Items { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? ModifiedAt { get; set; }
-}
-
-public class BookkeepingItemResult
-{
-    public Guid Id { get; set; }
-    public string? ItemName { get; set; }
-    public decimal Amount { get; set; }
-    public bool? IsDeductible { get; set; }
 }
 
 public class CreateBookkeepingCommandValidator : AbstractValidator<CreateBookkeepingCommand>
