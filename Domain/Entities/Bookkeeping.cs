@@ -35,7 +35,13 @@ public class Bookkeeping : BaseEntity<Guid>
     public string? Description { get; set; }
 
     /// <summary>
+    /// Number of items in this bookkeeping record (null for Inflow, required for Expense)
+    /// </summary>
+    public int? NumberOfItems { get; set; }
+
+    /// <summary>
     /// Subtotal amount before VAT (in original currency)
+    /// For expenses with items, this should equal sum of item amounts
     /// </summary>
     public decimal SubtotalAmount { get; set; }
 
@@ -105,9 +111,10 @@ public class Bookkeeping : BaseEntity<Guid>
     public string? CountryOfIncomeSource { get; set; }
 
     /// <summary>
-    /// Whether this expense is tax deductible
+    /// Whether at least one item in this expense is marked as deductible
+    /// True if any item has IsDeductible = true. Only applicable for Expense type.
     /// </summary>
-    public bool? IsDeductible { get; set; }
+    public bool? HasDeductibleItems { get; set; }
 
     /// <summary>
     /// Whether this record has been reconciled
@@ -123,4 +130,9 @@ public class Bookkeeping : BaseEntity<Guid>
     /// Navigation property to TaxFilingCase
     /// </summary>
     public virtual TaxFilingCase? TaxFilingCase { get; set; }
+
+    /// <summary>
+    /// Navigation property to BookkeepingItems
+    /// </summary>
+    public virtual ICollection<BookkeepingItem> Items { get; set; } = new List<BookkeepingItem>();
 }

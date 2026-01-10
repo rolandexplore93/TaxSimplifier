@@ -233,7 +233,7 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<bool?>("IsDeductible")
+                    b.Property<bool?>("HasDeductibleItems")
                         .HasColumnType("bit");
 
                     b.Property<bool>("IsFileUploaded")
@@ -246,6 +246,9 @@ namespace Infrastructure.Migrations
 
                     b.Property<DateTime?>("ModifiedAt")
                         .HasColumnType("datetime2");
+
+                    b.Property<int?>("NumberOfItems")
+                        .HasColumnType("int");
 
                     b.Property<string>("SourceOfIncome")
                         .HasMaxLength(100)
@@ -283,6 +286,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("BookkeepingType")
                         .HasDatabaseName("IX_Bookkeepings_BookkeepingType");
 
+                    b.HasIndex("HasDeductibleItems")
+                        .HasDatabaseName("IX_Bookkeepings_HasDeductibleItems")
+                        .HasFilter("[HasDeductibleItems] IS NOT NULL");
+
                     b.HasIndex("IsReconciled")
                         .HasDatabaseName("IX_Bookkeepings_IsReconciled")
                         .HasFilter("[IsReconciled] IS NOT NULL");
@@ -303,6 +310,44 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_Bookkeepings_UserId_TaxFilingCaseId");
 
                     b.ToTable("Bookkeepings", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.BookkeepingItem", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<decimal>("Amount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<Guid>("BookkeepingId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool?>("IsDeductible")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("ItemName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookkeepingId")
+                        .HasDatabaseName("IX_BookkeepingItems_BookkeepingId");
+
+                    b.HasIndex("IsDeductible")
+                        .HasDatabaseName("IX_BookkeepingItems_IsDeductible")
+                        .HasFilter("[IsDeductible] IS NOT NULL");
+
+                    b.ToTable("BookkeepingItems", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.ExchangeRate", b =>
@@ -1855,6 +1900,17 @@ namespace Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.BookkeepingItem", b =>
+                {
+                    b.HasOne("Domain.Entities.Bookkeeping", "Bookkeeping")
+                        .WithMany("Items")
+                        .HasForeignKey("BookkeepingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Bookkeeping");
+                });
+
             modelBuilder.Entity("Domain.Entities.FMTClass", b =>
                 {
                     b.HasOne("Domain.Entities.TaxCategory", "TaxCategory")
@@ -1984,6 +2040,11 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.Bookkeeping", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Domain.Entities.TaxCategory", b =>

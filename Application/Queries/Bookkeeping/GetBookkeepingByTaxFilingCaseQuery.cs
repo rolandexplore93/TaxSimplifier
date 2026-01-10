@@ -1,3 +1,4 @@
+using Application.Commands.Bookkeeping;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
@@ -18,30 +19,9 @@ public class GetBookkeepingByTaxFilingCaseQuery : IRequest<GetBookkeepingByTaxFi
 
 public class GetBookkeepingByTaxFilingCaseResult
 {
-    public List<BookkeepingDto> Records { get; set; } = new();
+    public List<BookkeepingResult> Records { get; set; } = new();
     public int TotalCount { get; set; }
     public BookkeepingSummary Summary { get; set; }
-}
-
-public class BookkeepingDto
-{
-    public Guid Id { get; set; }
-    public BookkeepingType BookkeepingType { get; set; }
-    public string Category { get; set; }
-    public string? Description { get; set; }
-    public decimal SubtotalAmount { get; set; }
-    public decimal VATAmount { get; set; }
-    public decimal TotalAmount { get; set; }
-    public string Currency { get; set; }
-    public DateTime TransactionDate { get; set; }
-    public bool IsFileUploaded { get; set; }
-    public string? SourceOfIncome { get; set; }
-    public string? CountryOfIncomeSource { get; set; }
-    public decimal? ConversionRate { get; set; }
-    public bool? IsDeductible { get; set; }
-    public bool? IsReconciled { get; set; }
-    public DateTime CreatedAt { get; set; }
-    public DateTime? ModifiedAt { get; set; }
 }
 
 public class BookkeepingSummary
@@ -58,22 +38,28 @@ public class GetBookkeepingByTaxFilingCaseQueryValidator : AbstractValidator<Get
     public GetBookkeepingByTaxFilingCaseQueryValidator()
     {
         RuleFor(x => x.TaxFilingCaseId)
-      .NotEmpty().WithMessage("Tax filing case ID is required");
+            .NotEmpty().WithMessage("Tax filing case ID is required");
     }
 }
 
 public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBookkeepingByTaxFilingCaseQuery, GetBookkeepingByTaxFilingCaseResult>
 {
     private readonly IBookkeepingRepository _repository;
+    private readonly IBookkeepingItemRepository _bookkeepingItemRepository;
+    private readonly IMediaRepository _mediaRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ICurrentUserService _currentUserService;
 
     public GetBookkeepingByTaxFilingCaseQueryHandler(
         IBookkeepingRepository repository,
+        IBookkeepingItemRepository bookkeepingItemRepository,
+        IMediaRepository mediaRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
         ICurrentUserService currentUserService)
     {
         _repository = repository;
+        _bookkeepingItemRepository = bookkeepingItemRepository;
+        _mediaRepository = mediaRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _currentUserService = currentUserService;
     }
@@ -107,32 +93,69 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
         }
 
         var records = request.FilterByType.HasValue
-        ? await _repository.GetByTypeAsync(request.TaxFilingCaseId, request.FilterByType.Value)
-              : await _repository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
+            ? await _repository.GetByTypeAsync(request.TaxFilingCaseId, request.FilterByType.Value)
+            : await _repository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
 
-        var bookkeepingDtos = records.Select(r => new BookkeepingDto
+        var bookkeepingResults = new List<BookkeepingResult>();
+
+        foreach (var r in records)
         {
-            Id = r.Id,
-            BookkeepingType = r.BookkeepingType,
-            Category = r.Category,
-            Description = r.Description,
-            SubtotalAmount = r.SubtotalAmount,
-            VATAmount = r.VATAmount,
-            TotalAmount = r.TotalAmount,
-            Currency = r.Currency,
-            TransactionDate = r.TransactionDate,
-            IsFileUploaded = r.IsFileUploaded,
-            SourceOfIncome = r.SourceOfIncome,
-            CountryOfIncomeSource = r.CountryOfIncomeSource,
-            ConversionRate = r.ConversionRate,
-            IsDeductible = r.IsDeductible,
-            IsReconciled = r.IsReconciled,
-            CreatedAt = r.CreatedAt,
-            ModifiedAt = r.ModifiedAt
-        }).ToList();
+            // Get items for expense type
+            List<BookkeepingItemResult>? items = null;
+            if (r.BookkeepingType == BookkeepingType.Expense)
+            {
+                var bookkeepingItems = await _bookkeepingItemRepository.GetByBookkeepingIdAsync(r.Id, cancellationToken);
+                if (bookkeepingItems.Any())
+                {
+                    items = bookkeepingItems.Select(i => new BookkeepingItemResult
+                    {
+                        Id = i.Id,
+                        ItemName = i.ItemName,
+                        Amount = i.Amount,
+                        IsDeductible = i.IsDeductible
+                    }).ToList();
+                }
+            }
 
-        var inflowRecords = bookkeepingDtos.Where(x => x.BookkeepingType == BookkeepingType.Inflow).ToList();
-        var expenseRecords = bookkeepingDtos.Where(x => x.BookkeepingType == BookkeepingType.Expense).ToList();
+            string? fileUrl = null;
+            if (r.IsFileUploaded)
+            {
+                var media = await _mediaRepository.FirstOrDefaultAsync(
+                    m => m.BookkeepingId == r.Id && !m.IsFileDeleted,
+                    cancellationToken);
+                fileUrl = media?.FileUrl;
+            }
+
+            bookkeepingResults.Add(new BookkeepingResult
+            {
+                Id = r.Id,
+                BookkeepingType = r.BookkeepingType,
+                Category = r.Category,
+                Description = r.Description,
+                Currency = r.Currency,
+                SubtotalAmount = r.SubtotalAmount,
+                VATAmount = r.VATAmount,
+                TotalAmount = r.TotalAmount,
+                ConversionRate = r.ConversionRate,
+                SubtotalAmountNaira = r.SubtotalAmountNaira,
+                VATAmountNaira = r.VATAmountNaira,
+                TotalAmountNaira = r.TotalAmountNaira,
+                TransactionDate = r.TransactionDate,
+                SourceOfIncome = r.SourceOfIncome,
+                CountryOfIncomeSource = r.CountryOfIncomeSource,
+                HasDeductibleItems = r.HasDeductibleItems,
+                IsReconciled = r.IsReconciled,
+                IsFileUploaded = r.IsFileUploaded,
+                FileUrl = fileUrl,
+                NumberOfItems = r.NumberOfItems,
+                Items = items,
+                CreatedAt = r.CreatedAt,
+                ModifiedAt = r.ModifiedAt
+            });
+        }
+
+        var inflowRecords = bookkeepingResults.Where(x => x.BookkeepingType == BookkeepingType.Inflow).ToList();
+        var expenseRecords = bookkeepingResults.Where(x => x.BookkeepingType == BookkeepingType.Expense).ToList();
 
         var summary = new BookkeepingSummary
         {
@@ -145,8 +168,8 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
 
         return new GetBookkeepingByTaxFilingCaseResult
         {
-            Records = bookkeepingDtos,
-            TotalCount = bookkeepingDtos.Count,
+            Records = bookkeepingResults,
+            TotalCount = bookkeepingResults.Count,
             Summary = summary
         };
     }

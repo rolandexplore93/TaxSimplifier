@@ -166,7 +166,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             TotalAmount = entry.TotalAmount,
             TransactionDate = entry.TransactionDate,
             IsFileUploaded = entry.IsFileUploaded,
-            IsDeductible = entry.IsDeductible,
+            HasDeductibleItems = entry.HasDeductibleItems,
             IsReconciled = entry.IsReconciled,
             SourceOfIncome = entry.SourceOfIncome,
             CountryOfIncomeSource = entry.CountryOfIncomeSource,

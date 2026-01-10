@@ -30,6 +30,9 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
         builder.Property(x => x.Description)
             .HasMaxLength(500);
 
+        builder.Property(x => x.NumberOfItems)
+            .IsRequired(false);
+
         builder.Property(x => x.SubtotalAmount)
             .IsRequired()
             .HasColumnType("decimal(18,2)");
@@ -78,7 +81,7 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
         builder.Property(x => x.CountryOfIncomeSource)
             .HasMaxLength(50);
 
-        builder.Property(x => x.IsDeductible)
+        builder.Property(x => x.HasDeductibleItems)
             .IsRequired(false);
 
         builder.Property(x => x.IsReconciled)
@@ -100,6 +103,10 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
         builder.HasIndex(x => x.IsReconciled)
             .HasDatabaseName("IX_Bookkeepings_IsReconciled")
             .HasFilter("[IsReconciled] IS NOT NULL");
+
+        builder.HasIndex(x => x.HasDeductibleItems)
+            .HasDatabaseName("IX_Bookkeepings_HasDeductibleItems")
+            .HasFilter("[HasDeductibleItems] IS NOT NULL");
 
         // Composite indexes
         builder.HasIndex(x => new { x.UserId, x.TaxFilingCaseId })

@@ -72,7 +72,7 @@ public class BookkeepingEntryResult
     public decimal TotalAmount { get; set; }
     public DateTime TransactionDate { get; set; }
     public bool IsFileUploaded { get; set; }
-    public bool? IsDeductible { get; set; }
+    public bool? HasDeductibleItems { get; set; }
     public bool? IsReconciled { get; set; }
     public string SourceOfIncome { get; set; }
     public string CountryOfIncomeSource { get; set; }

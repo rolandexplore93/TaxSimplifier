@@ -3,12 +3,12 @@ using Application.Commands.Media;
 using Application.Queries.Bookkeeping;
 using Application.Queries.Media;
 using Application.Services.Identity;
-using Domain.Entities;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.DTO.Common;
 using System.ComponentModel.DataAnnotations;
+using System.Text.Json;
 
 namespace Presentation.Controllers;
 
@@ -53,9 +53,11 @@ public class BookkeepingController : ControllerBase
     /// </summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
-    public async Task<ActionResult<BaseResponse<CreateBookkeepingResult>>> Create(
+    public async Task<ActionResult<BaseResponse<BookkeepingResult>>> Create(
         [FromForm] CreateBookkeepingRequest request)
     {
+        var items = ParseBookkeepingItems(request.Items);
+
         var command = new CreateBookkeepingCommand
         {
             TaxFilingCaseId = request.TaxFilingCaseId,
@@ -64,10 +66,13 @@ public class BookkeepingController : ControllerBase
             Description = request.Description,
             SubtotalAmount = request.SubtotalAmount,
             VATAmount = request.VATAmount,
+            TotalAmount = request.TotalAmount,
             Currency = request.Currency,
             TransactionDate = request.TransactionDate,
             SourceOfIncome = request.SourceOfIncome,
             CountryOfIncomeSource = request.CountryOfIncomeSource,
+            NumberOfItems = request.NumberOfItems,
+            Items = items,
             FileStream = request.File?.OpenReadStream(),
             FileName = request.File?.FileName,
             FileSizeInBytes = request.File?.Length,
@@ -76,27 +81,48 @@ public class BookkeepingController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<CreateBookkeepingResult>(
+        return Ok(new BaseResponse<BookkeepingResult>(
             true,
             result.IsFileUploaded
                 ? "Bookkeeping record created"
-                : "Bookkeeping record created without receipt)",
+                : "Bookkeeping record created without receipt",
             result));
     }
 
     /// <summary>
-    /// Update an existing bookkeeping record
+    /// Update an existing bookkeeping record with optional file replacement
     /// </summary>
     [HttpPut("{id}")]
-    public async Task<ActionResult<BaseResponse<UpdateBookkeepingResult>>> Update(
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResponse<BookkeepingResult>>> Update(
         Guid id,
-        [FromBody] UpdateBookkeepingCommand command)
+        [FromForm] UpdateBookkeepingRequest request)
     {
-        command.Id = id;
-        command.IpAddress = _userIpAccessor.GetUserIp();
+        var items = ParseBookkeepingItems(request.Items);
+
+        var command = new UpdateBookkeepingCommand
+        {
+            Id = id,
+            Category = request.Category,
+            Description = request.Description,
+            SubtotalAmount = request.SubtotalAmount,
+            VATAmount = request.VATAmount,
+            TotalAmount = request.TotalAmount,
+            Currency = request.Currency,
+            TransactionDate = request.TransactionDate,
+            SourceOfIncome = request.SourceOfIncome,
+            CountryOfIncomeSource = request.CountryOfIncomeSource,
+            NumberOfItems = request.NumberOfItems,
+            Items = items,
+            FileStream = request.File?.OpenReadStream(),
+            FileName = request.File?.FileName,
+            FileSizeInBytes = request.File?.Length,
+            IpAddress = _userIpAccessor.GetUserIp()
+        };
+
         var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<UpdateBookkeepingResult>(
+        return Ok(new BaseResponse<BookkeepingResult>(
             true,
             "Bookkeeping record updated successfully",
             result));
@@ -116,9 +142,9 @@ public class BookkeepingController : ControllerBase
         await _mediator.Send(command);
 
         return Ok(new BaseResponse<object>(
-         true,
-        "Bookkeeping record deleted successfully",
-        null));
+            true,
+            "Bookkeeping record deleted successfully",
+            null));
     }
 
     /// <summary>
@@ -186,26 +212,21 @@ public class BookkeepingController : ControllerBase
     }
 
     /// <summary>
-    /// Mark an expense as tax deductible (Tax Expert/Admin only)
+    /// Mark an expense item as tax deductible (Tax Expert/Admin only)
     /// </summary>
-    [HttpPatch("{bookkeepingId}/mark-deductible")]
-    public async Task<ActionResult<BaseResponse<object>>> MarkAsDeductible(
-        Guid bookkeepingId,
-        [FromBody] MarkDeductibleRequest request)
+    [HttpPatch("items/{bookkeepingItemId}/mark-deductible")]
+    public async Task<ActionResult<BaseResponse<MarkItemAsDeductibleResult>>> MarkItemAsDeductible(
+        Guid bookkeepingItemId,
+        [FromBody] MarkItemAsDeductibleCommand command)
     {
-        var command = new MarkExpenseAsDeductibleCommand
-        {
-            BookkeepingId = bookkeepingId,
-            IsDeductible = request.IsDeductible,
-            IpAddress = _userIpAccessor.GetUserIp()
-        };
+        command.BookkeepingItemId = bookkeepingItemId;
+        command.IpAddress = _userIpAccessor.GetUserIp();
+        var result = await _mediator.Send(command);
 
-        await _mediator.Send(command);
-
-        return Ok(new BaseResponse<object>(
+        return Ok(new BaseResponse<MarkItemAsDeductibleResult>(
             true,
-            $"Expense marked as {(request.IsDeductible ? "deductible" : "non-deductible")}{Environment.NewLine}",
-            null));
+            $"Item marked as {(command.IsDeductible ? "deductible" : "non-deductible")}",
+            result));
     }
 
     /// <summary>
@@ -227,7 +248,7 @@ public class BookkeepingController : ControllerBase
 
         return Ok(new BaseResponse<object>(
             true,
-            $"Bookkeeping record marked as {(request.IsReconciled ? "reconciled" : "not reconciled")}{Environment.NewLine}",
+            $"Bookkeeping record marked as {(request.IsReconciled ? "reconciled" : "not reconciled")}",
             null));
     }
 
@@ -237,7 +258,7 @@ public class BookkeepingController : ControllerBase
     [HttpPost("bank-statements/upload")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<BaseResponse<Application.Commands.BankStatements.UploadBankStatementResult>>> UploadBankStatement(
-    [FromForm] UploadBankStatementRequest request)
+        [FromForm] UploadBankStatementRequest request)
     {
         var command = new Application.Commands.BankStatements.UploadBankStatementCommand
         {
@@ -271,7 +292,42 @@ public class BookkeepingController : ControllerBase
             true,
             "Bank statements retrieved successfully (Not yet implemented)",
             new List<BankStatementDto>()));
+    }
+
+    private static List<BookkeepingItemInput>? ParseBookkeepingItems(string? itemsJson)
+    {
+        if (string.IsNullOrWhiteSpace(itemsJson))
+            return null;
+
+        var json = itemsJson.Trim();
+
+        // Remove surrounding quotes if present (Swagger sometimes wraps the JSON string)
+        if (json.StartsWith("\"") && json.EndsWith("\""))
+        {
+            json = json[1..^1];
         }
+
+        // Unescape if the JSON was double-escaped
+        if (json.Contains("\\\""))
+        {
+            json = json.Replace("\\\"", "\"");
+        }
+
+        if (!json.StartsWith("["))
+            return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<List<BookkeepingItemInput>>(json, new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true
+            });
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 }
 
 public class UploadBankStatementRequest
@@ -307,25 +363,98 @@ public class ReconcileRequest
 
 public class CreateBookkeepingRequest
 {
+    [Required]
     public Guid TaxFilingCaseId { get; set; }
 
+    [Required]
     public Domain.Enums.BookkeepingType BookkeepingType { get; set; }
 
+    [Required]
+    [MaxLength(50)]
     public string Category { get; set; }
 
+    [MaxLength(500)]
     public string? Description { get; set; }
 
+    [Required]
+    [Range(0, double.MaxValue)]
     public decimal SubtotalAmount { get; set; }
 
+    [Range(0, double.MaxValue)]
     public decimal VATAmount { get; set; }
 
+    [Required]
+    [Range(0, double.MaxValue)]
+    public decimal TotalAmount { get; set; }
+
+    [StringLength(3, MinimumLength = 3)]
     public string Currency { get; set; } = "NGN";
 
+    [Required]
     public DateTime TransactionDate { get; set; }
 
+    [MaxLength(100)]
     public string? SourceOfIncome { get; set; }
 
+    [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
 
-    public IFormFile? File { get; set; } // Optional file upload
+    [Range(1, int.MaxValue)]
+    public int? NumberOfItems { get; set; }
+
+    /// <summary>
+    /// JSON string of items array. Example: [{"itemName":"WIFI","amount":100},{"itemName":"Airtime","amount":45}]
+    /// </summary>
+    public string? Items { get; set; }
+
+    public IFormFile? File { get; set; }
+}
+
+public class UpdateBookkeepingRequest
+{
+    [Required]
+    public Guid TaxFilingCaseId { get; set; }
+
+    [Required]
+    public Domain.Enums.BookkeepingType BookkeepingType { get; set; }
+
+    [Required]
+    [MaxLength(50)]
+    public string Category { get; set; }
+
+    [MaxLength(500)]
+    public string? Description { get; set; }
+
+    [Required]
+    [Range(0, double.MaxValue)]
+    public decimal SubtotalAmount { get; set; }
+
+    [Range(0, double.MaxValue)]
+    public decimal VATAmount { get; set; }
+
+    [Required]
+    [Range(0, double.MaxValue)]
+    public decimal TotalAmount { get; set; }
+
+    [StringLength(3, MinimumLength = 3)]
+    public string Currency { get; set; } = "NGN";
+
+    [Required]
+    public DateTime TransactionDate { get; set; }
+
+    [MaxLength(100)]
+    public string? SourceOfIncome { get; set; }
+
+    [MaxLength(50)]
+    public string? CountryOfIncomeSource { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? NumberOfItems { get; set; }
+
+    /// <summary>
+    /// JSON string of items array. Example: [{"itemName":"WIFI","amount":100},{"itemName":"Airtime","amount":45}]
+    /// </summary>
+    public string? Items { get; set; }
+
+    public IFormFile? File { get; set; }
 }

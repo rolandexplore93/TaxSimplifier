@@ -65,6 +65,7 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxProfiles),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles),
                 new(AuthorizationMethod.Delete, AuthorizationResource.TaxProfiles),
+
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
@@ -166,8 +167,12 @@ public static class RolePermissions
                 
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles), // Own profile
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles), // Own profile
+
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns), // Own returns
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns), // Own returns
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns), // Own returns
+                new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns), // Own returns
+
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments), // Own documents
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments), // Own documents
                 new(AuthorizationMethod.Delete, AuthorizationResource.TaxDocuments), // Own documents
