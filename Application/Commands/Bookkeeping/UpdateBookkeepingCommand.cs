@@ -55,9 +55,6 @@ public class UpdateBookkeepingCommand : IRequest<BookkeepingResult>
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
 
-    /// <summary>
-    /// Number of items on the receipt. Required for Expense type.
-    /// </summary>
     [Range(1, int.MaxValue)]
     public int? NumberOfItems { get; set; }
 

@@ -216,9 +216,6 @@ public static class RolePermissions
         }
     };
 
-    /// <summary>
-    /// Get all permissions for a specific role
-    /// </summary>
     public static List<Permission> GetPermissionsForRole(UserRole role)
     {
         return _rolePermissionMap.TryGetValue(role, out var permissions)
@@ -226,27 +223,18 @@ public static class RolePermissions
             : new List<Permission>();
     }
 
-    /// <summary>
-    /// Check if a role has a specific permission
-    /// </summary>
     public static bool HasPermission(UserRole role, AuthorizationMethod method, AuthorizationResource resource)
     {
         var permissions = GetPermissionsForRole(role);
         return permissions.Any(p => p.Method == method && p.Resource == resource);
     }
 
-    /// <summary>
-    /// Check if a role has a specific permission
-    /// </summary>
     public static bool HasPermission(UserRole role, Permission permission)
     {
         var permissions = GetPermissionsForRole(role);
         return permissions.Contains(permission);
     }
 
-    /// <summary>
-    /// Check if any of the user's roles has the required permission
-    /// </summary>
     public static bool HasPermission(IEnumerable<UserRole> roles, AuthorizationMethod method, AuthorizationResource resource)
     {
         return roles.Any(role => HasPermission(role, method, resource));
