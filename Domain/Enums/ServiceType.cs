@@ -31,12 +31,13 @@ public enum ServiceType
     NIN = 4,
 
     /// <summary>
-    /// Trademarking service
-    /// </summary>
-    Trademarking = 5,
-
-    /// <summary>
     /// Tax consultation service
     /// </summary>
-    Consultation = 6
+    Consultation = 5,
+
+    /// <summary>
+    /// Trademarking service
+    /// </summary>
+    Trademarking = 6
+
 }

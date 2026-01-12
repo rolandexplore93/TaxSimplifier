@@ -25,6 +25,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<FMTClass> FMTClasses { get; set; }
     public DbSet<ExchangeRate> ExchangeRates { get; set; }
     public DbSet<BookkeepingItem> BookkeepingItems { get; set; }
+    public DbSet<CouponCode> CouponCodes { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
