@@ -34,11 +34,6 @@ public class CouponCodeController : ControllerBase
     /// Code must be 8-20 alphanumeric characters.
     /// </remarks>
     [HttpPost]
-    [ProducesResponseType(typeof(BaseResponse<CouponCodeResult>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<BaseResponse<CouponCodeResult>>> CreateCouponCode(
         [FromBody] CreateCouponCodeCommand command)
     {
@@ -58,11 +53,6 @@ public class CouponCodeController : ControllerBase
     /// Update an existing coupon code
     /// </summary>
     [HttpPut("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<CouponCodeResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<BaseResponse<CouponCodeResult>>> UpdateCouponCode(
         Guid id,
         [FromBody] UpdateCouponCodeCommand command)
@@ -84,12 +74,6 @@ public class CouponCodeController : ControllerBase
     /// Deactivate a coupon code by id
     /// </summary>
     [HttpPatch("{id:guid}/deactivate")]
-    [ProducesResponseType(typeof(BaseResponse<CouponCodeResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<BaseResponse<CouponCodeResult>>> DeactivateCouponCodeById(Guid id)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
@@ -112,12 +96,6 @@ public class CouponCodeController : ControllerBase
     /// Deactivate a coupon code by code name
     /// </summary>
     [HttpPatch("code/{code}/deactivate")]
-    [ProducesResponseType(typeof(BaseResponse<CouponCodeResult>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status401Unauthorized)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status403Forbidden)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status409Conflict)]
     public async Task<ActionResult<BaseResponse<CouponCodeResult>>> DeactivateCouponCodeByCode(string code)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();

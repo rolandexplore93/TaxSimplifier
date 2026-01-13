@@ -116,16 +116,16 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
     }
 
     /// <summary>
-    /// Try to extract resource owner ID from the request
+    /// Extract resource owner ID from the request
     /// </summary>
     private Guid? GetResourceOwnerId(TRequest request)
     {
         try
         {
             // Look for owner ID properties
-            var ownerProperty = typeof(TRequest).GetProperty("OwnerId")
-                ?? typeof(TRequest).GetProperty("UserId")
-                ?? typeof(TRequest).GetProperty("CreatedBy");
+            var ownerProperty = typeof(TRequest).GetProperty("UserId")
+                ?? typeof(TRequest).GetProperty("CreatedBy")
+                ?? typeof(TRequest).GetProperty("AddedBy");
 
             if (ownerProperty != null)
             {

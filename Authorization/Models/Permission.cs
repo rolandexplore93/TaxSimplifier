@@ -90,7 +90,12 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.ExchangeRates),
                 new(AuthorizationMethod.Update, AuthorizationResource.ExchangeRates),
                 new(AuthorizationMethod.Delete, AuthorizationResource.ExchangeRates),
-    
+
+                //// Coupon Codes
+                new(AuthorizationMethod.Read, AuthorizationResource.CouponCodes),
+                new(AuthorizationMethod.Write, AuthorizationResource.CouponCodes),
+                new(AuthorizationMethod.Update, AuthorizationResource.CouponCodes),
+
                 // Reports & Analytics
                 new(AuthorizationMethod.Read, AuthorizationResource.Reports),
                 new(AuthorizationMethod.Execute, AuthorizationResource.Reports),
@@ -227,12 +232,6 @@ public static class RolePermissions
     {
         var permissions = GetPermissionsForRole(role);
         return permissions.Any(p => p.Method == method && p.Resource == resource);
-    }
-
-    public static bool HasPermission(UserRole role, Permission permission)
-    {
-        var permissions = GetPermissionsForRole(role);
-        return permissions.Contains(permission);
     }
 
     public static bool HasPermission(IEnumerable<UserRole> roles, AuthorizationMethod method, AuthorizationResource resource)
