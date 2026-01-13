@@ -38,6 +38,7 @@ public enum AuthorizationResource
     Refunds = 52,
     ServiceIntents = 53,
     ExchangeRates = 54,
+    CouponCodes = 55,
 
     // Reports & Analytics
     Reports = 60,

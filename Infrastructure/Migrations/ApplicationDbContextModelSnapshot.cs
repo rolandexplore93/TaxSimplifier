@@ -350,6 +350,76 @@ namespace Infrastructure.Migrations
                     b.ToTable("BookkeepingItems", (string)null);
                 });
 
+            modelBuilder.Entity("Domain.Entities.CouponCode", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("ApplicableService")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("CurrentUsageCount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
+
+                    b.Property<int>("DiscountType")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("DiscountValue")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<int?>("MaxUsage")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ModifiedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("UsagePerUser")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ValidFrom")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ValidTo")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ApplicableService")
+                        .HasDatabaseName("IX_CouponCodes_ApplicableService");
+
+                    b.HasIndex("Code")
+                        .IsUnique()
+                        .HasDatabaseName("IX_CouponCodes_Code");
+
+                    b.HasIndex("IsActive")
+                        .HasDatabaseName("IX_CouponCodes_IsActive");
+
+                    b.HasIndex("Code", "IsActive")
+                        .HasDatabaseName("IX_CouponCodes_Code_IsActive");
+
+                    b.HasIndex("ValidFrom", "ValidTo")
+                        .HasDatabaseName("IX_CouponCodes_ValidFrom_ValidTo");
+
+                    b.ToTable("CouponCodes", (string)null);
+                });
+
             modelBuilder.Entity("Domain.Entities.ExchangeRate", b =>
                 {
                     b.Property<int>("Id")

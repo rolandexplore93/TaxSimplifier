@@ -216,5 +216,6 @@ public static class ConfigureServices
         services.AddScoped<IMediaRepository, MediaRepository>();
         services.AddScoped<IBankStatementRepository, BankStatementRepository>();
         services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
+        services.AddScoped<ICouponCodeRepository, CouponCodeRepository>();
     }
 }

@@ -87,6 +87,11 @@ public static class AuditActionTags
     public const string FMT_CLASS_UPDATED = "FMT_CLASS_UPDATED";
     public const string FMT_CLASS_DELETED = "FMT_CLASS_DELETED";
 
+    // Coupon Code Management
+    public const string COUPON_CODE_CREATED = "COUPON_CODE_CREATED";
+    public const string COUPON_CODE_UPDATED = "COUPON_CODE_UPDATED";
+    public const string COUPON_CODE_DEACTIVATED = "COUPON_CODE_DEACTIVATED";
+
     // Document Management
     public const string DOCUMENT_UPLOADED = "DOCUMENT_UPLOADED";
     public const string DOCUMENT_DOWNLOADED = "DOCUMENT_DOWNLOADED";
