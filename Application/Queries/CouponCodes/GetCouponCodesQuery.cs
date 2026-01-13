@@ -2,6 +2,7 @@ using Application.Commands.CouponCodes;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
@@ -164,7 +165,7 @@ public class GetCouponCodesQueryHandler : IRequestHandler<GetCouponCodesQuery, G
         };
     }
 
-    private static CouponCodeResult MapToResult(Domain.Entities.CouponCode coupon, DateTime now)
+    private static CouponCodeResult MapToResult(CouponCode coupon, DateTime now)
     {
         var isExpired = coupon.ValidTo < now;
         var hasReachedMaxUsage = coupon.MaxUsage.HasValue && coupon.CurrentUsageCount >= coupon.MaxUsage.Value;
