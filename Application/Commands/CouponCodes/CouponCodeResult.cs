@@ -15,6 +15,8 @@ public class CouponCodeResult
     public int? UsagePerUser { get; set; }
     public int CurrentUsageCount { get; set; }
     public bool IsActive { get; set; }
+    public bool IsExpired { get; set; }
+    public bool IsUsable { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ModifiedAt { get; set; }
 }

@@ -150,6 +150,10 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
             request,
             AuditSeverity.Information);
 
+        var now = DateTime.UtcNow;
+        var isExpired = couponCode.ValidTo < now;
+        var isUsable = couponCode.IsActive && !isExpired && couponCode.ValidFrom <= now;
+
         return new CouponCodeResult
         {
             Id = couponCode.Id,
@@ -163,6 +167,8 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
             UsagePerUser = couponCode.UsagePerUser,
             CurrentUsageCount = couponCode.CurrentUsageCount,
             IsActive = couponCode.IsActive,
+            IsExpired = isExpired,
+            IsUsable = isUsable,
             CreatedAt = couponCode.CreatedAt,
             ModifiedAt = couponCode.ModifiedAt
         };

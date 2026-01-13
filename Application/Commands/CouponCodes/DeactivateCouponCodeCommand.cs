@@ -102,6 +102,9 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
             new { couponCode.Id, couponCode.Code },
             AuditSeverity.Warning);
 
+        var now = DateTime.UtcNow;
+        var isExpired = couponCode.ValidTo < now;
+
         return new CouponCodeResult
         {
             Id = couponCode.Id,
@@ -115,6 +118,8 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
             UsagePerUser = couponCode.UsagePerUser,
             CurrentUsageCount = couponCode.CurrentUsageCount,
             IsActive = couponCode.IsActive,
+            IsExpired = isExpired,
+            IsUsable = false,
             CreatedAt = couponCode.CreatedAt,
             ModifiedAt = couponCode.ModifiedAt
         };

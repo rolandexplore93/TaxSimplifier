@@ -136,6 +136,11 @@ public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCo
             request,
             AuditSeverity.Information);
 
+        var now = DateTime.UtcNow;
+        var isExpired = couponCode.ValidTo < now;
+        var hasReachedMaxUsage = couponCode.MaxUsage.HasValue && couponCode.CurrentUsageCount >= couponCode.MaxUsage.Value;
+        var isUsable = couponCode.IsActive && !isExpired && !hasReachedMaxUsage && couponCode.ValidFrom <= now;
+
         return new CouponCodeResult
         {
             Id = couponCode.Id,
@@ -149,6 +154,8 @@ public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCo
             UsagePerUser = couponCode.UsagePerUser,
             CurrentUsageCount = couponCode.CurrentUsageCount,
             IsActive = couponCode.IsActive,
+            IsExpired = isExpired,
+            IsUsable = isUsable,
             CreatedAt = couponCode.CreatedAt,
             ModifiedAt = couponCode.ModifiedAt
         };

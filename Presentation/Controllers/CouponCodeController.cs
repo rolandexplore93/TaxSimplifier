@@ -1,4 +1,5 @@
 using Application.Commands.CouponCodes;
+using Application.Queries.CouponCodes;
 using Application.Services.Identity;
 using Authorization.Behaviors;
 using MediatR;
@@ -25,6 +26,23 @@ public class CouponCodeController : ControllerBase
         _mediator = mediator;
         _currentUserService = currentUserService;
         _userIpAccessor = userIpAccessor;
+    }
+
+    /// <summary>
+    /// Get coupon codes with optional filters
+    /// </summary>
+    [HttpPost("search")]
+    public async Task<ActionResult<BaseResponse<GetCouponCodesResult>>> GetCouponCodes(
+        [FromBody] GetCouponCodesQuery query,
+        [FromQuery] int pageNumber = 1,
+        [FromQuery] int pageSize = 50)
+    {
+        query.PageNumber = pageNumber;
+        query.PageSize = pageSize;
+
+        var result = await _mediator.Send(query);
+
+        return Ok(new BaseResponse<GetCouponCodesResult>(true, "Coupon codes retrieved successfully", result));
     }
 
     /// <summary>
@@ -71,7 +89,7 @@ public class CouponCodeController : ControllerBase
     }
 
     /// <summary>
-    /// Deactivate a coupon code by id
+    /// Deactivate a coupon code by ID
     /// </summary>
     [HttpPatch("{id:guid}/deactivate")]
     public async Task<ActionResult<BaseResponse<CouponCodeResult>>> DeactivateCouponCodeById(Guid id)
