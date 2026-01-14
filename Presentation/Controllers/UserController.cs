@@ -27,8 +27,6 @@ public class UserController : ControllerBase
     /// Create a new user for specific internal operations
     /// </summary>
     [HttpPost]
-    [ProducesResponseType(typeof(BaseResponse<CreateUserResult>), StatusCodes.Status201Created)]
-    [ProducesResponseType(typeof(BaseResponse<CreateUserResult>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<BaseResponse<CreateUserResult>>> CreateUser([FromBody] CreateUserCommand command)
     {
         try
@@ -48,7 +46,6 @@ public class UserController : ControllerBase
     }
 
     [HttpGet]
-    [ProducesResponseType(typeof(BaseResponse<IEnumerable<UserDto>>), StatusCodes.Status200OK)]
     public async Task<ActionResult<BaseResponse<IEnumerable<UserDto>>>> GetAllUsers([FromQuery] GetAllUsersQuery query)
     {
         _logger.LogInfo("Retrieving all users");
@@ -62,8 +59,6 @@ public class UserController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<UserDto>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<BaseResponse<UserDto>>> GetUser(Guid id)
     {
         var query = new GetUserByIdQuery { UserId = id };
@@ -78,8 +73,6 @@ public class UserController : ControllerBase
     }
 
     [HttpPut("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<BaseResponse<object>>> UpdateUser(
         Guid id,
         [FromBody] UpdateUserCommand command)
@@ -95,9 +88,6 @@ public class UserController : ControllerBase
     // This performs a soft delete by marking the user as inactive.
     // Admin users cannot be deactivated through this endpoint.
     [HttpDelete("{id}")]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
-    [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]
     public async Task<ActionResult<BaseResponse<object>>> DeactivateUser(Guid id)
     {
         var command = new DeactivateUserCommand { UserId = id };

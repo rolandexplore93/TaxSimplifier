@@ -337,8 +337,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
        request.FromPath.ToString());
 
         Guid? serviceIntentId = null;
-        if (request.FromPath != RegistrationPath.Register &&
-        request.SelectedPackage.HasValue && request.PlanType.HasValue)
+        if (request.FromPath != RegistrationPath.Register && request.SelectedPackage.HasValue && request.PlanType.HasValue)
         {
             try
             {
@@ -377,8 +376,8 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         var serviceType = MapRegistrationPathToServiceType(request.FromPath);
         var expiresAt = serviceType == ServiceType.TaxReturns && request.TaxYear.HasValue
-             ? new DateTime(request.TaxYear.Value, 12, 31)
-         : (DateTime?)null;
+                ? new DateTime(request.TaxYear.Value, 12, 31)
+                : (DateTime?)null;
 
         var serviceIntent = new ServiceIntent
         {

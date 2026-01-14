@@ -116,17 +116,23 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         }
 
         var subtotalAmount = request.PlanType == PlanType.PayOnce
-           ? fmtClass.CostForPayOnce
-                 : fmtClass.CostForFourInstallment;
+            ? fmtClass.CostForPayOnce
+            : fmtClass.CostForFourInstallment;
 
-        var vatAmount = subtotalAmount * (_paymentSettings.VATRate / 100);
-        var totalAmount = subtotalAmount + vatAmount;
+        // TODO: Implement coupon code validation and discount calculation
+        decimal discountAmount = 0;
+        string? couponCode = null;
 
-        if (totalAmount < MinimumAmountNGN)
+        var discountedSubtotal = subtotalAmount - discountAmount;
+        var vatAmount = discountedSubtotal * (_paymentSettings.VATRate / 100);
+        var expectedAmount = subtotalAmount;
+        var finalAmount = discountedSubtotal + vatAmount;
+
+        if (finalAmount < MinimumAmountNGN)
         {
             throw new DomainException(
                 userMessage: $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
-                logMessage: $"Payment amount {totalAmount} is below minimum {MinimumAmountNGN}",
+                logMessage: $"Payment amount {finalAmount} is below minimum {MinimumAmountNGN}",
                 errorCode: "PAYMENT_AMOUNT_BELOW_MINIMUM",
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
@@ -144,11 +150,15 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             ServiceIntentId = null,
             PaymentDate = DateTime.UtcNow,
             ProviderChannel = ProviderChannel.Paystack,
-            PaymentType = request.PlanType == PlanType.PayOnce ? PaymentType.Full : PaymentType.Installment,
+            PlanType = request.PlanType,
+            InstallmentNumber = null,
             SubtotalAmount = subtotalAmount,
             VATAmount = vatAmount,
-            TotalAmount = totalAmount,
             VATRate = _paymentSettings.VATRate,
+            ExpectedAmount = expectedAmount,
+            CouponCode = couponCode,
+            DiscountAmount = discountAmount,
+            FinalAmount = finalAmount,
             PaymentStatus = PaymentStatus.Initialized,
             Currency = Currency,
             CreatedAt = DateTime.UtcNow
@@ -169,7 +179,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
 
         var initializationResponse = await provider.InitializePaymentAsync(
             userContext.Email ?? string.Empty,
-            totalAmount,
+            finalAmount,
             Currency,
             paymentReference,
             callbackUrl,
@@ -199,7 +209,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             request.IpAddress,
             null,
             null,
-            $"Direct tax plan payment initiated: {paymentReference}, Amount: {totalAmount} {Currency}, Plan: {fmtClass.PlanName}",
+            $"Direct tax plan payment initiated: {paymentReference}, Amount: {finalAmount} {Currency}, Plan: {fmtClass.PlanName}",
             AuditSeverity.Information);
 
         _logger.LogInfo("Direct tax plan payment initialized successfully: {PaymentReference}", paymentReference);

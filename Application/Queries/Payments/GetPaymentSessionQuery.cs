@@ -22,9 +22,15 @@ public class GetPaymentSessionResult
     public Guid UserId { get; set; }
     public PaymentForService PaymentForService { get; set; }
     public ServiceType ServiceType { get; set; }
+    public PlanType PlanType { get; set; }
+    public int? InstallmentNumber { get; set; }
     public decimal SubtotalAmount { get; set; }
     public decimal VATAmount { get; set; }
-    public decimal TotalAmount { get; set; }
+    public decimal VATRate { get; set; }
+    public decimal ExpectedAmount { get; set; }
+    public string? CouponCode { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public decimal FinalAmount { get; set; }
     public string Currency { get; set; }
     public PaymentStatus PaymentStatus { get; set; }
     public DateTime CreatedAt { get; set; }
@@ -88,9 +94,15 @@ public class GetPaymentSessionQueryHandler : IRequestHandler<GetPaymentSessionQu
             UserId = paymentSession.UserId,
             PaymentForService = paymentSession.PaymentForService,
             ServiceType = paymentSession.ServiceType,
+            PlanType = paymentSession.PlanType,
+            InstallmentNumber = paymentSession.InstallmentNumber,
             SubtotalAmount = paymentSession.SubtotalAmount,
             VATAmount = paymentSession.VATAmount,
-            TotalAmount = paymentSession.TotalAmount,
+            VATRate = paymentSession.VATRate,
+            ExpectedAmount = paymentSession.ExpectedAmount,
+            CouponCode = paymentSession.CouponCode,
+            DiscountAmount = paymentSession.DiscountAmount,
+            FinalAmount = paymentSession.FinalAmount,
             Currency = paymentSession.Currency,
             PaymentStatus = paymentSession.PaymentStatus,
             CreatedAt = paymentSession.CreatedAt,

@@ -55,12 +55,17 @@ public class PaymentSession : BaseEntity<Guid>
     public string? ProviderReference { get; set; }
 
     /// <summary>
-    /// Payment type (Full, Installment, Partial)
+    /// Plan type or Payment Plan (FreeTrial, PayOnce, TwoInstallments, FourInstallments)
     /// </summary>
-    public PaymentType PaymentType { get; set; }
+    public PlanType PlanType { get; set; }
 
     /// <summary>
-    /// Subtotal amount before VAT
+    /// Installment number if this is an installment payment, null for full payment
+    /// </summary>
+    public int? InstallmentNumber { get; set; }
+
+    /// <summary>
+    /// Base service cost before VAT
     /// </summary>
     public decimal SubtotalAmount { get; set; }
 
@@ -70,14 +75,29 @@ public class PaymentSession : BaseEntity<Guid>
     public decimal VATAmount { get; set; }
 
     /// <summary>
-    /// Total amount to be paid (Subtotal + VAT)
-    /// </summary>
-    public decimal TotalAmount { get; set; }
-
-    /// <summary>
     /// VAT rate applied (e.g., 7.5 for 7.5%)
     /// </summary>
     public decimal VATRate { get; set; }
+
+    /// <summary>
+    /// Expected amount before discount (SubtotalAmount + VATAmount)
+    /// </summary>
+    public decimal ExpectedAmount { get; set; }
+
+    /// <summary>
+    /// Applied coupon code (null if no coupon)
+    /// </summary>
+    public string? CouponCode { get; set; }
+
+    /// <summary>
+    /// Discount amount from coupon (0 if no coupon)
+    /// </summary>
+    public decimal DiscountAmount { get; set; }
+
+    /// <summary>
+    /// Final amount user pays (ExpectedAmount - DiscountAmount)
+    /// </summary>
+    public decimal FinalAmount { get; set; }
 
     /// <summary>
     /// Current status of the payment

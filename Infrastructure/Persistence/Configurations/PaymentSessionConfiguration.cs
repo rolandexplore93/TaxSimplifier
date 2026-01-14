@@ -46,10 +46,13 @@ public class PaymentSessionConfiguration : IEntityTypeConfiguration<PaymentSessi
         builder.Property(x => x.ProviderReference)
             .HasMaxLength(200);
 
-        builder.Property(x => x.PaymentType)
+        builder.Property(x => x.PlanType)
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(50);
+
+        builder.Property(x => x.InstallmentNumber)
+            .IsRequired(false);
 
         builder.Property(x => x.SubtotalAmount)
             .IsRequired()
@@ -59,13 +62,26 @@ public class PaymentSessionConfiguration : IEntityTypeConfiguration<PaymentSessi
             .IsRequired()
             .HasColumnType("decimal(18,2)");
 
-        builder.Property(x => x.TotalAmount)
-            .IsRequired()
-            .HasColumnType("decimal(18,2)");
-
         builder.Property(x => x.VATRate)
             .IsRequired()
             .HasColumnType("decimal(5,2)");
+
+        builder.Property(x => x.ExpectedAmount)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)");
+
+        builder.Property(x => x.CouponCode)
+            .IsRequired(false)
+            .HasMaxLength(50);
+
+        builder.Property(x => x.DiscountAmount)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.FinalAmount)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)");
 
         builder.Property(x => x.PaymentStatus)
             .IsRequired()
@@ -117,9 +133,17 @@ public class PaymentSessionConfiguration : IEntityTypeConfiguration<PaymentSessi
         builder.HasIndex(x => x.CreatedAt)
             .HasDatabaseName("IX_PaymentSessions_CreatedAt");
 
+        builder.HasIndex(x => x.CouponCode)
+            .HasDatabaseName("IX_PaymentSessions_CouponCode")
+            .HasFilter("[CouponCode] IS NOT NULL");
+
         // Composite indexes
         builder.HasIndex(x => new { x.UserId, x.PaymentStatus })
             .HasDatabaseName("IX_PaymentSessions_UserId_PaymentStatus");
+
+        builder.HasIndex(x => new { x.SubscriptionId, x.InstallmentNumber })
+            .HasDatabaseName("IX_PaymentSessions_SubscriptionId_InstallmentNumber")
+            .HasFilter("[SubscriptionId] IS NOT NULL");
 
         // Ignore navigation properties
         builder.Ignore(x => x.User);

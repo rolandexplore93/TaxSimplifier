@@ -101,10 +101,10 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             var amountPaidInKobo = webhookData.Data.Amount;
             var amountPaid = amountPaidInKobo / 100m;
 
-            if (Math.Abs(amountPaid - paymentSession.TotalAmount) > 0.01m)
+            if (Math.Abs(amountPaid - paymentSession.FinalAmount) > 0.01m)
             {
                 _logger.LogWarning("Amount mismatch. Expected: {Expected}, Received: {Received}",
-                          paymentSession.TotalAmount, amountPaid);
+                    paymentSession.FinalAmount, amountPaid);
                 return false;
             }
 
@@ -130,7 +130,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 ProviderReference = providerReference,
                 SubtotalAmount = paymentSession.SubtotalAmount,
                 VATAmount = paymentSession.VATAmount,
-                TotalAmount = paymentSession.TotalAmount,
+                TotalAmount = paymentSession.FinalAmount,
                 Currency = paymentSession.Currency,
                 Status = "Success",
                 PaidAt = DateTime.UtcNow,
@@ -141,7 +141,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             await _transactionRepository.CreateAsync(transaction);
 
             _logger.LogInfo("Transaction {TransactionId} created for PaymentSession {PaymentReference}",
-  transaction.Id, paymentSession.PaymentReference);
+                transaction.Id, paymentSession.PaymentReference);
 
             if (paymentSession.ServiceIntentId.HasValue)
             {
@@ -159,7 +159,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 null,
                 null,
                 null,
-                $"Payment successful: {paymentSession.PaymentReference}, Amount: {paymentSession.TotalAmount}",
+                $"Payment successful: {paymentSession.PaymentReference}, Amount: {paymentSession.FinalAmount}",
                 AuditSeverity.Information);
 
             _logger.LogInfo("Webhook processed successfully for PaymentReference: {PaymentReference}",
