@@ -36,6 +36,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
     private readonly IPaymentFulfillmentService _fulfillmentService;
     private readonly IAuditService _auditService;
     private readonly ILoggerManager _logger;
+    private readonly ICouponCodeRepository _couponCodeRepository;
 
     public ProcessPaymentWebhookCommandHandler(
         IPaymentSessionRepository paymentSessionRepository,
@@ -43,7 +44,8 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         IPaymentProviderFactory paymentProviderFactory,
         IPaymentFulfillmentService fulfillmentService,
         IAuditService auditService,
-        ILoggerManager logger)
+        ILoggerManager logger,
+        ICouponCodeRepository couponCodeRepository)
     {
         _paymentSessionRepository = paymentSessionRepository;
         _transactionRepository = transactionRepository;
@@ -51,6 +53,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         _fulfillmentService = fulfillmentService;
         _auditService = auditService;
         _logger = logger;
+        _couponCodeRepository = couponCodeRepository;
     }
 
     public async Task<bool> Handle(ProcessPaymentWebhookCommand request, CancellationToken cancellationToken)
@@ -149,6 +152,46 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                     paymentSession.Id,
                     paymentSession.ServiceIntentId.Value,
                     paymentSession.UserId);
+            }
+
+            // Finalize coupon usage count on successful payment
+            if (!string.IsNullOrWhiteSpace(paymentSession.CouponCode))
+            {
+                try
+                {
+                    var coupon = await _couponCodeRepository.GetByCodeAsync(paymentSession.CouponCode!, cancellationToken);
+                    if (coupon != null)
+                    {
+                        // Re-check max usage before incrementing
+                        if (!coupon.MaxUsage.HasValue || coupon.CurrentUsageCount < coupon.MaxUsage.Value)
+                        {
+                            coupon.CurrentUsageCount += 1;
+                            await _couponCodeRepository.UpdateAsync(coupon);
+                        }
+                        else
+                        {
+                            _logger.LogWarning("Coupon {Coupon} reached max usage at webhook finalize", paymentSession.CouponCode);
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning($"Failed to finalize coupon usage for {paymentSession.CouponCode}: {ex.Message}");
+                }
+
+                // 14/01/26 - commented out logic to incrementing coupon usage. To be revisited.
+                //try
+                //{
+                //    var incremented = await _couponCodeRepository.TryIncrementUsageAsync(paymentSession.CouponCode!, cancellationToken);
+                //    if (!incremented)
+                //    {
+                //        _logger.LogWarning("Failed to increment usage for coupon {Coupon} - it may have reached max usage", paymentSession.CouponCode);
+                //    }
+                //}
+                //catch (Exception ex)
+                //{
+                //    _logger.LogWarning($"Failed to finalize coupon usage for {paymentSession.CouponCode}: {ex.Message}");
+                //}
             }
 
             await _auditService.LogAsync(

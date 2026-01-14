@@ -25,6 +25,8 @@ public class InitializeTaxPlanPaymentCommand : IRequest<InitializePaymentResult>
     [Required]
     public PlanType PlanType { get; set; }
 
+    public string? CouponCode { get; set; }
+
     [Required]
     [Range(2020, 2100)]
     public int TaxYear { get; set; }
@@ -65,6 +67,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
     private readonly PaymentSettings _paymentSettings;
+    private readonly ICouponCodeRepository _couponCodeRepository;
 
     public InitializeTaxPlanPaymentCommandHandler(
         ISubscriptionRepository subscriptionRepository,
@@ -74,7 +77,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService,
-        IOptions<PaymentSettings> paymentSettings)
+        IOptions<PaymentSettings> paymentSettings,
+        ICouponCodeRepository couponCodeRepository)
     {
         _subscriptionRepository = subscriptionRepository;
         _paymentSessionRepository = paymentSessionRepository;
@@ -84,6 +88,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         _logger = logger;
         _auditService = auditService;
         _paymentSettings = paymentSettings.Value;
+        _couponCodeRepository = couponCodeRepository;
     }
 
     public async Task<InitializePaymentResult> Handle(InitializeTaxPlanPaymentCommand request, CancellationToken cancellationToken)
@@ -116,12 +121,82 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         }
 
         var subtotalAmount = request.PlanType == PlanType.PayOnce
-            ? fmtClass.CostForPayOnce
-            : fmtClass.CostForFourInstallment;
+           ? fmtClass.CostForPayOnce
+           : fmtClass.CostForFourInstallment;
 
-        // TODO: Implement coupon code validation and discount calculation
-        decimal discountAmount = 0;
-        string? couponCode = null;
+        // Coupon validation and discount calculation
+        decimal discountAmount = 0m;
+        string? couponCode = string.IsNullOrWhiteSpace(request.CouponCode) ? null : request.CouponCode.Trim().ToUpperInvariant();
+
+        if (!string.IsNullOrEmpty(couponCode))
+        {
+            var coupon = await _couponCodeRepository.GetByCodeAsync(couponCode, cancellationToken);
+            if (coupon == null || !coupon.IsActive)
+            {
+                throw new DomainException(
+                    userMessage: "Invalid or inactive coupon code",
+                    logMessage: $"Coupon validation failed for code {couponCode}",
+                    errorCode: "COUPON_INVALID",
+                    statusCode: StatusCodes.BadRequestExceptionCode);
+            }
+
+            var now = DateTime.UtcNow;
+            if (coupon.ValidFrom > now || coupon.ValidTo < now)
+            {
+                throw new DomainException(
+                    userMessage: "Coupon code is expired or not yet valid",
+                    logMessage: $"Coupon {couponCode} not in valid date range",
+                    errorCode: "COUPON_EXPIRED_OR_NOT_YET_VALID",
+                    statusCode: StatusCodes.BadRequestExceptionCode);
+            }
+
+            if (coupon.ApplicableService != ServiceType.TaxReturns)
+            {
+                throw new DomainException(
+                    userMessage: "Coupon is not applicable to this service",
+                    logMessage: $"Coupon {couponCode} not applicable for tax plan",
+                    errorCode: "COUPON_NOT_APPLICABLE",
+                    statusCode: StatusCodes.BadRequestExceptionCode);
+            }
+
+            if (coupon.MaxUsage.HasValue && coupon.CurrentUsageCount >= coupon.MaxUsage.Value)
+            {
+                throw new DomainException(
+                    userMessage: "Coupon usage limit reached",
+                    logMessage: $"Coupon {couponCode} reached max usage",
+                    errorCode: "COUPON_MAX_USAGE_REACHED",
+                    statusCode: StatusCodes.BadRequestExceptionCode);
+            }
+
+            if (coupon.UsagePerUser.HasValue)
+            {
+                var userUsageCount = await _paymentSessionRepository.CountAsync(p => p.CouponCode == couponCode && p.UserId == userId, cancellationToken);
+                if (userUsageCount >= coupon.UsagePerUser.Value)
+                {
+                    throw new DomainException(
+                        userMessage: "You have exceeded the usage limit for this coupon",
+                        logMessage: $"User {userId} exceeded usage for coupon {couponCode}",
+                        errorCode: "COUPON_USAGE_PER_USER_EXCEEDED",
+                        statusCode: StatusCodes.BadRequestExceptionCode);
+                }
+            }
+
+            // Calculate discount
+            if (coupon.DiscountType == DiscountType.Percentage)
+            {
+                discountAmount = Math.Round(subtotalAmount * (coupon.DiscountValue / 100m), 2);
+            }
+            else
+            {
+                discountAmount = coupon.DiscountValue;
+            }
+
+            // Cap discount to subtotal
+            if (discountAmount > subtotalAmount)
+                discountAmount = subtotalAmount;
+
+            // Note: do NOT increment usage here. Usage is finalized on successful payment webhook.
+        }
 
         var discountedSubtotal = subtotalAmount - discountAmount;
         var vatAmount = discountedSubtotal * (_paymentSettings.VATRate / 100);
