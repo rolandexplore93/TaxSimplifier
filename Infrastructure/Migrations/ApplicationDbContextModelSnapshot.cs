@@ -687,6 +687,10 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("CouponCode")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
@@ -695,6 +699,11 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(3)
                         .HasColumnType("nvarchar(3)");
 
+                    b.Property<decimal>("DiscountAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("decimal(18,2)")
+                        .HasDefaultValue(0m);
+
                     b.Property<string>("ErrorCode")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -702,6 +711,15 @@ namespace Infrastructure.Migrations
                     b.Property<string>("ErrorMessage")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
+
+                    b.Property<decimal>("ExpectedAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("FinalAmount")
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<int?>("InstallmentNumber")
+                        .HasColumnType("int");
 
                     b.Property<string>("NameInitiatedWithPayment")
                         .HasMaxLength(200)
@@ -756,9 +774,6 @@ namespace Infrastructure.Migrations
                     b.Property<decimal>("SubtotalAmount")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<decimal>("TotalAmount")
-                        .HasColumnType("decimal(18,2)");
-
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
@@ -769,6 +784,10 @@ namespace Infrastructure.Migrations
                         .HasColumnType("decimal(5,2)");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("CouponCode")
+                        .HasDatabaseName("IX_PaymentSessions_CouponCode")
+                        .HasFilter("[CouponCode] IS NOT NULL");
 
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("IX_PaymentSessions_CreatedAt");
@@ -793,6 +812,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_PaymentSessions_UserId");
+
+                    b.HasIndex("SubscriptionId", "InstallmentNumber")
+                        .HasDatabaseName("IX_PaymentSessions_SubscriptionId_InstallmentNumber")
+                        .HasFilter("[SubscriptionId] IS NOT NULL");
 
                     b.HasIndex("UserId", "PaymentStatus")
                         .HasDatabaseName("IX_PaymentSessions_UserId_PaymentStatus");
