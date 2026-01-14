@@ -21,10 +21,10 @@ public class ProcessPaymentWebhookCommandValidator : AbstractValidator<ProcessPa
     public ProcessPaymentWebhookCommandValidator()
     {
         RuleFor(x => x.Payload)
-      .NotEmpty().WithMessage("Payload is required");
+            .NotEmpty().WithMessage("Payload is required");
 
         RuleFor(x => x.Signature)
-.NotEmpty().WithMessage("Signature is required");
+            .NotEmpty().WithMessage("Signature is required");
     }
 }
 
@@ -133,7 +133,11 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 ProviderReference = providerReference,
                 SubtotalAmount = paymentSession.SubtotalAmount,
                 VATAmount = paymentSession.VATAmount,
-                TotalAmount = paymentSession.FinalAmount,
+                ExpectedAmount = paymentSession.ExpectedAmount,
+                DiscountAmount = paymentSession.DiscountAmount,
+                FinalAmount = paymentSession.FinalAmount,
+                CouponCode = paymentSession.CouponCode,
+                InstallmentNumber = paymentSession.InstallmentNumber,
                 Currency = paymentSession.Currency,
                 Status = "Success",
                 PaidAt = DateTime.UtcNow,

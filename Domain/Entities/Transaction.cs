@@ -60,9 +60,30 @@ public class Transaction : BaseEntity<Guid>
     public decimal VATAmount { get; set; }
 
     /// <summary>
-    /// Total amount
+    /// <summary>
+    /// Expected amount before discount (subtotal + VAT)
     /// </summary>
-    public decimal TotalAmount { get; set; }
+    public decimal ExpectedAmount { get; set; }
+
+    /// <summary>
+    /// Discount amount applied (0 if none)
+    /// </summary>
+    public decimal DiscountAmount { get; set; }
+
+    /// <summary>
+    /// Final amount (what the customer actually paid)
+    /// </summary>
+    public decimal FinalAmount { get; set; }
+
+    /// <summary>
+    /// Applied coupon code (nullable)
+    /// </summary>
+    public string? CouponCode { get; set; }
+
+    /// <summary>
+    /// Installment number if payment was part of an installment plan
+    /// </summary>
+    public int? InstallmentNumber { get; set; }
 
     /// <summary>
     /// Currency code (default: NGN)

@@ -51,9 +51,25 @@ public class TransactionConfiguration : IEntityTypeConfiguration<Transaction>
             .IsRequired()
             .HasColumnType("decimal(18,2)");
 
-        builder.Property(x => x.TotalAmount)
+        builder.Property(x => x.ExpectedAmount)
             .IsRequired()
             .HasColumnType("decimal(18,2)");
+
+        builder.Property(x => x.DiscountAmount)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)")
+            .HasDefaultValue(0);
+
+        builder.Property(x => x.FinalAmount)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)");
+
+        builder.Property(x => x.CouponCode)
+            .IsRequired(false)
+            .HasMaxLength(50);
+
+        builder.Property(x => x.InstallmentNumber)
+            .IsRequired(false);
 
         builder.Property(x => x.Currency)
             .IsRequired()
