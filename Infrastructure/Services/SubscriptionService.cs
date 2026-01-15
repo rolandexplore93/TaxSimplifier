@@ -5,6 +5,7 @@ using Application.Settings;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Helpers;
 
 namespace Infrastructure.Services;
 
@@ -45,16 +46,6 @@ public class SubscriptionService : ISubscriptionService
     {
         _logger.LogInfo("Creating free trial subscription for user {UserId}, TaxYear {TaxYear}", userId, taxYear);
 
-        var existingSubscription = await _subscriptionRepository.GetActiveSubscriptionByUserIdAndTaxYearAsync(userId, taxYear);
-        if (existingSubscription != null)
-        {
-            throw new DomainException(
-                userMessage: $"You already have an active subscription for tax year {taxYear}",
-                logMessage: $"User {userId} already has active subscription for tax year {taxYear}",
-                errorCode: "SUBSCRIPTION_ALREADY_EXISTS",
-                statusCode: StatusCodes.ConflictExceptionCode);
-        }
-
         var fmtClass = await _fmtClassRepository.GetByIdAsync(fmtClassId);
         if (fmtClass == null)
         {
@@ -65,7 +56,47 @@ public class SubscriptionService : ISubscriptionService
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        var freeTrialEndDate = new DateTime(taxYear, 12, 31);
+        // Enforce group-aware uniqueness rules
+        var group = TaxReturnsPackageGroup.GetGroup((int)fmtClass.TaxReturnsPackageKey);
+
+        if (group == "PIT_INDIVIDUAL")
+        {
+            var anyInGroup = await _subscriptionRepository.HasActiveSubscriptionInSameGroupAsync(userId, taxYear, (int)fmtClass.TaxReturnsPackageKey);
+            if (anyInGroup)
+            {
+                throw new DomainException(
+                    userMessage: $"You already have an active subscription for tax year {taxYear}",
+                    logMessage: $"User {userId} already has active subscription for tax year {taxYear}",
+                    errorCode: "SUBSCRIPTION_ALREADY_EXISTS",
+                    statusCode: StatusCodes.ConflictExceptionCode);
+            }
+        }
+        else if (group == "PIT_BUSINESS" || group == "CIT_COMPANY")
+        {
+            if (string.IsNullOrWhiteSpace(tin))
+            {
+                throw new DomainException(
+                    userMessage: "TIN is required for business or company subscriptions",
+                    logMessage: $"Missing TIN for user {userId} creating business/company subscription",
+                    errorCode: "TIN_REQUIRED",
+                    statusCode: StatusCodes.BadRequestExceptionCode);
+            }
+
+            var existingForTin = await _subscriptionRepository.GetActiveSubscriptionByUserIdYearAndTinAsync(userId, taxYear, tin);
+            if (existingForTin != null)
+            {
+                throw new DomainException(
+                    userMessage: "You already have a subscription for this business/company for the selected tax year",
+                    logMessage: $"User {userId} attempted to create duplicate subscription for TIN {tin} in {taxYear}",
+                    errorCode: "SUBSCRIPTION_FOR_TIN_EXISTS",
+                    statusCode: StatusCodes.ConflictExceptionCode);
+            }
+        }
+
+        // Determine free trial duration: Jan-April => 30 days, otherwise 14 days
+        var now = DateTime.UtcNow;
+        var freeTrialDays = (now.Month >= 1 && now.Month <= 4) ? 30 : 14;
+        var freeTrialEndDate = now.AddDays(freeTrialDays);
         var subscription = new Subscription
         {
             Id = UUID.CreateVersion7(),
@@ -84,21 +115,7 @@ public class SubscriptionService : ISubscriptionService
         await _subscriptionRepository.CreateAsync(subscription);
         _logger.LogInfo("Subscription created: {SubscriptionId}", subscription.Id);
 
-        var billing = new SubscriptionBilling
-        {
-            Id = UUID.CreateVersion7(),
-            SubscriptionId = subscription.Id,
-            BillingPlan = BillingPlan.Annual,
-            Price = 0,
-            AmountPaid = 0,
-            BalanceRemaining = 0,
-            BillingStatus = BillingStatus.Settled,
-            FreeTrialEndsAt = freeTrialEndDate,
-            CreatedAt = DateTime.UtcNow
-        };
-
-        await _subscriptionBillingRepository.CreateAsync(billing);
-        _logger.LogInfo("Billing record created for subscription: {SubscriptionId}", subscription.Id);
+        // No billing record for free trial subscriptions. Billing is only created for paid subscriptions.
 
         var internalRefNo = await GenerateInternalReferenceNoAsync(taxYear);
         var taxFilingCase = new TaxFilingCase
@@ -144,15 +161,40 @@ public class SubscriptionService : ISubscriptionService
             var serviceIntent = await _serviceIntentRepository.GetByIdAsync(serviceIntentId.Value);
             if (serviceIntent != null)
             {
-                serviceIntent.Status = ServiceIntentStatus.Converted;
-                serviceIntent.ConvertedAt = DateTime.UtcNow;
+                // Do not mark as Converted for free trial. Mark as TrialStarted instead.
+                serviceIntent.Status = ServiceIntentStatus.FreeTrialStarted;
+                serviceIntent.CreatedAt = serviceIntent.CreatedAt;
+                serviceIntent.ConvertedAt = null;
                 await _serviceIntentRepository.UpdateAsync(serviceIntent);
-                _logger.LogInfo("ServiceIntent marked as converted: {ServiceIntentId}", serviceIntentId.Value);
+                _logger.LogInfo("ServiceIntent marked as trial started: {ServiceIntentId}", serviceIntentId.Value);
             }
         }
 
         _logger.LogInfo("Free trial subscription creation completed for user {UserId}", userId);
         return subscription;
+    }
+
+    public async Task ExpireDueFreeTrialsAsync(CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.UtcNow;
+        // Find subscriptions where FreeTrialEndsAt <= now and status is FreeTrial
+        var dueTrials = await _subscriptionRepository.FindAsync(s => s.PlanType == PlanType.FreeTrial && s.FreeTrialEndsAt.HasValue && s.FreeTrialEndsAt <= now);
+        foreach (var sub in dueTrials)
+        {
+            sub.SubscriptionStatus = SubscriptionStatus.Paused_FreeTrialExpired;
+            await _subscriptionRepository.UpdateAsync(sub);
+
+            // update related service intent if exists
+            if (sub.Id != Guid.Empty)
+            {
+                var serviceIntent = await _serviceIntentRepository.SingleOrDefaultAsync(si => si.SubscriptionId == sub.Id);
+                if (serviceIntent != null)
+                {
+                    serviceIntent.Status = ServiceIntentStatus.FreeTrialEnded;
+                    await _serviceIntentRepository.UpdateAsync(serviceIntent);
+                }
+            }
+        }
     }
 
     public async Task<Subscription> CreatePaidSubscriptionAsync(

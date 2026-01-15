@@ -7,6 +7,7 @@ using Authorization.Models;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -125,15 +126,15 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             statusCode: StatusCodes.InternalServerErrorExceptionCode);
         }
 
-        await _auditService.LogAsync(
+        await _auditService.LogWithPayloadAsync(
         AuditActionTags.SUBSCRIPTION_ACTIVATED,
         userId,
         userContext.Email,
         userContext.Roles,
         request.IpAddress,
         null,
-        null,
-        $"Free trial activated. PackageKey: {request.PackageKey}, TaxYear: {request.TaxYear}, SubscriptionId: {subscription.Id}",
+        taxFilingCase.Id,
+        request,
         AuditSeverity.Information);
 
         _logger.LogInfo("Free trial activated for user {UserId}. Subscription {SubscriptionId}", userId, subscription.Id);
@@ -147,7 +148,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
 
     private async Task EnforceFreeTrialEligibilityAsync(Guid userId, int taxYear, TaxReturnsPackageKey requestedPackageKey)
     {
-        var group = GetFreeTrialGroup(requestedPackageKey);
+        var group = TaxReturnsPackageGroup.GetGroup(requestedPackageKey);
 
         var subscriptions = await _subscriptionRepository.GetByUserIdAndYearAsync(userId, taxYear);
 
@@ -165,7 +166,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
                 continue;
             }
 
-            if (GetFreeTrialGroup(fmtClass.TaxReturnsPackageKey) == group)
+            if (TaxReturnsPackageGroup.GetGroup(fmtClass.TaxReturnsPackageKey) == group)
             {
                 anyFreeTrialInGroup = true;
                 break;
@@ -182,15 +183,6 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         }
     }
 
-    private string GetFreeTrialGroup(TaxReturnsPackageKey key)
-    {
-        var k = (int)key;
-        if (k >= 1000 && k < 2000) return "PIT_INDIVIDUAL";
-        if (k >= 2000 && k < 3000) return "PIT_BUSINESS";
-        if (k >= 3000 && k < 6000) return "CIT_COMPANY";
-        return "UNKNOWN";
-    }
-
     private async Task<Guid> CreateFreeTrialServiceIntentAsync(Guid userId, TaxReturnsPackageKey packageKey, int taxYear)
     {
         var serviceIntent = new ServiceIntent
@@ -201,6 +193,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             SelectedPackage = (int)packageKey,
             PlanType = PlanType.FreeTrial,
             Status = ServiceIntentStatus.Pending,
+            // ExpiresAt is not used for free trial length; subscription FreeTrialEndsAt controls trial expiration
             ExpiresAt = new DateTime(taxYear, 12, 31),
             CreatedAt = DateTime.UtcNow
         };

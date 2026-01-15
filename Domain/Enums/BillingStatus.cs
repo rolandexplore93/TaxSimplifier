@@ -2,7 +2,8 @@ namespace Domain.Enums;
 
 public enum BillingStatus
 {
-    OnTrack = 1,
-    PastDue = 2,
-    Settled = 3
+    None = 0,        // Trial or no billing created yet
+    OnTrack = 1,     // Payments up to date
+    PastDue = 2,     // Payment missed
+    Settled = 3      // Fully paid (e.g. annual paid in full)
 }

@@ -20,4 +20,9 @@ public interface ISubscriptionService
         PlanType planType,
         Guid paymentSessionId,
         Guid? serviceIntentId = null);
+
+    /// <summary>
+    /// Scan and expire due free trial subscriptions. Updates Subscription and ServiceIntent statuses.
+    /// </summary>
+    Task ExpireDueFreeTrialsAsync(CancellationToken cancellationToken = default);
 }
