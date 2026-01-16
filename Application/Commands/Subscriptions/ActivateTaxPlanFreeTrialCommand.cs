@@ -148,7 +148,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
 
     private async Task EnforceFreeTrialEligibilityAsync(Guid userId, int taxYear, TaxReturnsPackageKey requestedPackageKey)
     {
-        var group = TaxReturnsPackageGroup.GetGroup(requestedPackageKey);
+        var group = DomainUtil.GetTaxCategoryGroup(requestedPackageKey);
 
         var subscriptions = await _subscriptionRepository.GetByUserIdAndYearAsync(userId, taxYear);
 
@@ -166,7 +166,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
                 continue;
             }
 
-            if (TaxReturnsPackageGroup.GetGroup(fmtClass.TaxReturnsPackageKey) == group)
+            if (DomainUtil.GetTaxCategoryGroup(fmtClass.TaxReturnsPackageKey) == group)
             {
                 anyFreeTrialInGroup = true;
                 break;

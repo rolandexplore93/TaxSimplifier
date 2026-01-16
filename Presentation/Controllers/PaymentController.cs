@@ -88,15 +88,15 @@ public class PaymentController : ControllerBase
     /// It only redirects to frontend - verification is handled via webhook.
     /// </remarks>
     [AllowAnonymous]
-    [HttpGet("callback")]
+    [HttpGet("dashboard/callback")]
     public async Task<IActionResult> PaymentCallback([FromQuery] string reference)
     {
         if (string.IsNullOrEmpty(reference))
         {
-            return Redirect($"{GetFrontendUrl()}/payment/failed?error=invalid_reference");
+            return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?error=invalid_reference");
         }
 
-        return Redirect($"{GetFrontendUrl()}/payment/success?reference={reference}");
+        return Redirect($"{GetFrontendUrl()}/dashboard/payment/success?reference={reference}");
     }
 
     private string GetFrontendUrl()

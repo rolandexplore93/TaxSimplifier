@@ -41,6 +41,14 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Subscription>> GetActiveSubscriptionsByUserIdAndTaxYearAsync(Guid userId, int year)
+    {
+        return await _dbSet.AsNoTracking()
+            .Where(x => x.UserId == userId && x.TaxYear == year && (x.SubscriptionStatus == SubscriptionStatus.Active || x.SubscriptionStatus == SubscriptionStatus.FreeTrial))
+            .OrderBy(x => x.CreatedAt)
+            .ToListAsync();
+    }
+
     public async Task<bool> HasActiveIndividualSubscriptionAsync(Guid userId, int taxYear)
     {
         return await _dbSet.AsNoTracking()
@@ -62,14 +70,14 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
 
     public async Task<bool> HasActiveSubscriptionInSameGroupAsync(Guid userId, int taxYear, int packageKey)
     {
-        var group = TaxReturnsPackageGroup.GetGroup(packageKey);
+        var group = DomainUtil.GetTaxCategoryGroup(packageKey);
 
         var subscriptions = await _dbContext.Set<Subscription>().AsNoTracking().Where(x => x.UserId == userId && x.TaxYear == taxYear).ToListAsync();
         foreach (var sub in subscriptions)
         {
             var fmt = await _dbContext.Set<FMTClass>().FindAsync(sub.FMTClassId);
             if (fmt == null) continue;
-            if (TaxReturnsPackageGroup.GetGroup((int)fmt.TaxReturnsPackageKey) == group)
+            if (DomainUtil.GetTaxCategoryGroup((int)fmt.TaxReturnsPackageKey) == group)
                 return true;
         }
 

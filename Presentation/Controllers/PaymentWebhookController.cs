@@ -80,7 +80,7 @@ public class PaymentWebhookController : ControllerBase
 
             var command = new ProcessPaymentWebhookCommand
             {
-                ProviderChannel = ProviderChannel.Flutterwave,
+                ProviderChannel = ProviderChannel.Paystack,
                 Payload = payload,
                 Signature = signature
             };

@@ -7,6 +7,7 @@ using Authorization.Models;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Options;
@@ -159,9 +160,12 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        var subtotalAmount = serviceIntent.PlanType == PlanType.PayOnce
-            ? fmtClass.CostForPayOnce
-            : fmtClass.CostForFourInstallment;
+        var subtotalAmount = serviceIntent.PlanType switch
+        {
+            PlanType.PayOnce => fmtClass.CostForPayOnce,
+            PlanType.FourInstallments => fmtClass.CostForFourInstallment,
+            _ => throw new DomainException("Unsupported plan type", "Unsupported plan", "PLAN_TYPE_NOT_SUPPORTED", StatusCodes.BadRequestExceptionCode)
+        };
 
         // Coupon validation and discount calculation
         decimal discountAmount = 0m;
@@ -254,18 +258,24 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         var paymentReference = GeneratePaymentReference();
         var callbackUrl = $"{_paymentSettings.CallbackUrl}?reference={paymentReference}";
 
+        // Determine correct PaymentForService and InstallmentNumber
+        var installmentNumber = DomainUtil.GetInstallmentNumber(serviceIntent.PlanType, 0);
+        var paymentForService = serviceIntent.ServiceType == ServiceType.TaxReturns
+            ? DomainUtil.GetTaxReturnsPaymentForService(serviceIntent.PlanType, null, installmentNumber)
+            : DomainUtil.GetPaymentForServiceByType(serviceIntent.ServiceType);
+
         var paymentSession = new PaymentSession
         {
             Id = UUID.CreateVersion7(),
             PaymentReference = paymentReference,
             UserId = userId,
-            PaymentForService = PaymentForService.TaxReturnsComplete,
+            PaymentForService = paymentForService,
             ServiceType = serviceIntent.ServiceType,
             ServiceIntentId = serviceIntent.Id,
             PaymentDate = DateTime.UtcNow,
             ProviderChannel = ProviderChannel.Paystack,
             PlanType = serviceIntent.PlanType,
-            InstallmentNumber = null,
+            InstallmentNumber = installmentNumber,
             SubtotalAmount = subtotalAmount,
             VATAmount = vatAmount,
             VATRate = _paymentSettings.VATRate,

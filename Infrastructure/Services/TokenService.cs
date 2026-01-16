@@ -111,53 +111,77 @@ public class TokenService : ITokenService
             CreatedByIp = ipAddress
         };
 
-        // revoke existing active tokens
-        var existingTokens = await _refreshTokenRepository.GetAllAsync(rt => rt.UserId == userId);
-        await RevokeTokensAsync(existingTokens, refreshToken.Token, ipAddress);
+        // revoke existing active tokens for this user (use repository method that returns tracked entities)
+        var existingTokens = await _refreshTokenRepository.GetActiveTokensByUserIdAsync(userId);
+        await RevokeTokensTrackedEntitiesAsync(existingTokens, refreshToken.Token, ipAddress);
+
         await _refreshTokenRepository.CreateAsync(refreshToken);
         return refreshToken.Token;
     }
 
-    public async Task<(string accessToken, string refreshToken)> RefreshTokenAsync(string refreshToken, string ipAddress)
-    {
-        var token = await _refreshTokenRepository.GetByTokenAsync(refreshToken);
+    // 15/01/2026 : Disabled RefreshTokenAsync method to avoid issues with tracking entities in EF Core.
+    //public async Task<(string accessToken, string refreshToken)> RefreshTokenAsync(string refreshToken, string ipAddress)
+    //{
+    //    var token = await _refreshTokenRepository.GetByTokenAsync(refreshToken);
 
-        if (token == null || !token.IsActive)
-        {
-            throw new UnauthorizedAccessException("Invalid or expired token");
-        }
+    //    if (token == null || !token.IsActive)
+    //    {
+    //        throw new UnauthorizedAccessException("Invalid or expired token");
+    //    }
 
-        var user = await _userManager.FindByIdAsync(token.UserId.ToString());
-        var roles = await _userManager.GetRolesAsync(user);
+    //    var user = await _userManager.FindByIdAsync(token.UserId.ToString());
+    //    var roles = await _userManager.GetRolesAsync(user);
 
-        var newRefreshToken = new RefreshToken
-        {
-            Id = UUID.CreateVersion7(),
-            UserId = token.UserId,
-            Token = GenerateRefreshToken(),
-            ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
-            CreatedAt = DateTime.UtcNow,
-            CreatedByIp = ipAddress
-        };
+    //    var newRefreshToken = new RefreshToken
+    //    {
+    //        Id = UUID.CreateVersion7(),
+    //        UserId = token.UserId,
+    //        Token = GenerateRefreshToken(),
+    //        ExpiresAt = DateTime.UtcNow.AddDays(_jwtSettings.RefreshTokenExpirationDays),
+    //        CreatedAt = DateTime.UtcNow,
+    //        CreatedByIp = ipAddress
+    //    };
 
-        await RevokeTokensAsync(new List<RefreshToken> { token }, newRefreshToken.Token, ipAddress);
-        await _refreshTokenRepository.CreateAsync(newRefreshToken);
-        var accessToken = GenerateAccessToken(token.UserId, user.Email, roles);
+    //    await RevokeTokensAsync(new List<RefreshToken> { token }, newRefreshToken.Token, ipAddress);
+    //    await _refreshTokenRepository.CreateAsync(newRefreshToken);
+    //    var accessToken = GenerateAccessToken(token.UserId, user.Email, roles);
 
-        return (accessToken, newRefreshToken.Token);
-    }
+    //    return (accessToken, newRefreshToken.Token);
+    //}
 
-    private async Task RevokeTokensAsync(IEnumerable<RefreshToken> existingTokens, string newToken, string ipAddress)
+    //private async Task RevokeTokensAsync(IEnumerable<RefreshToken> existingTokens, string newToken, string ipAddress)
+    //{
+    //    List<RefreshToken> tokensToRevoke = new List<RefreshToken>();
+    //    foreach (var existingToken in existingTokens)
+    //    {
+    //        if (existingToken.RevokedAt == null)
+    //        {
+    //            existingToken.RevokedAt = DateTime.UtcNow;
+    //            existingToken.RevokedByIp = ipAddress;
+    //            existingToken.ReplacedByToken = newToken;
+    //            tokensToRevoke.Add(existingToken);
+    //        }
+    //    }
+
+    //    if (tokensToRevoke.Count == 1) await _refreshTokenRepository.UpdateAsync(tokensToRevoke.FirstOrDefault());
+    //    else if (tokensToRevoke.Count > 1) await _refreshTokenRepository.UpdateBulkAsync(tokensToRevoke);
+    //}
+
+    private async Task RevokeTokensTrackedEntitiesAsync(IEnumerable<RefreshToken> existingTokens, string newToken, string ipAddress)
     {
         List<RefreshToken> tokensToRevoke = new List<RefreshToken>();
         foreach (var existingToken in existingTokens)
         {
-            if (existingToken.RevokedAt == null)
+            // load tracked entity to avoid attaching duplicate instances
+            var tracked = await _refreshTokenRepository.GetByIdAsync(existingToken.Id);
+            if (tracked == null) continue;
+
+            if (tracked.RevokedAt == null)
             {
-                existingToken.RevokedAt = DateTime.UtcNow;
-                existingToken.RevokedByIp = ipAddress;
-                existingToken.ReplacedByToken = newToken;
-                tokensToRevoke.Add(existingToken);
+                tracked.RevokedAt = DateTime.UtcNow;
+                tracked.RevokedByIp = ipAddress;
+                tracked.ReplacedByToken = newToken;
+                tokensToRevoke.Add(tracked);
             }
         }
 

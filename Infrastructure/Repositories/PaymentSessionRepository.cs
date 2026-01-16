@@ -44,4 +44,13 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
             .OrderByDescending(x => x.CreatedAt)
             .FirstOrDefaultAsync();
     }
+
+    public async Task<int> GetPaidInstallmentCountAsync(Guid subscriptionId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .CountAsync(x => x.SubscriptionId == subscriptionId &&
+                             x.PaymentStatus == PaymentStatus.Successful &&
+                             x.InstallmentNumber.HasValue);
+    }
 }

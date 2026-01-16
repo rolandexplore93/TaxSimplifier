@@ -8,6 +8,7 @@ using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Infrastructure.Services.PaymentProviders;
 
@@ -177,8 +178,13 @@ public class PaystackService : IPaymentProviderService
 
     private class PaystackInitializeData
     {
+        [JsonPropertyName("authorization_url")]
         public string AuthorizationUrl { get; set; }
+
+        [JsonPropertyName("access_code")]
         public string AccessCode { get; set; }
+
+        [JsonPropertyName("reference")]
         public string Reference { get; set; }
     }
 
@@ -191,17 +197,31 @@ public class PaystackService : IPaymentProviderService
 
     private class PaystackTransactionData
     {
+        [JsonPropertyName("status")]
         public string Status { get; set; }
+
+        [JsonPropertyName("reference")]
         public string Reference { get; set; }
+
+        [JsonPropertyName("amount")]
         public int Amount { get; set; }
+
+        [JsonPropertyName("currency")]
         public string Currency { get; set; }
+
+        [JsonPropertyName("paid_at")]
         public DateTime PaidAt { get; set; }
+
+        [JsonPropertyName("channel")]
         public string Channel { get; set; }
+
+        [JsonPropertyName("customer")]
         public PaystackCustomer Customer { get; set; }
     }
 
     private class PaystackCustomer
     {
+        [JsonPropertyName("email")]
         public string Email { get; set; }
     }
 }

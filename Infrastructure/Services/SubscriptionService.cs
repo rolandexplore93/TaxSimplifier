@@ -57,7 +57,7 @@ public class SubscriptionService : ISubscriptionService
         }
 
         // Enforce group-aware uniqueness rules
-        var group = TaxReturnsPackageGroup.GetGroup((int)fmtClass.TaxReturnsPackageKey);
+        var group = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
 
         if (group == "PIT_INDIVIDUAL")
         {
