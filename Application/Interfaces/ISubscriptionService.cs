@@ -7,7 +7,7 @@ public interface ISubscriptionService
 {
     Task<Subscription> CreateFreeTrialSubscriptionAsync(
         Guid userId,
-        Guid fmtClassId,
+        FMTClass fmtClass,
         int taxYear,
         string tin,
         Guid? serviceIntentId = null);

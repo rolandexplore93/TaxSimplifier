@@ -111,7 +111,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
 
         var subscription = await _subscriptionService.CreateFreeTrialSubscriptionAsync(
         userId,
-        fmtClass.Id,
+        fmtClass,
         request.TaxYear,
         request.TIN,
         serviceIntentId);

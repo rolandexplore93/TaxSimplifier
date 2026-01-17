@@ -375,9 +375,11 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     private async Task<Guid> CreateServiceIntentAsync(Guid userId, RegisterUserCommand request)
     {
         var serviceType = MapRegistrationPathToServiceType(request.FromPath);
-        var expiresAt = serviceType == ServiceType.TaxReturns && request.TaxYear.HasValue
-                ? new DateTime(request.TaxYear.Value, 12, 31)
-                : (DateTime?)null;
+        //var expiresAt = serviceType == ServiceType.TaxReturns && request.TaxYear.HasValue
+        //        ? new DateTime(request.TaxYear.Value, 12, 31)
+        //        : (DateTime?)null;
+
+        ServiceIntentStatus initialStatus = (request.PlanType.HasValue && request.PlanType.Value == PlanType.FreeTrial) ? ServiceIntentStatus.FreeTrialStarted : ServiceIntentStatus.Pending;
 
         var serviceIntent = new ServiceIntent
         {
@@ -386,8 +388,8 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             ServiceType = serviceType,
             SelectedPackage = request.SelectedPackage!.Value,
             PlanType = request.PlanType!.Value,
-            Status = ServiceIntentStatus.Pending,
-            ExpiresAt = expiresAt,
+            Status = initialStatus,
+            ExpiresAt = null,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -397,19 +399,19 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
 
     private async Task ActivateFreeTrialSubscriptionAsync(Guid userId, RegisterUserCommand request, Guid serviceIntentId)
     {
-        var fmtClassId = await GetFMTClassIdFromPackageKeyAsync(request.SelectedPackage!.Value);
+        var fmtClass = await GetFMTClassIdFromPackageKeyAsync(request.SelectedPackage!.Value);
         var taxYear = request.TaxYear!.Value;
         var tin = request.TIN!;
 
         await _subscriptionService.CreateFreeTrialSubscriptionAsync(
             userId,
-            fmtClassId,
+            fmtClass,
             taxYear,
             tin,
             serviceIntentId);
     }
 
-    private async Task<Guid> GetFMTClassIdFromPackageKeyAsync(int packageKey)
+    private async Task<FMTClass> GetFMTClassIdFromPackageKeyAsync(int packageKey)
     {
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)packageKey);
         if (fmtClass == null)
@@ -419,7 +421,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 errorCode: "FMT_CLASS_NOT_FOUND",
                 statusCode: StatusCodes.NotFoundExceptionCode);
 
-        return fmtClass.Id;
+        return fmtClass;
     }
 
     private ServiceType MapRegistrationPathToServiceType(RegistrationPath fromPath)

@@ -41,9 +41,7 @@ public class ServiceIntent : BaseEntity<Guid>
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 
     /// <summary>
-    /// When this intent expires
-    /// - For TaxReturns: December 31 of the tax year
-    /// - For other services: null (no expiration)
+    /// When this intent expires null (no expiration)
     /// </summary>
     public DateTime? ExpiresAt { get; set; }
 

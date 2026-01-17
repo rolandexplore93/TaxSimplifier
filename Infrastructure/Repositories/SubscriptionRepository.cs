@@ -1,7 +1,6 @@
 using Application.Interfaces;
 using Domain.Entities;
 using Domain.Enums;
-using Domain.Helpers;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
@@ -66,21 +65,5 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
             .Where(x => x.s.UserId == userId && x.s.TaxYear == taxYear && x.t.TIN == tin && (x.s.SubscriptionStatus == SubscriptionStatus.Active || x.s.SubscriptionStatus == SubscriptionStatus.FreeTrial))
             .Select(x => x.s)
             .FirstOrDefaultAsync();
-    }
-
-    public async Task<bool> HasActiveSubscriptionInSameGroupAsync(Guid userId, int taxYear, int packageKey)
-    {
-        var group = DomainUtil.GetTaxCategoryGroup(packageKey);
-
-        var subscriptions = await _dbContext.Set<Subscription>().AsNoTracking().Where(x => x.UserId == userId && x.TaxYear == taxYear).ToListAsync();
-        foreach (var sub in subscriptions)
-        {
-            var fmt = await _dbContext.Set<FMTClass>().FindAsync(sub.FMTClassId);
-            if (fmt == null) continue;
-            if (DomainUtil.GetTaxCategoryGroup((int)fmt.TaxReturnsPackageKey) == group)
-                return true;
-        }
-
-        return false;
     }
 }

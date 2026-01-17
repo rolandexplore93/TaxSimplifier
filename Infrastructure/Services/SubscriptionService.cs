@@ -39,75 +39,63 @@ public class SubscriptionService : ISubscriptionService
 
     public async Task<Subscription> CreateFreeTrialSubscriptionAsync(
         Guid userId,
-        Guid fmtClassId,
+        FMTClass fmtClass,
         int taxYear,
         string tin,
         Guid? serviceIntentId = null)
     {
         _logger.LogInfo("Creating free trial subscription for user {UserId}, TaxYear {TaxYear}", userId, taxYear);
 
-        var fmtClass = await _fmtClassRepository.GetByIdAsync(fmtClassId);
-        if (fmtClass == null)
+        // TIN is required for all subscriptions (source of truth for uniqueness)
+        if (string.IsNullOrWhiteSpace(tin))
         {
             throw new DomainException(
-                userMessage: "Invalid pricing plan selected",
-                logMessage: $"FMTClass {fmtClassId} not found",
-                errorCode: "FMT_CLASS_NOT_FOUND",
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                userMessage: "TIN is required to activate a tax return subscription",
+                logMessage: $"Missing TIN for user {userId} creating tax return subscription",
+                errorCode: "TIN_REQUIRED",
+                statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        // Enforce group-aware uniqueness rules
-        var group = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
-
-        if (group == "PIT_INDIVIDUAL")
+        // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
+        var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
+        if (existingTaxPlan)
         {
-            var anyInGroup = await _subscriptionRepository.HasActiveSubscriptionInSameGroupAsync(userId, taxYear, (int)fmtClass.TaxReturnsPackageKey);
-            if (anyInGroup)
-            {
-                throw new DomainException(
-                    userMessage: $"You already have an active subscription for tax year {taxYear}",
-                    logMessage: $"User {userId} already has active subscription for tax year {taxYear}",
-                    errorCode: "SUBSCRIPTION_ALREADY_EXISTS",
-                    statusCode: StatusCodes.ConflictExceptionCode);
-            }
+            throw new DomainException(
+                userMessage: "You already have a tax plan for this TIN and tax year",
+                logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
+                errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
         }
-        else if (group == "PIT_BUSINESS" || group == "CIT_COMPANY")
+
+        // Check if user already has a tax plan in this category (max 1 free trial per category per year)
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
+        var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, taxYear, categoryGroup);
+        if (hasExistingInCategory)
         {
-            if (string.IsNullOrWhiteSpace(tin))
-            {
-                throw new DomainException(
-                    userMessage: "TIN is required for business or company subscriptions",
-                    logMessage: $"Missing TIN for user {userId} creating business/company subscription",
-                    errorCode: "TIN_REQUIRED",
-                    statusCode: StatusCodes.BadRequestExceptionCode);
-            }
-
-            var existingForTin = await _subscriptionRepository.GetActiveSubscriptionByUserIdYearAndTinAsync(userId, taxYear, tin);
-            if (existingForTin != null)
-            {
-                throw new DomainException(
-                    userMessage: "You already have a subscription for this business/company for the selected tax year",
-                    logMessage: $"User {userId} attempted to create duplicate subscription for TIN {tin} in {taxYear}",
-                    errorCode: "SUBSCRIPTION_FOR_TIN_EXISTS",
-                    statusCode: StatusCodes.ConflictExceptionCode);
-            }
+            throw new DomainException(
+                userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
+                logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
+                errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
         }
 
+        // RO 17/01/26 free trial expiring to be determined by features limits and not dates
         // Determine free trial duration: Jan-April => 30 days, otherwise 14 days
-        var now = DateTime.UtcNow;
-        var freeTrialDays = (now.Month >= 1 && now.Month <= 4) ? 30 : 14;
-        var freeTrialEndDate = now.AddDays(freeTrialDays);
+        //var now = DateTime.UtcNow;
+        //var freeTrialDays = (now.Month >= 1 && now.Month <= 4) ? 30 : 14;
+        //var freeTrialEndDate = now.AddDays(freeTrialDays);
+
         var subscription = new Subscription
         {
             Id = UUID.CreateVersion7(),
             UserId = userId,
-            FMTClassId = fmtClassId,
+            FMTClassId = fmtClass.Id,
             ServiceType = ServiceType.TaxReturns,
             PlanType = PlanType.FreeTrial,
             SubscriptionStatus = SubscriptionStatus.FreeTrial,
             StartedAt = DateTime.UtcNow,
-            EndsAt = freeTrialEndDate,
-            FreeTrialEndsAt = freeTrialEndDate,
+            EndsAt = new DateTime(taxYear, 12, 31),
+            FreeTrialEndsAt = null,
             TaxYear = taxYear,
             CreatedAt = DateTime.UtcNow
         };
@@ -124,7 +112,7 @@ public class SubscriptionService : ISubscriptionService
             InternalReferenceNo = internalRefNo,
             SubscriptionId = subscription.Id,
             UserId = userId,
-            FMTClassId = fmtClassId,
+            FMTClassId = fmtClass.Id,
             TaxYear = taxYear,
             TaxFilingStatus = TaxFilingStatus.BookkeepingOngoing,
             ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
@@ -148,7 +136,7 @@ public class SubscriptionService : ISubscriptionService
                 UsageLimit = feature.UsageLimit,
                 UsedCount = 0,
                 PeriodStarts = DateTime.UtcNow,
-                PeriodEnd = freeTrialEndDate,
+                PeriodEnd = null,             // RO 17/01/26 free trial expiring to be determined by features limits and not dates
                 CreatedAt = DateTime.UtcNow
             });
         }

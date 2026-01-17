@@ -11,9 +11,9 @@ public static class DomainUtil
 
     public static string GetTaxCategoryGroup(int pk)
     {
-        if (pk >= 1000 && pk < 2000) return "PIT_INDIVIDUAL";
-        if (pk >= 2000 && pk < 3000) return "PIT_BUSINESS";
-        if (pk >= 3000 && pk < 6000) return "CIT_COMPANY";
+        if (pk >= 1000 && pk < 2000) return "PIT - Individuals";
+        if (pk >= 2000 && pk < 3000) return "PIT - Small Businesses";
+        if (pk >= 3000 && pk < 6000) return "CIT - Corporates";
         return "UNKNOWN";
     }
 
