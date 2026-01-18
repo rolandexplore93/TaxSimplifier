@@ -15,7 +15,7 @@ public interface IPaymentFulfillmentService
     /// <summary>
     /// Fulfill direct tax plan payment (no ServiceIntent - user initiated from dashboard)
     /// </summary>
-    Task FulfillDirectTaxPlanPaymentAsync(Guid paymentSessionId, Guid userId, Guid fmtClassId, PlanType planType, int taxYear);
+    //Task FulfillDirectTaxPlanPaymentAsync(Guid paymentSessionId, Guid userId, Guid fmtClassId, PlanType planType, int taxYear);
 
     /// <summary>
     /// Fulfill tax plan subscription payment from InitializeTaxPlanPaymentCommand flow.
@@ -29,7 +29,8 @@ public interface IPaymentFulfillmentService
     /// <param name="taxYear">The tax year</param>
     /// <param name="tin">Tax Identification Number (required for new subscriptions)</param>
     /// <param name="installmentNumber">Current installment number being paid (null for full payment)</param>
-    /// <param name="amountPaid">The amount paid in this payment</param>
+    /// <param name="serviceValue">The service value being fulfilled (per-installment amount before discount).
+    /// This is what gets tracked in SubscriptionBilling.AmountPaid, not the actual cash paid.</param>
     Task FulfillTaxPlanSubscriptionPaymentAsync(
         Guid paymentSessionId,
         Guid userId,
@@ -39,5 +40,5 @@ public interface IPaymentFulfillmentService
         int taxYear,
         string? tin,
         int? installmentNumber,
-        decimal amountPaid);
+        decimal serviceValue);
 }

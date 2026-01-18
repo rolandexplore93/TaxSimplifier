@@ -276,7 +276,11 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
 
         metadata.TryGetValue("tin", out var tin);
 
-        // Call fulfillment service
+        // Call fulfillment service with SERVICE VALUE (ExpectedAmount), not cash paid
+        // ExpectedAmount = per-installment service amount before discounts
+        // This ensures SubscriptionBilling tracks service fulfillment, not actual cash flow
+        var serviceValue = paymentSession.ExpectedAmount;
+
         await _fulfillmentService.FulfillTaxPlanSubscriptionPaymentAsync(
             paymentSession.Id,
             paymentSession.UserId,
@@ -286,10 +290,10 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             taxYear,
             tin,
             paymentSession.InstallmentNumber,
-            amountPaid);
+            serviceValue);
 
-        _logger.LogInfo("Tax plan subscription payment fulfilled for PaymentReference: {PaymentReference}, SubscriptionId: {SubscriptionId}",
-            paymentSession.PaymentReference, subscriptionId);
+        _logger.LogInfo("Tax plan subscription payment fulfilled for PaymentReference: {PaymentReference}, SubscriptionId: {SubscriptionId}, ServiceValue: {ServiceValue}",
+            paymentSession.PaymentReference, subscriptionId, serviceValue);
     }
 
     private class PaystackWebhookPayload

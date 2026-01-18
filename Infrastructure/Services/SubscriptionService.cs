@@ -229,11 +229,11 @@ public class SubscriptionService : ISubscriptionService
         {
             Id = UUID.CreateVersion7(),
             SubscriptionId = subscription.Id,
-            BillingPlan = planType == PlanType.PayOnce ? BillingPlan.Annual : BillingPlan.Installment,
+            BillingPlan = DomainUtil.GetBillingPlan(planType),
             Price = price,
             AmountPaid = planType == PlanType.PayOnce ? price : 0,
             BalanceRemaining = planType == PlanType.PayOnce ? 0 : price,
-            BillingStatus = planType == PlanType.PayOnce ? BillingStatus.OnTrack : BillingStatus.OnTrack,
+            BillingStatus = planType == PlanType.PayOnce ? BillingStatus.Settled : BillingStatus.OnTrack,
             LastPaymentAt = planType == PlanType.PayOnce ? DateTime.UtcNow : null,
             NextPaymentDueAt = planType != PlanType.PayOnce ? DateTime.UtcNow.AddMonths(1) : null,
             CreatedAt = DateTime.UtcNow

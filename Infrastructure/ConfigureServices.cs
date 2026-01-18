@@ -117,6 +117,7 @@ public static class ConfigureServices
         services.AddScoped<ISubscriptionService, SubscriptionService>();
         services.AddScoped<ICloudStorageService, CloudinaryService>();
         services.AddScoped<IPaymentFulfillmentService, PaymentFulfillmentService>();
+        services.AddScoped<IPaymentCalculationService, PaymentCalculationService>();
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
 
         services.AddScoped<PaystackService>();

@@ -164,4 +164,18 @@ public static class DomainUtil
         // Installment plan with remaining balance - on track (not past due yet)
         return BillingStatus.OnTrack;
     }
+
+    /// <summary>
+    /// Maps PlanType to the corresponding BillingPlan
+    /// </summary>
+    public static BillingPlan GetBillingPlan(PlanType planType)
+    {
+        return planType switch
+        {
+            PlanType.PayOnce => BillingPlan.PayOnce,
+            PlanType.TwoInstallments => BillingPlan.TwoInstallments,
+            PlanType.FourInstallments => BillingPlan.FourInstallments,
+            _ => BillingPlan.PayOnce
+        };
+    }
 }

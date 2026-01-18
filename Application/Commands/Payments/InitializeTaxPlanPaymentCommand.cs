@@ -106,7 +106,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
     private readonly PaymentSettings _paymentSettings;
-    private readonly ICouponCodeRepository _couponCodeRepository;
+    private readonly IPaymentCalculationService _paymentCalculationService;
+    private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
 
     public InitializeTaxPlanPaymentCommandHandler(
         ISubscriptionRepository subscriptionRepository,
@@ -118,7 +119,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         ILoggerManager logger,
         IAuditService auditService,
         IOptions<PaymentSettings> paymentSettings,
-        ICouponCodeRepository couponCodeRepository)
+        IPaymentCalculationService paymentCalculationService,
+        ITaxFilingCaseRepository taxFilingCaseRepository)
     {
         _subscriptionRepository = subscriptionRepository;
         _subscriptionBillingRepository = subscriptionBillingRepository;
@@ -129,7 +131,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         _logger = logger;
         _auditService = auditService;
         _paymentSettings = paymentSettings.Value;
-        _couponCodeRepository = couponCodeRepository;
+        _paymentCalculationService = paymentCalculationService;
+        _taxFilingCaseRepository = taxFilingCaseRepository;
     }
 
     public async Task<InitializePaymentResult> Handle(InitializeTaxPlanPaymentCommand request, CancellationToken cancellationToken)
@@ -170,12 +173,12 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
 
     private async Task<InitializePaymentResult> HandleExistingSubscriptionPayment(Subscription subscription, InitializeTaxPlanPaymentCommand request, Guid userId, string email)
     {
-        if (subscription.SubscriptionStatus == SubscriptionStatus.FreeTrial || subscription.SubscriptionStatus == SubscriptionStatus.Paused_PlanUpgradeRequired)
+        if (subscription.SubscriptionStatus == SubscriptionStatus.FreeTrial || subscription.SubscriptionStatus == SubscriptionStatus.Paused_FreeTrialExpired || subscription.SubscriptionStatus == SubscriptionStatus.Paused_PlanUpgradeRequired)
         {
             // Upgrade from free trial or plan upgrade required
             return await InitializePaymentForUpgrade(subscription, email, request);
         }
-        else if (subscription.PlanType == PlanType.FourInstallments)
+        else if (subscription.PlanType == PlanType.FourInstallments && (subscription.SubscriptionStatus == SubscriptionStatus.Active || subscription.SubscriptionStatus == SubscriptionStatus.Paused_PaymentDue))
         {
             // Pay next installment
             return await InitializePaymentForNextInstallment(subscription, email);
@@ -210,17 +213,29 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        var existingSubscription = await _subscriptionRepository.GetActiveSubscriptionByUserIdYearAndTinAsync(userId, request.TaxYear!.Value, request.TIN);
-        if (existingSubscription != null)
+        // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
+        var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, (int)request.TaxYear!, request.TIN);
+        if (existingTaxPlan)
         {
             throw new DomainException(
-                userMessage: "A subscription already exists for this TIN and tax year",
-                logMessage: $"Duplicate subscription attempt for TIN {request.TIN} in year {request.TaxYear}",
-                errorCode: "SUBSCRIPTION_ALREADY_EXISTS",
+                userMessage: "You already have a tax plan for this TIN and tax year",
+                logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {request.TIN} in {request.TaxYear}",
+                errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
 
-        // Proceed with payment initialization for new subscription
+        // Check if user already has a tax plan in this category (max 1 free trial per category per year)
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)request.PackageKey);
+        var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, (int)request.TaxYear!, categoryGroup);
+        if (hasExistingInCategory)
+        {
+            throw new DomainException(
+                userMessage: $"You already have a tax plan in this category for tax year {request.TaxYear}",
+                logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {request.TaxYear}",
+                errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
+        }
+
         return await InitializePaymentForNewSubscription(request, userId, email);
     }
     private async Task<InitializePaymentResult> InitializePaymentForNewSubscription(InitializeTaxPlanPaymentCommand request, Guid userId, string email)
@@ -233,13 +248,10 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         var subtotal = request.PlanType switch
         {
             PlanType.PayOnce => fmtClass.CostForPayOnce,
-            // For installment plans, charge per-installment amount (total / number of installments)
             PlanType.TwoInstallments or PlanType.FourInstallments => Math.Round(fmtClass.CostForFourInstallment / totalInstallments, 2),
             _ => throw new DomainException("Unsupported plan type", "Unsupported plan", "PLAN_TYPE_NOT_SUPPORTED", StatusCodes.BadRequestExceptionCode)
         };
 
-        // Create temporary subscription record? Here we only create payment session. Actual subscription created after successful payment.
-        // New subscription: no subscription status, installment 1 for installment plans
         var installmentNumber = DomainUtil.GetInstallmentNumber(request.PlanType!.Value, 0);
         return await CreatePaymentSession(userId, null, email, request, subtotal, null, installmentNumber, fmtClass.Id);
     }
@@ -254,12 +266,11 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         var subtotal = request.PlanType switch
         {
             PlanType.PayOnce => fmtClass.CostForPayOnce,
-            // For installment plans, charge per-installment amount (total / number of installments)
             PlanType.TwoInstallments or PlanType.FourInstallments => Math.Round(fmtClass.CostForFourInstallment / totalInstallments, 2),
             _ => throw new DomainException("Unsupported plan type for upgrade", "Unsupported plan", "PLAN_TYPE_NOT_SUPPORTED", StatusCodes.BadRequestExceptionCode)
         };
 
-        // Apply coupon, VAT and create payment session same as new flow
+        // Apply coupon, VAT and create payment session
         // Upgrade: pass subscription status for TaxReturnsPlanUpgrade detection, installment 1 for installment plans
         var installmentNumber = DomainUtil.GetInstallmentNumber(request.PlanType!.Value, 0);
         return await CreatePaymentSession(subscription.UserId, subscription.Id, email, request, subtotal, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
@@ -267,18 +278,47 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
 
     private async Task<InitializePaymentResult> InitializePaymentForNextInstallment(Subscription subscription, string email)
     {
-        var unpaidBillings = await _subscriptionBillingRepository.GetUnpaidBillingsAsync(subscription.Id);
-        if (unpaidBillings == null || !unpaidBillings.Any())
+
+        var billing = await _subscriptionBillingRepository.GetBySubscriptionIdAsync(subscription.Id);
+        if (billing == null)
         {
-            throw new DomainException("No unpaid installments found for this subscription", "No unpaid billings", "NO_UNPAID_INSTALLMENTS", StatusCodes.BadRequestExceptionCode);
+            throw new DomainException(
+                "No billing record found for this subscription",
+                $"Billing record missing for subscription {subscription.Id}",
+                "BILLING_NOT_FOUND",
+                StatusCodes.NotFoundExceptionCode);
+        }
+
+        // Validate BillingStatus is OnTrack or PastDue (eligible for installment payment)
+        if (billing.BillingStatus != BillingStatus.OnTrack && billing.BillingStatus != BillingStatus.PastDue)
+        {
+            throw new DomainException(
+                "This subscription does not have any pending installments",
+                $"Billing status is {billing.BillingStatus}, not eligible for installment payment",
+                "BILLING_STATUS_INVALID",
+                StatusCodes.BadRequestExceptionCode);
+        }
+
+        // If BalanceRemaining <= 0, all installments are paid
+        if (billing.BalanceRemaining <= 0)
+        {
+            throw new DomainException(
+                "All installments for this subscription have been paid",
+                $"Balance remaining is {billing.BalanceRemaining} for subscription {subscription.Id}",
+                "NO_BALANCE_REMAINING",
+                StatusCodes.BadRequestExceptionCode);
         }
 
         var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
         if (fmtClass == null)
             throw new DomainException("Pricing plan not found", "FMTClass missing", "FMT_CLASS_NOT_FOUND", StatusCodes.NotFoundExceptionCode);
 
+        // Calculate per-installment amount from the billing total price
         var totalInstallments = DomainUtil.GetTotalInstallments(subscription.PlanType);
-        var perInstallment = Math.Round(fmtClass.CostForFourInstallment / totalInstallments, 2);
+        var perInstallmentAmount = Math.Round(billing.Price / totalInstallments, 2);
+
+        // This handles the last installment which may be less than per-installment if there's rounding
+        var nextInstallmentAmount = Math.Min(perInstallmentAmount, billing.BalanceRemaining);
 
         // Get paid installment count to determine next installment number
         var paidInstallmentCount = await _paymentSessionRepository.GetPaidInstallmentCountAsync(subscription.Id);
@@ -293,7 +333,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             TaxYear = subscription.TaxYear,
             TIN = null,
             IpAddress = null
-        }, perInstallment, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
+        }, nextInstallmentAmount, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
     }
 
     
@@ -308,63 +348,37 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         int? installmentNumber,
         Guid fmtClassId)
     {
-        // Coupon validation
-        decimal discountAmount = 0m;
-        string? couponCode = string.IsNullOrWhiteSpace(request.CouponCode) ? null : request.CouponCode.Trim().ToUpperInvariant();
-        if (!string.IsNullOrEmpty(couponCode))
+        var couponResult = await _paymentCalculationService.ValidateAndCalculateDiscountAsync(
+            request.CouponCode,
+            subtotalAmount,
+            userId,
+            ServiceType.TaxReturns);
+
+        if (!couponResult.IsValid)
         {
-            var coupon = await _couponCodeRepository.GetByCodeAsync(couponCode);
-            if (coupon == null || !coupon.IsActive)
-            {
-                throw new DomainException("Invalid or inactive coupon code", "Coupon invalid", "COUPON_INVALID", StatusCodes.BadRequestExceptionCode);
-            }
-
-            var now = DateTime.UtcNow;
-            if (coupon.ValidFrom > now || coupon.ValidTo < now)
-            {
-                throw new DomainException("Coupon code is expired or not yet valid", "Coupon date invalid", "COUPON_EXPIRED_OR_NOT_YET_VALID", StatusCodes.BadRequestExceptionCode);
-            }
-
-            if (coupon.ApplicableService != ServiceType.TaxReturns)
-            {
-                throw new DomainException("Coupon is not applicable to this service", "Coupon not applicable", "COUPON_NOT_APPLICABLE", StatusCodes.BadRequestExceptionCode);
-            }
-
-            if (coupon.MaxUsage.HasValue && coupon.CurrentUsageCount >= coupon.MaxUsage.Value)
-            {
-                throw new DomainException("Coupon usage limit reached", "Coupon max usage reached", "COUPON_MAX_USAGE_REACHED", StatusCodes.BadRequestExceptionCode);
-            }
-
-            if (coupon.UsagePerUser.HasValue)
-            {
-                var userUsageCount = await _paymentSessionRepository.CountAsync(p => p.CouponCode == couponCode && p.UserId == userId);
-                if (userUsageCount >= coupon.UsagePerUser.Value)
-                {
-                    throw new DomainException("You have exceeded the usage limit for this coupon", "Coupon per user exceeded", "COUPON_USAGE_PER_USER_EXCEEDED", StatusCodes.BadRequestExceptionCode);
-                }
-            }
-
-            if (coupon.DiscountType == DiscountType.Percentage)
-            {
-                discountAmount = Math.Round(subtotalAmount * (coupon.DiscountValue / 100m), 2);
-            }
-            else
-            {
-                discountAmount = coupon.DiscountValue;
-            }
-
-            if (discountAmount > subtotalAmount) discountAmount = subtotalAmount;
+            throw new DomainException(
+                couponResult.ErrorMessage!,
+                $"Coupon validation failed: {couponResult.ErrorCode}",
+                couponResult.ErrorCode!,
+                StatusCodes.BadRequestExceptionCode);
         }
 
-        var discountedSubtotal = subtotalAmount - discountAmount;
-        var vatAmount = discountedSubtotal * (_paymentSettings.VATRate / 100);
-        var finalAmount = discountedSubtotal + vatAmount;
-        if (finalAmount < MinimumAmountNGN)
+        // Calculate payment breakdown
+        var breakdown = _paymentCalculationService.CalculatePaymentBreakdown(
+            subtotalAmount,
+            couponResult.DiscountAmount,
+            _paymentSettings.VATRate);
+
+        if (breakdown.FinalAmount < MinimumAmountNGN)
         {
-            throw new DomainException($"Minimum payment amount is {MinimumAmountNGN:N2} NGN", "Payment below minimum", "PAYMENT_AMOUNT_BELOW_MINIMUM", StatusCodes.BadRequestExceptionCode);
+            throw new DomainException(
+                $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
+                "Payment below minimum",
+                "PAYMENT_AMOUNT_BELOW_MINIMUM",
+                StatusCodes.BadRequestExceptionCode);
         }
 
-        var paymentReference = GeneratePaymentReference();
+        var paymentReference = _paymentCalculationService.GeneratePaymentReference();
         var callbackUrl = $"{_paymentSettings.CallbackUrl}?reference={paymentReference}";
 
         var paymentForService = DomainUtil.GetTaxReturnsPaymentForService(
@@ -385,13 +399,13 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             ProviderChannel = ProviderChannel.Paystack,
             PlanType = request.PlanType!.Value,
             InstallmentNumber = installmentNumber,
-            SubtotalAmount = subtotalAmount,
-            VATAmount = vatAmount,
-            VATRate = _paymentSettings.VATRate,
-            ExpectedAmount = subtotalAmount,
-            CouponCode = couponCode,
-            DiscountAmount = discountAmount,
-            FinalAmount = finalAmount,
+            ExpectedAmount = breakdown.ExpectedAmount,
+            DiscountAmount = breakdown.DiscountAmount,
+            SubtotalAmount = breakdown.SubtotalAmount,
+            VATAmount = breakdown.VATAmount,
+            VATRate = breakdown.VATRate,
+            FinalAmount = breakdown.FinalAmount,
+            CouponCode = couponResult.NormalizedCouponCode,
             PaymentStatus = PaymentStatus.Initialized,
             Currency = Currency,
             CreatedAt = DateTime.UtcNow
@@ -402,7 +416,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         var provider = _paymentProviderFactory.GetProvider(paymentSession.ProviderChannel);
         var initializationResponse = await provider.InitializePaymentAsync(
             email,
-            finalAmount,
+            breakdown.FinalAmount,
             Currency,
             paymentReference,
             callbackUrl,
@@ -434,12 +448,4 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             PaymentSessionId = paymentSession.Id
         };
     }
-
-    private string GeneratePaymentReference()
-    {
-        var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-        var random = new Random().Next(1000, 9999);
-        return $"PAY{timestamp}FMT{random}NG";
-    }
-
 }

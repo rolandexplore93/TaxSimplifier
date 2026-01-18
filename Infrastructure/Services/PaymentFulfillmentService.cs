@@ -125,7 +125,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         {
             Id = UUID.CreateVersion7(),
             SubscriptionId = subscription.Id,
-            BillingPlan = serviceIntent.PlanType == PlanType.PayOnce ? BillingPlan.Annual : BillingPlan.Installment,
+            BillingPlan = DomainUtil.GetBillingPlan(serviceIntent.PlanType),
             Price = totalPrice,
             AmountPaid = totalPrice,
             BalanceRemaining = 0,
@@ -148,85 +148,86 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                  serviceIntentId, subscription.Id, taxFilingCase.Id);
     }
 
-    public async Task FulfillDirectTaxPlanPaymentAsync(Guid paymentSessionId, Guid userId, Guid fmtClassId, PlanType planType, int taxYear)
-    {
-        var fmtClass = await _fmtClassRepository.GetByIdAsync(fmtClassId);
-        if (fmtClass == null)
-        {
-            throw new DomainException(
-                userMessage: "Invalid pricing plan",
-                logMessage: $"FMTClass {fmtClassId} not found during direct fulfillment",
-                errorCode: "FMT_CLASS_NOT_FOUND",
-                statusCode: StatusCodes.NotFoundExceptionCode);
-        }
+    //public async Task FulfillDirectTaxPlanPaymentAsync(Guid paymentSessionId, Guid userId, Guid fmtClassId, PlanType planType, int taxYear)
+    //{
+    //    var fmtClass = await _fmtClassRepository.GetByIdAsync(fmtClassId);
+    //    if (fmtClass == null)
+    //    {
+    //        throw new DomainException(
+    //            userMessage: "Invalid pricing plan",
+    //            logMessage: $"FMTClass {fmtClassId} not found during direct fulfillment",
+    //            errorCode: "FMT_CLASS_NOT_FOUND",
+    //            statusCode: StatusCodes.NotFoundExceptionCode);
+    //    }
 
-        var existingSubscription = await _subscriptionRepository.GetActiveSubscriptionByUserIdAndTaxYearAsync(userId, taxYear);
-        if (existingSubscription != null)
-        {
-            _logger.LogWarning("User {UserId} already has active subscription for year {TaxYear}. Skipping.", userId, taxYear);
-            return;
-        }
+    //    var existingSubscription = await _subscriptionRepository.GetActiveSubscriptionByUserIdAndTaxYearAsync(userId, taxYear);
+    //    if (existingSubscription != null)
+    //    {
+    //        _logger.LogWarning("User {UserId} already has active subscription for year {TaxYear}. Skipping.", userId, taxYear);
+    //        return;
+    //    }
 
-        var subscription = new Subscription
-        {
-            Id = UUID.CreateVersion7(),
-            UserId = userId,
-            ServiceType = ServiceType.TaxReturns,
-            FMTClassId = fmtClass.Id,
-            TaxYear = taxYear,
-            PlanType = planType,
-            SubscriptionStatus = SubscriptionStatus.Active,
-            StartedAt = DateTime.UtcNow,
-            EndsAt = new DateTime(taxYear, 12, 31),
-            CreatedAt = DateTime.UtcNow
-        };
+    //    var subscription = new Subscription
+    //    {
+    //        Id = UUID.CreateVersion7(),
+    //        UserId = userId,
+    //        ServiceType = ServiceType.TaxReturns,
+    //        FMTClassId = fmtClass.Id,
+    //        TaxYear = taxYear,
+    //        PlanType = planType,
+    //        SubscriptionStatus = SubscriptionStatus.Active,
+    //        StartedAt = DateTime.UtcNow,
+    //        EndsAt = new DateTime(taxYear, 12, 31),
+    //        CreatedAt = DateTime.UtcNow
+    //    };
 
-        await _subscriptionRepository.CreateAsync(subscription);
+    //    await _subscriptionRepository.CreateAsync(subscription);
 
-        var referenceNo = await GenerateTaxFilingReferenceAsync(taxYear, fmtClass.ClassName);
+    //    var referenceNo = await GenerateTaxFilingReferenceAsync(taxYear, fmtClass.ClassName);
 
-        var taxFilingCase = new TaxFilingCase
-        {
-            Id = UUID.CreateVersion7(),
-            InternalReferenceNo = referenceNo,
-            SubscriptionId = subscription.Id,
-            UserId = userId,
-            FMTClassId = fmtClass.Id,
-            TaxYear = taxYear,
-            TaxFilingStatus = TaxFilingStatus.NotStarted,
-            ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
-            TIN = string.Empty,
-            CreatedAt = DateTime.UtcNow
-        };
+    //    var taxFilingCase = new TaxFilingCase
+    //    {
+    //        Id = UUID.CreateVersion7(),
+    //        InternalReferenceNo = referenceNo,
+    //        SubscriptionId = subscription.Id,
+    //        UserId = userId,
+    //        FMTClassId = fmtClass.Id,
+    //        TaxYear = taxYear,
+    //        TaxFilingStatus = TaxFilingStatus.NotStarted,
+    //        ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
+    //        TIN = string.Empty,
+    //        CreatedAt = DateTime.UtcNow
+    //    };
 
-        await _taxFilingCaseRepository.CreateAsync(taxFilingCase);
+    //    await _taxFilingCaseRepository.CreateAsync(taxFilingCase);
 
-        var totalPrice = planType == PlanType.PayOnce
-            ? fmtClass.CostForPayOnce
-            : fmtClass.CostForFourInstallment;
+    //    var totalPrice = planType == PlanType.PayOnce
+    //        ? fmtClass.CostForPayOnce
+    //        : fmtClass.CostForFourInstallment;
 
-        // Direct tax plan flow assumes full payment upfront
-        var subscriptionBilling = new SubscriptionBilling
-        {
-            Id = UUID.CreateVersion7(),
-            SubscriptionId = subscription.Id,
-            BillingPlan = planType == PlanType.PayOnce ? BillingPlan.Annual : BillingPlan.Installment,
-            Price = totalPrice,
-            AmountPaid = totalPrice,
-            BalanceRemaining = 0,
-            NextPaymentDueAt = null,
-            LastPaymentAt = DateTime.UtcNow,
-            BillingStatus = BillingStatus.Settled,
-            CreatedAt = DateTime.UtcNow
-        };
+    //    // Direct tax plan flow assumes full payment upfront
+    //    var subscriptionBilling = new SubscriptionBilling
+    //    {
+    //        Id = UUID.CreateVersion7(),
+    //        SubscriptionId = subscription.Id,
+    //        BillingPlan = DomainUtil.GetBillingPlan(planType),
+    //        Price = totalPrice,
+    //        AmountPaid = totalPrice,
+    //        BalanceRemaining = 0,
+    //        NextPaymentDueAt = null,
+    //        LastPaymentAt = DateTime.UtcNow,
+    //        BillingStatus = BillingStatus.Settled,
+    //        CreatedAt = DateTime.UtcNow
+    //    };
 
-        await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
+    //    await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
 
-        await CreateFeatureEntitlementsAsync(subscription.Id);
+    //    await CreateFeatureEntitlementsAsync(subscription.Id);
 
-        _logger.LogInfo("Direct payment fulfilled for User {UserId}. Created Subscription {SubscriptionId}, TaxFilingCase {TaxFilingCaseId}",
-            userId, subscription.Id, taxFilingCase.Id);
-    }
+    //    _logger.LogInfo("Direct payment fulfilled for User {UserId}. Created Subscription {SubscriptionId}, TaxFilingCase {TaxFilingCaseId}",
+    //        userId, subscription.Id, taxFilingCase.Id);
+    //}
+
 
     public async Task FulfillTaxPlanSubscriptionPaymentAsync(
         Guid paymentSessionId,
@@ -237,7 +238,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         int taxYear,
         string? tin,
         int? installmentNumber,
-        decimal amountPaid)
+        decimal serviceValue)
     {
         var fmtClass = await _fmtClassRepository.GetByIdAsync(fmtClassId);
         if (fmtClass == null)
@@ -251,12 +252,12 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
 
         if (subscriptionId.HasValue)
         {
-            await HandleExistingSubscriptionPayment(subscriptionId.Value, userId, fmtClass, planType, installmentNumber, amountPaid);
+            await HandleExistingSubscriptionPayment(subscriptionId.Value, userId, fmtClass, planType, installmentNumber, serviceValue);
         }
         else
         {
             // create subscription, billing, and tax filing case
-            await HandleNewSubscriptionPayment(paymentSessionId, userId, fmtClass, planType, taxYear, tin, installmentNumber, amountPaid);
+            await HandleNewSubscriptionPayment(paymentSessionId, userId, fmtClass, planType, taxYear, tin, installmentNumber, serviceValue);
         }
     }
 
@@ -266,7 +267,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         FMTClass fmtClass,
         PlanType planType,
         int? installmentNumber,
-        decimal amountPaid)
+        decimal serviceValue)
     {
         var subscription = await _subscriptionRepository.GetByIdAsync(subscriptionId);
         if (subscription == null)
@@ -291,16 +292,16 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         // Get or create subscription billing
         var subscriptionBilling = await _subscriptionBillingRepository.GetBySubscriptionIdAsync(subscriptionId);
 
-        if (subscription.SubscriptionStatus == SubscriptionStatus.FreeTrial ||
+        if (subscription.SubscriptionStatus == SubscriptionStatus.FreeTrial || subscription.SubscriptionStatus == SubscriptionStatus.Paused_FreeTrialExpired ||
             subscription.SubscriptionStatus == SubscriptionStatus.Paused_PlanUpgradeRequired)
         {
             // Upgrade from free trial or paused state
-            await HandleSubscriptionUpgrade(subscription, subscriptionBilling, fmtClass, planType, installmentNumber, amountPaid);
+            await HandleSubscriptionUpgrade(subscription, subscriptionBilling, fmtClass, planType, installmentNumber, serviceValue);
         }
         else if (installmentNumber.HasValue && installmentNumber > 1)
         {
             // Installment payment for active subscription
-            await HandleInstallmentPayment(subscription, subscriptionBilling, installmentNumber.Value, amountPaid);
+            await HandleInstallmentPayment(subscription, subscriptionBilling, installmentNumber.Value, serviceValue);
         }
         else
         {
@@ -315,7 +316,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         FMTClass fmtClass,
         PlanType planType,
         int? installmentNumber,
-        decimal amountPaid)
+        decimal serviceValue)
     {
         // Update subscription status and plan type
         subscription.SubscriptionStatus = SubscriptionStatus.Active;
@@ -327,8 +328,10 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             ? fmtClass.CostForPayOnce
             : fmtClass.CostForFourInstallment;
 
+        // serviceValue = the service value being fulfilled (e.g., per-installment amount)
+        // This is what we track in billing, not the actual cash paid (which may have discounts)
         var currentInstallment = installmentNumber ?? 1;
-        var balanceRemaining = totalPrice - amountPaid;
+        var balanceRemaining = totalPrice - serviceValue;
         var billingStatus = DomainUtil.GetBillingStatus(planType, balanceRemaining, currentInstallment);
         var nextPaymentDueAt = DomainUtil.CalculateNextInstallmentDueDate(
             subscription.StartedAt,
@@ -339,9 +342,9 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         if (existingBilling != null)
         {
             // Update existing billing record
-            existingBilling.BillingPlan = planType == PlanType.PayOnce ? BillingPlan.Annual : BillingPlan.Installment;
+            existingBilling.BillingPlan = DomainUtil.GetBillingPlan(planType);
             existingBilling.Price = totalPrice;
-            existingBilling.AmountPaid = amountPaid;
+            existingBilling.AmountPaid = serviceValue;
             existingBilling.BalanceRemaining = Math.Max(0, balanceRemaining);
             existingBilling.LastPaymentAt = DateTime.UtcNow;
             existingBilling.NextPaymentDueAt = nextPaymentDueAt;
@@ -356,9 +359,9 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             {
                 Id = UUID.CreateVersion7(),
                 SubscriptionId = subscription.Id,
-                BillingPlan = planType == PlanType.PayOnce ? BillingPlan.Annual : BillingPlan.Installment,
+                BillingPlan = DomainUtil.GetBillingPlan(planType),
                 Price = totalPrice,
-                AmountPaid = amountPaid,
+                AmountPaid = serviceValue,
                 BalanceRemaining = Math.Max(0, balanceRemaining),
                 NextPaymentDueAt = nextPaymentDueAt,
                 LastPaymentAt = DateTime.UtcNow,
@@ -368,15 +371,15 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
         }
 
-        _logger.LogInfo("Subscription {SubscriptionId} upgraded successfully. Status: Active, PlanType: {PlanType}",
-            subscription.Id, planType);
+        _logger.LogInfo("Subscription {SubscriptionId} upgraded successfully. Status: Active, PlanType: {PlanType}, ServiceValue: {ServiceValue}",
+            subscription.Id, planType, serviceValue);
     }
 
     private async Task HandleInstallmentPayment(
         Subscription subscription,
         SubscriptionBilling? existingBilling,
         int installmentNumber,
-        decimal amountPaid)
+        decimal serviceValue)
     {
         if (existingBilling == null)
         {
@@ -385,8 +388,10 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             return;
         }
 
-        existingBilling.AmountPaid += amountPaid;
-        existingBilling.BalanceRemaining = Math.Max(0, existingBilling.BalanceRemaining - amountPaid);
+        // serviceValue = the service value being fulfilled (per-installment amount)
+        // This is what we track in billing, not the actual cash paid
+        existingBilling.AmountPaid += serviceValue;
+        existingBilling.BalanceRemaining = Math.Max(0, existingBilling.BalanceRemaining - serviceValue);
         existingBilling.LastPaymentAt = DateTime.UtcNow;
 
         // Calculate billing status and next payment due date
@@ -404,8 +409,8 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         existingBilling.UpdatedAt = DateTime.UtcNow;
         await _subscriptionBillingRepository.UpdateAsync(existingBilling);
 
-        _logger.LogInfo("Installment {InstallmentNumber} payment processed for subscription {SubscriptionId}. AmountPaid: {Amount}, Remaining: {Remaining}",
-            installmentNumber, subscription.Id, amountPaid, existingBilling.BalanceRemaining);
+        _logger.LogInfo("Installment {InstallmentNumber} payment processed for subscription {SubscriptionId}. ServiceValue: {ServiceValue}, Remaining: {Remaining}",
+            installmentNumber, subscription.Id, serviceValue, existingBilling.BalanceRemaining);
     }
 
     private async Task HandleNewSubscriptionPayment(
@@ -416,7 +421,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         int taxYear,
         string? tin,
         int? installmentNumber,
-        decimal amountPaid)
+        decimal serviceValue)
     {
         // Idempotency check - verify no duplicate subscription exists
         var existingSubscription = await _subscriptionRepository.GetActiveSubscriptionByUserIdAndTaxYearAsync(userId, taxYear);
@@ -463,12 +468,14 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         await _taxFilingCaseRepository.CreateAsync(taxFilingCase);
 
         // Create subscription billing
+        // serviceValue = the service value being fulfilled (per-installment amount)
+        // This is what we track in billing, not the actual cash paid
         var totalPrice = planType == PlanType.PayOnce
             ? fmtClass.CostForPayOnce
             : fmtClass.CostForFourInstallment;
 
         var currentInstallment = installmentNumber ?? 1;
-        var balanceRemaining = totalPrice - amountPaid;
+        var balanceRemaining = totalPrice - serviceValue;
         var billingStatus = DomainUtil.GetBillingStatus(planType, balanceRemaining, currentInstallment);
         var nextPaymentDueAt = DomainUtil.CalculateNextInstallmentDueDate(
             subscription.StartedAt,
@@ -480,9 +487,9 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         {
             Id = UUID.CreateVersion7(),
             SubscriptionId = subscription.Id,
-            BillingPlan = planType == PlanType.PayOnce ? BillingPlan.Annual : BillingPlan.Installment,
+            BillingPlan = DomainUtil.GetBillingPlan(planType),
             Price = totalPrice,
-            AmountPaid = amountPaid,
+            AmountPaid = serviceValue,
             BalanceRemaining = Math.Max(0, balanceRemaining),
             NextPaymentDueAt = nextPaymentDueAt,
             LastPaymentAt = DateTime.UtcNow,
@@ -495,8 +502,8 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         // Create feature entitlements
         await CreateFeatureEntitlementsAsync(subscription.Id);
 
-        _logger.LogInfo("New tax plan subscription fulfilled for User {UserId}. Subscription: {SubscriptionId}, TaxFilingCase: {TaxFilingCaseId}, TaxYear: {TaxYear}",
-            userId, subscription.Id, taxFilingCase.Id, taxYear);
+        _logger.LogInfo("New tax plan subscription fulfilled for User {UserId}. Subscription: {SubscriptionId}, TaxFilingCase: {TaxFilingCaseId}, TaxYear: {TaxYear}, ServiceValue: {ServiceValue}",
+            userId, subscription.Id, taxFilingCase.Id, taxYear, serviceValue);
     }
 
     private async Task<string> GenerateTaxFilingReferenceAsync(int taxYear, string className)

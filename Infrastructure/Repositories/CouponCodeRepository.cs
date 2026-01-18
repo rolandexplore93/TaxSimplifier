@@ -13,13 +13,16 @@ public class CouponCodeRepository : RepositoryCrud<CouponCode, Guid>, ICouponCod
 
     public async Task<CouponCode?> GetByCodeAsync(string code, CancellationToken cancellationToken = default)
     {
-        return await _dbSet.AsNoTracking()
+        // No AsNoTracking - coupon may be modified (CurrentUsageCount increment)
+        return await _dbSet
             .FirstOrDefaultAsync(c => c.Code == code, cancellationToken);
     }
 
     public async Task<bool> CodeExistsAsync(string code, CancellationToken cancellationToken = default)
     {
-        return await _dbSet.AsNoTracking()
+        // Read-only existence check
+        return await _dbSet
+            .AsNoTracking()
             .AnyAsync(c => c.Code == code, cancellationToken);
     }
 

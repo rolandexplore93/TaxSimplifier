@@ -14,13 +14,14 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
 
     public async Task<PaymentSession?> GetByPaymentReferenceAsync(string paymentReference)
     {
+        // No AsNoTracking - entity will be modified in webhook processing
         return await _dbSet
-            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.PaymentReference == paymentReference);
     }
 
     public async Task<PaymentSession?> GetByProviderReferenceAsync(string providerReference)
     {
+        // Read-only lookup by provider reference
         return await _dbSet
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ProviderReference == providerReference);
@@ -28,6 +29,7 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
 
     public async Task<IEnumerable<PaymentSession>> GetUserPaymentSessionsAsync(Guid userId)
     {
+        // Read-only listing for user
         return await _dbSet
             .AsNoTracking()
             .Where(x => x.UserId == userId)
@@ -37,6 +39,7 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
 
     public async Task<PaymentSession?> GetPendingByServiceIntentIdAsync(Guid serviceIntentId)
     {
+        // Read-only lookup
         return await _dbSet
             .AsNoTracking()
             .Where(x => x.ServiceIntentId == serviceIntentId &&
@@ -47,6 +50,7 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
 
     public async Task<int> GetPaidInstallmentCountAsync(Guid subscriptionId)
     {
+        // Counting query - no tracking needed
         return await _dbSet
             .AsNoTracking()
             .CountAsync(x => x.SubscriptionId == subscriptionId &&

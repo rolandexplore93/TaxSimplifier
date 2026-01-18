@@ -48,7 +48,7 @@ public class PaystackService : IPaymentProviderService
                 email,
                 amount = amountInKobo,
                 currency,
-                reference,
+                //reference,
                 callback_url = callbackUrl,
                 metadata
             };

@@ -14,14 +14,12 @@ public class SubscriptionBillingRepository : RepositoryCrud<SubscriptionBilling,
     public async Task<SubscriptionBilling?> GetBySubscriptionIdAsync(Guid subscriptionId)
     {
         return await _dbSet
-            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.SubscriptionId == subscriptionId);
     }
 
     public async Task<SubscriptionBilling?> GetNextDueBillingAsync(Guid subscriptionId)
     {
         return await _dbSet
-            .AsNoTracking()
             .Where(x => x.SubscriptionId == subscriptionId &&
                          x.NextPaymentDueAt.HasValue &&
                          x.NextPaymentDueAt.Value > DateTime.UtcNow)
@@ -32,7 +30,6 @@ public class SubscriptionBillingRepository : RepositoryCrud<SubscriptionBilling,
     public async Task<IEnumerable<SubscriptionBilling>> GetUnpaidBillingsAsync(Guid subscriptionId)
     {
         return await _dbSet
-            .AsNoTracking()
             .Where(x => x.SubscriptionId == subscriptionId && x.BalanceRemaining > 0)
             .ToListAsync();
     }
