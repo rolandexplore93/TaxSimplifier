@@ -419,7 +419,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
     {
         var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
             subscriptionId,
-            FeatureKey.DocumentUpload);
+            FeatureKey.BookkeepingUpload);
 
         if (entitlement == null || !entitlement.IsEnabled)
         {

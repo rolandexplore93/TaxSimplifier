@@ -273,7 +273,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
     {
         var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
             subscriptionId,
-            FeatureKey.DocumentUpload);
+            FeatureKey.BookkeepingUpload);
 
         if (entitlement == null || !entitlement.IsEnabled)
         {

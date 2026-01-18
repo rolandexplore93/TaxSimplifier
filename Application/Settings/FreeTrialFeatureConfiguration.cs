@@ -8,28 +8,35 @@ public class FreeTrialFeatureConfiguration
     {
         new FreeTrialFeature
         {
-            FeatureKey = FeatureKey.DocumentUpload,
+            FeatureKey = FeatureKey.BookkeepingUpload,
             IsEnabled = true,
             UsageLimit = 10,
             Description = "Upload up to 10 documents (5 income + 5 expenses)"
         },
        new FreeTrialFeature
        {
-            FeatureKey = FeatureKey.TaxFilingBasic,
-            IsEnabled = true,
+            FeatureKey = FeatureKey.BankStatementUpload,
+            IsEnabled = false,
             UsageLimit = null,
-            Description = "Basic bookkeeping features"
+            Description = "Bank statement upload is not allowed in free trial"
        },
+       new FreeTrialFeature
+        {
+            FeatureKey = FeatureKey.ExportFinancialReport,
+            IsEnabled = false,
+            UsageLimit = null,
+            Description = "Export financial report is not allowed in free trial"
+        },
     };
 
     public static readonly List<FeatureKey> DisabledFeatures = new()
     {
-        FeatureKey.TaxFilingAdvanced,
-        FeatureKey.TaxConsultation,
-        FeatureKey.PrioritySupport,
-        FeatureKey.TaxPlanning,
-        FeatureKey.MultipleFilings,
-        FeatureKey.AuditSupport
+        //FeatureKey.TaxFilingAdvanced,
+        //FeatureKey.TaxConsultation,
+        //FeatureKey.PrioritySupport,
+        //FeatureKey.TaxPlanning,
+        //FeatureKey.MultipleFilings,
+        //FeatureKey.AuditSupport
     };
 }
 

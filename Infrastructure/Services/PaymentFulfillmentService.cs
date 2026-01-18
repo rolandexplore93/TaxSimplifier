@@ -508,17 +508,17 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
 
     private async Task CreateFeatureEntitlementsAsync(Guid subscriptionId)
     {
-        var documentUploadEntitlement = new FeatureEntitlement
+        var bookkeepingUploadEntitlement = new FeatureEntitlement
         {
             Id = UUID.CreateVersion7(),
             SubscriptionId = subscriptionId,
-            FeatureKey = FeatureKey.DocumentUpload,
+            FeatureKey = FeatureKey.BookkeepingUpload,
             IsEnabled = true,
             UsageLimit = null,
             CreatedAt = DateTime.UtcNow
         };
 
-        await _featureEntitlementRepository.CreateAsync(documentUploadEntitlement);
+        await _featureEntitlementRepository.CreateAsync(bookkeepingUploadEntitlement);
 
         _logger.LogInfo("Created feature entitlements for Subscription {SubscriptionId}", subscriptionId);
     }

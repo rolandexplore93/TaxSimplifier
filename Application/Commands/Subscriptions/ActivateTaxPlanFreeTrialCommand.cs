@@ -105,16 +105,14 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        await EnforceFreeTrialEligibilityAsync(userId, request.TaxYear, request.PackageKey);
-
-        var serviceIntentId = await CreateFreeTrialServiceIntentAsync(userId, request.PackageKey, request.TaxYear);
+        await EnforceFreeTrialEligibilityAsync(userId, request.TaxYear, request.PackageKey, request.TIN);
+        await CreateFreeTrialServiceIntentAsync(userId, request.PackageKey, request.TaxYear);
 
         var subscription = await _subscriptionService.CreateFreeTrialSubscriptionAsync(
         userId,
         fmtClass,
         request.TaxYear,
-        request.TIN,
-        serviceIntentId);
+        request.TIN);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetBySubscriptionIdAsync(subscription.Id);
         if (taxFilingCase == null)
@@ -137,7 +135,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         request,
         AuditSeverity.Information);
 
-        _logger.LogInfo("Free trial activated for user {UserId}. Subscription {SubscriptionId}", userId, subscription.Id);
+        _logger.LogInfo("Free trial Tax plan activated for user {UserId}. TaxFilingCase {TaxFilingCaseId}", userId, taxFilingCase.Id);
 
         return new ActivateTaxPlanFreeTrialResult
         {
@@ -146,44 +144,33 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         };
     }
 
-    private async Task EnforceFreeTrialEligibilityAsync(Guid userId, int taxYear, TaxReturnsPackageKey requestedPackageKey)
+    private async Task EnforceFreeTrialEligibilityAsync(Guid userId, int taxYear, TaxReturnsPackageKey requestedPackageKey, string tin)
     {
-        var group = DomainUtil.GetTaxCategoryGroup(requestedPackageKey);
-
-        var subscriptions = await _subscriptionRepository.GetByUserIdAndYearAsync(userId, taxYear);
-
-        var anyFreeTrialInGroup = false;
-        foreach (var sub in subscriptions)
-        {
-            if (sub.PlanType != PlanType.FreeTrial)
-            {
-                continue;
-            }
-
-            var fmtClass = await _fmtClassRepository.GetByIdAsync(sub.FMTClassId);
-            if (fmtClass == null)
-            {
-                continue;
-            }
-
-            if (DomainUtil.GetTaxCategoryGroup(fmtClass.TaxReturnsPackageKey) == group)
-            {
-                anyFreeTrialInGroup = true;
-                break;
-            }
-        }
-
-        if (anyFreeTrialInGroup)
+        // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
+        var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
+        if (existingTaxPlan)
         {
             throw new DomainException(
-            userMessage: "Free trial already used for this tax category and year",
-            logMessage: $"User {userId} attempted to activate free trial again for {group} in year {taxYear}",
-            errorCode: "FREE_TRIAL_ALREADY_USED",
-            statusCode: StatusCodes.BadRequestExceptionCode);
+                userMessage: "You already have a tax plan for this TIN and tax year",
+                logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
+                errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
+        }
+
+        // Check if user already has a tax plan in this category (max 1 free trial per category per year)
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup(requestedPackageKey);
+        var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, taxYear, categoryGroup);
+        if (hasExistingInCategory)
+        {
+            throw new DomainException(
+                userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
+                logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
+                errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
         }
     }
 
-    private async Task<Guid> CreateFreeTrialServiceIntentAsync(Guid userId, TaxReturnsPackageKey packageKey, int taxYear)
+    private async Task CreateFreeTrialServiceIntentAsync(Guid userId, TaxReturnsPackageKey packageKey, int taxYear)
     {
         var serviceIntent = new ServiceIntent
         {
@@ -192,13 +179,10 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             ServiceType = ServiceType.TaxReturns,
             SelectedPackage = (int)packageKey,
             PlanType = PlanType.FreeTrial,
-            Status = ServiceIntentStatus.Pending,
-            // ExpiresAt is not used for free trial length; subscription FreeTrialEndsAt controls trial expiration
-            ExpiresAt = new DateTime(taxYear, 12, 31),
+            Status = ServiceIntentStatus.FreeTrialStarted,
+            ExpiresAt = null,
             CreatedAt = DateTime.UtcNow
         };
-
         await _serviceIntentRepository.CreateAsync(serviceIntent);
-        return serviceIntent.Id;
     }
 }

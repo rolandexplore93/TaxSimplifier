@@ -56,27 +56,30 @@ public class SubscriptionService : ISubscriptionService
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
-        var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
-        if (existingTaxPlan)
+        if (serviceIntentId.HasValue)
         {
-            throw new DomainException(
-                userMessage: "You already have a tax plan for this TIN and tax year",
-                logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
-                errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-                statusCode: StatusCodes.ConflictExceptionCode);
-        }
+            // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
+            var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
+            if (existingTaxPlan)
+            {
+                throw new DomainException(
+                    userMessage: "You already have a tax plan for this TIN and tax year",
+                    logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
+                    errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
+                    statusCode: StatusCodes.ConflictExceptionCode);
+            }
 
-        // Check if user already has a tax plan in this category (max 1 free trial per category per year)
-        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
-        var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, taxYear, categoryGroup);
-        if (hasExistingInCategory)
-        {
-            throw new DomainException(
-                userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
-                logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
-                errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
-                statusCode: StatusCodes.ConflictExceptionCode);
+            // Check if user already has a tax plan in this category (max 1 free trial per category per year)
+            var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
+            var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, taxYear, categoryGroup);
+            if (hasExistingInCategory)
+            {
+                throw new DomainException(
+                    userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
+                    logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
+                    errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                    statusCode: StatusCodes.ConflictExceptionCode);
+            }
         }
 
         // RO 17/01/26 free trial expiring to be determined by features limits and not dates
@@ -143,21 +146,6 @@ public class SubscriptionService : ISubscriptionService
 
         await _featureEntitlementRepository.CreateBulkAsync(featureEntitlements);
         _logger.LogInfo("Feature entitlements created: {Count} features", featureEntitlements.Count);
-
-        if (serviceIntentId.HasValue)
-        {
-            var serviceIntent = await _serviceIntentRepository.GetByIdAsync(serviceIntentId.Value);
-            if (serviceIntent != null)
-            {
-                // Do not mark as Converted for free trial. Mark as TrialStarted instead.
-                serviceIntent.Status = ServiceIntentStatus.FreeTrialStarted;
-                serviceIntent.CreatedAt = serviceIntent.CreatedAt;
-                serviceIntent.ConvertedAt = null;
-                await _serviceIntentRepository.UpdateAsync(serviceIntent);
-                _logger.LogInfo("ServiceIntent marked as trial started: {ServiceIntentId}", serviceIntentId.Value);
-            }
-        }
-
         _logger.LogInfo("Free trial subscription creation completed for user {UserId}", userId);
         return subscription;
     }
@@ -272,7 +260,7 @@ public class SubscriptionService : ISubscriptionService
         await _taxFilingCaseRepository.CreateAsync(taxFilingCase);
         _logger.LogInfo("Tax filing case created: {InternalRefNo}", internalRefNo);
 
-        var featureEntitlements = CreateFullFeatureEntitlements(userId, subscription.Id, endDate);
+        var featureEntitlements = CreateFullFeatureEntitlements(userId, subscription.Id);
         await _featureEntitlementRepository.CreateBulkAsync(featureEntitlements);
         _logger.LogInfo("Full feature entitlements created: {Count} features", featureEntitlements.Count);
 
@@ -296,10 +284,10 @@ public class SubscriptionService : ISubscriptionService
     private async Task<string> GenerateInternalReferenceNoAsync(int taxYear)
     {
         var nextNumber = await _taxFilingCaseRepository.GetNextSequentialNumberForTaxYearAsync(taxYear);
-        return $"FMT-{taxYear}-{nextNumber:D6}";
+        return $"FMT{taxYear}NG{nextNumber:D6}";
     }
 
-    private List<FeatureEntitlement> CreateFullFeatureEntitlements(Guid userId, Guid subscriptionId, DateTime endDate)
+    private List<FeatureEntitlement> CreateFullFeatureEntitlements(Guid userId, Guid subscriptionId)
     {
         var allFeatures = Enum.GetValues<FeatureKey>();
         return allFeatures.Select(feature => new FeatureEntitlement
@@ -312,7 +300,7 @@ public class SubscriptionService : ISubscriptionService
             UsageLimit = null,
             UsedCount = 0,
             PeriodStarts = DateTime.UtcNow,
-            PeriodEnd = endDate,
+            PeriodEnd = null,
             CreatedAt = DateTime.UtcNow
         }).ToList();
     }
