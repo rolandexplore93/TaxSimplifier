@@ -26,6 +26,7 @@ public class PaymentWebhookController : ControllerBase
     [HttpPost("paystack")]
     public async Task<IActionResult> PaystackWebhook()
     {
+        
         _logger.LogInfo("Received Paystack webhook");
 
         try

@@ -23,6 +23,10 @@ public class InitializePaymentCommand : IRequest<InitializePaymentResult>
     [Required]
     public Guid ServiceIntentId { get; set; }
 
+    [Required]
+    [MaxLength(20)]
+    public string TIN { get; set; }
+
     public string? CouponCode { get; set; }
 
     [JsonIgnore]
@@ -45,7 +49,11 @@ public class InitializePaymentCommandValidator : AbstractValidator<InitializePay
     public InitializePaymentCommandValidator()
     {
         RuleFor(x => x.ServiceIntentId)
-        .NotEmpty().WithMessage("Service intent ID is required");
+            .NotEmpty().WithMessage("Service intent ID is required");
+
+        RuleFor(x => x.TIN)
+            .NotEmpty().WithMessage("TIN is required")
+            .Matches("^[0-9]{8,20}$").WithMessage("TIN must be 8-20 digits");
 
         RuleFor(x => x.CouponCode)
             .MaximumLength(50)
@@ -62,33 +70,36 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
     private readonly IServiceIntentRepository _serviceIntentRepository;
     private readonly IPaymentSessionRepository _paymentSessionRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
+    private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IPaymentProviderFactory _paymentProviderFactory;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
     private readonly PaymentSettings _paymentSettings;
-    private readonly ICouponCodeRepository _couponCodeRepository;
+    private readonly IPaymentCalculationService _paymentCalculationService;
 
     public InitializePaymentCommandHandler(
         IServiceIntentRepository serviceIntentRepository,
         IPaymentSessionRepository paymentSessionRepository,
         IFMTClassRepository fmtClassRepository,
+        ITaxFilingCaseRepository taxFilingCaseRepository,
         IPaymentProviderFactory paymentProviderFactory,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService,
         IOptions<PaymentSettings> paymentSettings,
-        ICouponCodeRepository couponCodeRepository)
+        IPaymentCalculationService paymentCalculationService)
     {
         _serviceIntentRepository = serviceIntentRepository;
         _paymentSessionRepository = paymentSessionRepository;
         _fmtClassRepository = fmtClassRepository;
+        _taxFilingCaseRepository = taxFilingCaseRepository;
         _paymentProviderFactory = paymentProviderFactory;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
         _paymentSettings = paymentSettings.Value;
-        _couponCodeRepository = couponCodeRepository;
+        _paymentCalculationService = paymentCalculationService;
     }
 
     public async Task<InitializePaymentResult> Handle(InitializePaymentCommand request, CancellationToken cancellationToken)
@@ -122,7 +133,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         if (serviceIntent.Status != ServiceIntentStatus.Pending)
         {
             throw new DomainException(
-                userMessage: "Service intent has already been processed",
+                userMessage: "Service intent has already been processed. Please contact support.",
                 logMessage: $"ServiceIntent {request.ServiceIntentId} status is {serviceIntent.Status}",
                 errorCode: "SERVICE_INTENT_ALREADY_PROCESSED",
                 statusCode: StatusCodes.BadRequestExceptionCode);
@@ -137,16 +148,16 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        var existingSession = await _paymentSessionRepository.GetPendingByServiceIntentIdAsync(request.ServiceIntentId);
-        if (existingSession != null)
+        var existingPaymentSession = await _paymentSessionRepository.GetPendingByServiceIntentIdAsync(request.ServiceIntentId);
+        if (existingPaymentSession != null)
         {
             _logger.LogInfo("Returning existing payment session for ServiceIntent {ServiceIntentId}", request.ServiceIntentId);
             return new InitializePaymentResult
             {
-                PaymentReference = existingSession.PaymentReference,
-                AuthorizationUrl = $"https://checkout.paystack.com/{existingSession.ProviderReference}",
-                AccessCode = existingSession.ProviderReference ?? string.Empty,
-                PaymentSessionId = existingSession.Id
+                PaymentReference = existingPaymentSession.PaymentReference,
+                AuthorizationUrl = $"https://checkout.paystack.com/{existingPaymentSession.ProviderReference}",
+                AccessCode = existingPaymentSession.ProviderReference ?? string.Empty,
+                PaymentSessionId = existingPaymentSession.Id
             };
         }
 
@@ -160,102 +171,53 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        var subtotalAmount = serviceIntent.PlanType switch
+        // Validate no duplicate tax plan exists BEFORE payment initialization
+        var taxYear = serviceIntent.ExpiresAt?.Year ?? DateTime.UtcNow.Year;
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, taxYear, request.TIN, categoryGroup);
+
+        if (!validationResult.IsValid)
         {
-            PlanType.PayOnce => fmtClass.CostForPayOnce,
-            PlanType.FourInstallments => fmtClass.CostForFourInstallment,
-            _ => throw new DomainException("Unsupported plan type", "Unsupported plan", "PLAN_TYPE_NOT_SUPPORTED", StatusCodes.BadRequestExceptionCode)
-        };
-
-        // Coupon validation and discount calculation
-        decimal discountAmount = 0m;
-        string? couponCode = string.IsNullOrWhiteSpace(request.CouponCode) ? null : request.CouponCode.Trim().ToUpperInvariant();
-
-        if (!string.IsNullOrEmpty(couponCode))
-        {
-            var coupon = await _couponCodeRepository.GetByCodeAsync(couponCode, cancellationToken);
-            if (coupon == null || !coupon.IsActive)
-            {
-                throw new DomainException(
-                    userMessage: "Invalid or inactive coupon code",
-                    logMessage: $"Coupon validation failed for code {couponCode}",
-                    errorCode: "COUPON_INVALID",
-                    statusCode: StatusCodes.BadRequestExceptionCode);
-            }
-
-            var now = DateTime.UtcNow;
-            if (coupon.ValidFrom > now || coupon.ValidTo < now)
-            {
-                throw new DomainException(
-                    userMessage: "Coupon code is expired or not yet valid",
-                    logMessage: $"Coupon {couponCode} not in valid date range",
-                    errorCode: "COUPON_EXPIRED_OR_NOT_YET_VALID",
-                    statusCode: StatusCodes.BadRequestExceptionCode);
-            }
-
-            if (coupon.ApplicableService != serviceIntent.ServiceType)
-            {
-                throw new DomainException(
-                    userMessage: "Coupon is not applicable to this service",
-                    logMessage: $"Coupon {couponCode} not applicable for service {serviceIntent.ServiceType}",
-                    errorCode: "COUPON_NOT_APPLICABLE",
-                    statusCode: StatusCodes.BadRequestExceptionCode);
-            }
-
-            if (coupon.MaxUsage.HasValue && coupon.CurrentUsageCount >= coupon.MaxUsage.Value)
-            {
-                throw new DomainException(
-                    userMessage: "Coupon usage limit reached",
-                    logMessage: $"Coupon {couponCode} reached max usage",
-                    errorCode: "COUPON_MAX_USAGE_REACHED",
-                    statusCode: StatusCodes.BadRequestExceptionCode);
-            }
-
-            if (coupon.UsagePerUser.HasValue)
-            {
-                var userUsageCount = await _paymentSessionRepository.CountAsync(p => p.CouponCode == couponCode && p.UserId == userId, cancellationToken);
-                if (userUsageCount >= coupon.UsagePerUser.Value)
-                {
-                    throw new DomainException(
-                        userMessage: "You have exceeded the usage limit for this coupon",
-                        logMessage: $"User {userId} exceeded usage for coupon {couponCode}",
-                        errorCode: "COUPON_USAGE_PER_USER_EXCEEDED",
-                        statusCode: StatusCodes.BadRequestExceptionCode);
-                }
-            }
-
-            // Calculate discount
-            if (coupon.DiscountType == DiscountType.Percentage)
-            {
-                discountAmount = Math.Round(subtotalAmount * (coupon.DiscountValue / 100m), 2);
-            }
-            else
-            {
-                discountAmount = coupon.DiscountValue;
-            }
-
-            // Cap discount to subtotal
-            if (discountAmount > subtotalAmount)
-                discountAmount = subtotalAmount;
-
-            // Note: do NOT increment usage here. Usage is finalized on successful payment webhook.
+            throw new DomainException(
+                userMessage: validationResult.ErrorMessage!,
+                logMessage: $"Tax plan validation failed for user {userId}: {validationResult.ErrorCode}",
+                errorCode: validationResult.ErrorCode!,
+                statusCode: StatusCodes.ConflictExceptionCode);
         }
 
-        var discountedSubtotal = subtotalAmount - discountAmount;
-        var vatAmount = discountedSubtotal * (_paymentSettings.VATRate / 100);
-        var expectedAmount = subtotalAmount;
-        var finalAmount = discountedSubtotal + vatAmount;
+        var totalPrice = DomainUtil.GetTotalPrice(fmtClass, serviceIntent.PlanType);
+        var subtotalAmount = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, serviceIntent.PlanType);
 
-        if (finalAmount < MinimumAmountNGN)
+        var couponResult = await _paymentCalculationService.ValidateAndCalculateDiscountAsync(
+            request.CouponCode,
+            subtotalAmount,
+            userId,
+            serviceIntent.ServiceType);
+
+        if (!couponResult.IsValid)
+        {
+            throw new DomainException(
+                couponResult.ErrorMessage!,
+                $"Coupon validation failed: {couponResult.ErrorCode}",
+                couponResult.ErrorCode!,
+                StatusCodes.BadRequestExceptionCode);
+        }
+
+        var breakdown = _paymentCalculationService.CalculatePaymentBreakdown(
+            subtotalAmount,
+            couponResult.DiscountAmount,
+            _paymentSettings.VATRate);
+
+        if (breakdown.FinalAmount < MinimumAmountNGN)
         {
             throw new DomainException(
                 userMessage: $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
-                logMessage: $"Payment amount {finalAmount} is below minimum {MinimumAmountNGN}",
+                logMessage: $"Payment amount {breakdown.FinalAmount} is below minimum {MinimumAmountNGN}",
                 errorCode: "PAYMENT_AMOUNT_BELOW_MINIMUM",
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        var paymentReference = GeneratePaymentReference();
+        var paymentReference = _paymentCalculationService.GeneratePaymentReference();
         var callbackUrl = $"{_paymentSettings.CallbackUrl}?reference={paymentReference}";
 
         // Determine correct PaymentForService and InstallmentNumber
@@ -276,13 +238,13 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             ProviderChannel = ProviderChannel.Paystack,
             PlanType = serviceIntent.PlanType,
             InstallmentNumber = installmentNumber,
-            SubtotalAmount = subtotalAmount,
-            VATAmount = vatAmount,
-            VATRate = _paymentSettings.VATRate,
-            ExpectedAmount = expectedAmount,
-            CouponCode = couponCode,
-            DiscountAmount = discountAmount,
-            FinalAmount = finalAmount,
+            ExpectedAmount = breakdown.ExpectedAmount,
+            DiscountAmount = breakdown.DiscountAmount,
+            SubtotalAmount = breakdown.SubtotalAmount,
+            VATAmount = breakdown.VATAmount,
+            VATRate = breakdown.VATRate,
+            FinalAmount = breakdown.FinalAmount,
+            CouponCode = couponResult.NormalizedCouponCode,
             PaymentStatus = PaymentStatus.Initialized,
             Currency = Currency,
             CreatedAt = DateTime.UtcNow
@@ -296,12 +258,13 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         {
             { "service_intent_id", serviceIntent.Id.ToString() },
             { "user_id", userId.ToString() },
-            { "payment_session_id", paymentSession.Id.ToString() }
+            { "payment_session_id", paymentSession.Id.ToString() },
+            { "tin", request.TIN }
         };
 
         var initializationResponse = await provider.InitializePaymentAsync(
             userContext.Email ?? string.Empty,
-            finalAmount,
+            breakdown.FinalAmount,
             Currency,
             paymentReference,
             callbackUrl,
@@ -312,16 +275,8 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             paymentSession.PaymentStatus = PaymentStatus.Failed;
             paymentSession.ErrorMessage = "Failed to initialize with payment provider";
             await _paymentSessionRepository.UpdateAsync(paymentSession);
-
-            throw new DomainException(
-                userMessage: "Failed to initialize payment. Please try again",
-                logMessage: $"Payment provider failed to initialize payment for reference {paymentReference}",
-                errorCode: "PAYMENT_INITIALIZATION_FAILED",
-                statusCode: StatusCodes.InternalServerErrorExceptionCode);
+            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", "PAYMENT_INITIALIZATION_FAILED", StatusCodes.InternalServerErrorExceptionCode);
         }
-
-        paymentSession.ProviderReference = initializationResponse.ProviderReference;
-        await _paymentSessionRepository.UpdateAsync(paymentSession);
 
         await _auditService.LogAsync(
             AuditActionTags.PAYMENT_INITIATED,
@@ -331,7 +286,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             request.IpAddress,
             null,
             null,
-            $"Payment initiated: {paymentReference}, Amount: {finalAmount} {Currency}",
+            $"Payment initiated: {paymentReference}, Amount: {breakdown.FinalAmount} {Currency}",
             AuditSeverity.Information);
 
         _logger.LogInfo("Payment initialized successfully: {PaymentReference}", paymentReference);
@@ -343,12 +298,5 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             AccessCode = initializationResponse.AccessCode,
             PaymentSessionId = paymentSession.Id
         };
-    }
-
-    private string GeneratePaymentReference()
-    {
-        var timestamp = DateTime.UtcNow.ToString("yyyyMMddHHmmss");
-        var random = new Random().Next(1000, 9999);
-        return $"PAY-{timestamp}-{random}";
     }
 }

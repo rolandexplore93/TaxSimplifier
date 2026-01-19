@@ -10,12 +10,18 @@ public interface IPaymentFulfillmentService
     /// <summary>
     /// Fulfill payment linked to ServiceIntent (create Subscription + TaxFilingCase + SubscriptionBilling)
     /// </summary>
-    Task FulfillServiceIntentPaymentAsync(Guid paymentSessionId, Guid serviceIntentId, Guid userId);
-
-    /// <summary>
-    /// Fulfill direct tax plan payment (no ServiceIntent - user initiated from dashboard)
-    /// </summary>
-    //Task FulfillDirectTaxPlanPaymentAsync(Guid paymentSessionId, Guid userId, Guid fmtClassId, PlanType planType, int taxYear);
+    /// <param name="paymentSessionId">The payment session ID</param>
+    /// <param name="serviceIntentId">The service intent ID</param>
+    /// <param name="userId">The user ID</param>
+    /// <param name="tin">Tax Identification Number (required for tax filing case creation)</param>
+    /// <param name="serviceValue">The service value being fulfilled (per-installment amount before discount)</param>
+    /// <returns>The created SubscriptionId, or null if already fulfilled (idempotency)</returns>
+    Task<Guid?> FulfillServiceIntentPaymentAsync(
+        Guid paymentSessionId,
+        Guid serviceIntentId,
+        Guid userId,
+        string? tin,
+        decimal serviceValue);
 
     /// <summary>
     /// Fulfill tax plan subscription payment from InitializeTaxPlanPaymentCommand flow.
@@ -31,7 +37,8 @@ public interface IPaymentFulfillmentService
     /// <param name="installmentNumber">Current installment number being paid (null for full payment)</param>
     /// <param name="serviceValue">The service value being fulfilled (per-installment amount before discount).
     /// This is what gets tracked in SubscriptionBilling.AmountPaid, not the actual cash paid.</param>
-    Task FulfillTaxPlanSubscriptionPaymentAsync(
+    /// <returns>The SubscriptionId (created or existing), or null if fulfillment was skipped</returns>
+    Task<Guid?> FulfillTaxPlanSubscriptionPaymentAsync(
         Guid paymentSessionId,
         Guid userId,
         Guid? subscriptionId,

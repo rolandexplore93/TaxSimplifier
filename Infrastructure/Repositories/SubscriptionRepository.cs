@@ -12,16 +12,6 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
     {
     }
 
-    public async Task<Subscription?> GetActiveSubscriptionByUserIdAndTaxYearAsync(Guid userId, int taxYear)
-    {
-        return await _dbSet
-            .AsNoTracking()
-            .FirstOrDefaultAsync(x =>
-                x.UserId == userId &&
-                x.TaxYear == taxYear &&
-                (x.SubscriptionStatus == SubscriptionStatus.Active || x.SubscriptionStatus == SubscriptionStatus.FreeTrial));
-    }
-
     public async Task<IEnumerable<Subscription>> GetUserSubscriptionsAsync(Guid userId)
     {
         return await _dbSet
@@ -46,14 +36,6 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
             .Where(x => x.UserId == userId && x.TaxYear == year && (x.SubscriptionStatus == SubscriptionStatus.Active || x.SubscriptionStatus == SubscriptionStatus.FreeTrial))
             .OrderBy(x => x.CreatedAt)
             .ToListAsync();
-    }
-
-    public async Task<bool> HasActiveIndividualSubscriptionAsync(Guid userId, int taxYear)
-    {
-        return await _dbSet.AsNoTracking()
-            .AnyAsync(x => x.UserId == userId && x.TaxYear == taxYear && x.PlanType == PlanType.FreeTrial == false && x.PlanType == PlanType.PayOnce == false 
-                && x.ServiceType == ServiceType.TaxReturns && x.FMTClassId != Guid.Empty 
-                && (x.SubscriptionStatus == SubscriptionStatus.Active || x.SubscriptionStatus == SubscriptionStatus.FreeTrial));
     }
 
     public async Task<Subscription?> GetActiveSubscriptionByUserIdYearAndTinAsync(Guid userId, int taxYear, string tin)

@@ -20,6 +20,7 @@ public class UserDto
     public int TotalTaxReturnsSubscriptions { get; set; }
     public string? TIN { get; set; }
     public string? NIN { get; set; }
+    public Guid? PendingServiceIntentId { get; set; }
 }
 
 public class UserDtoMinimal

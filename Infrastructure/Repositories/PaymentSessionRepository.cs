@@ -21,9 +21,7 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
 
     public async Task<PaymentSession?> GetByProviderReferenceAsync(string providerReference)
     {
-        // Read-only lookup by provider reference
         return await _dbSet
-            .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ProviderReference == providerReference);
     }
 
@@ -56,5 +54,32 @@ public class PaymentSessionRepository : RepositoryCrud<PaymentSession, Guid>, IP
             .CountAsync(x => x.SubscriptionId == subscriptionId &&
                              x.PaymentStatus == PaymentStatus.Successful &&
                              x.InstallmentNumber.HasValue);
+    }
+
+    /// <summary>
+    /// Atomically marks a payment session as successful ONLY if it's not already successful.
+    /// Returns true if this call successfully transitioned the status (i.e., first processor).
+    /// Returns false if already processed by another request (idempotency).
+    /// This prevents race conditions in webhook processing.
+    /// 
+    /// Uses raw SQL for atomic check-and-update in a single database operation.
+    /// EF Core's normal read-then-update pattern has a race condition gap where
+    /// multiple concurrent requests could both read "Initialized" before either updates.
+    /// </summary>
+    public async Task<bool> TryMarkAsSuccessfulAsync(Guid paymentSessionId, string? providerReference)
+    {
+        // PaymentStatus is stored as string (enum name) in database, not as integer
+        var successfulStatus = PaymentStatus.Successful.ToString();
+        
+        // Atomic conditional update - only updates if PaymentStatus is NOT already Successful
+        var rowsAffected = await _dbContext.Database.ExecuteSqlInterpolatedAsync(
+            $@"UPDATE PaymentSessions 
+               SET PaymentStatus = {successfulStatus}, 
+                   PaidAt = {DateTime.UtcNow},
+                   ProviderReference = COALESCE({providerReference}, ProviderReference)
+               WHERE Id = {paymentSessionId} 
+               AND PaymentStatus != {successfulStatus}");
+
+        return rowsAffected > 0;
     }
 }

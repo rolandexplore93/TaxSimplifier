@@ -12,14 +12,14 @@ public interface ISubscriptionService
         string tin,
         Guid? serviceIntentId = null);
 
-    Task<Subscription> CreatePaidSubscriptionAsync(
-        Guid userId,
-        Guid fmtClassId,
-        int taxYear,
-        string tin,
-        PlanType planType,
-        Guid paymentSessionId,
-        Guid? serviceIntentId = null);
+    //Task<Subscription> CreatePaidSubscriptionAsync(
+    //    Guid userId,
+    //    Guid fmtClassId,
+    //    int taxYear,
+    //    string tin,
+    //    PlanType planType,
+    //    Guid paymentSessionId,
+    //    Guid? serviceIntentId = null);
 
     /// <summary>
     /// Scan and expire due free trial subscriptions. Updates Subscription and ServiceIntent statuses.

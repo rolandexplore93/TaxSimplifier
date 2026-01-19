@@ -3,6 +3,7 @@ using Application.Common.Models;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 
@@ -29,15 +30,18 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ISubscriptionRepository _subscriptionRepository;
+    private readonly IServiceIntentRepository _serviceIntentRepository;
     private readonly ILoggerManager _loggerManager;
 
     public GetCurrentUserQueryHandler(
         IUserIdentityService userIdentityService,
         ISubscriptionRepository subscriptionRepository,
+        IServiceIntentRepository serviceIntentRepository,
         ILoggerManager loggerManager)
     {
         _userIdentityService = userIdentityService;
         _subscriptionRepository = subscriptionRepository;
+        _serviceIntentRepository = serviceIntentRepository;
         _loggerManager = loggerManager;
     }
 
@@ -51,6 +55,13 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
         {
             var subscriptions = await _subscriptionRepository.GetUserSubscriptionsAsync(request.UserId);
             userDto.TotalTaxReturnsSubscriptions = subscriptions.Count();
+
+            // Check for pending ServiceIntent (user registered with intent but hasn't completed payment)
+            var pendingServiceIntent = await _serviceIntentRepository.GetPendingByUserIdAsync(request.UserId);
+            if (pendingServiceIntent != null && pendingServiceIntent.Status == ServiceIntentStatus.Pending)
+            {
+                userDto.PendingServiceIntentId = pendingServiceIntent.Id;
+            }
         }
 
         return userDto;

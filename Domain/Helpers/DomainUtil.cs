@@ -1,3 +1,4 @@
+using Domain.Entities;
 using Domain.Enums;
 
 namespace Domain.Helpers;
@@ -11,10 +12,30 @@ public static class DomainUtil
 
     public static string GetTaxCategoryGroup(int pk)
     {
-        if (pk >= 1000 && pk < 2000) return "PIT - Individuals";
-        if (pk >= 2000 && pk < 3000) return "PIT - Small Businesses";
-        if (pk >= 3000 && pk < 6000) return "CIT - Corporates";
+        if (pk >= 1000 && pk < 2000) return TaxCategoryName.PIT_Individuals;
+        if (pk >= 2000 && pk < 3000) return TaxCategoryName.PIT_Business;
+        if (pk >= 3000 && pk < 6000) return TaxCategoryName.CIT_Company;
         return "UNKNOWN";
+    }
+
+    /// <summary>
+    /// Gets the total subscription price based on plan type.
+    /// </summary>
+    /// <param name="fmtClass">The FMTClass containing pricing information</param>
+    /// <param name="planType">The payment plan type</param>
+    /// <returns>Total subscription price for the plan</returns>
+    public static decimal GetTotalPrice(FMTClass fmtClass, PlanType planType)
+    {
+        return planType switch
+        {
+            PlanType.PayOnce => fmtClass.CostForPayOnce,
+            // Both TwoInstallments and FourInstallments use CostForFourInstallment as the installment base
+            // When CostForTwoInstallment is added to FMTClass, update this to use it for TwoInstallments
+            PlanType.TwoInstallments => fmtClass.CostForFourInstallment,
+            PlanType.FourInstallments => fmtClass.CostForFourInstallment,
+            PlanType.FreeTrial => 0m,
+            _ => fmtClass.CostForPayOnce
+        };
     }
 
     /// <summary>

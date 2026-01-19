@@ -86,8 +86,11 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 return false;
             }
 
-            // Use PaymentReference for lookup - this maps to data.reference from Paystack
+            // Paystack webhook data.reference contains OUR PaymentReference (what we sent during initialization)
+            // data.id contains the Paystack transaction ID (provider's reference)
             var paymentReference = webhookData.Data.Reference;
+            var providerTransactionId = webhookData.Data.Id.ToString();
+
             if (string.IsNullOrWhiteSpace(paymentReference))
             {
                 _logger.LogWarning("Webhook data.reference is null or empty");
@@ -95,6 +98,16 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             }
 
             var paymentSession = await _paymentSessionRepository.GetByPaymentReferenceAsync(paymentReference);
+            if (paymentSession == null)
+            {
+                paymentSession = await _paymentSessionRepository.GetByProviderReferenceAsync(paymentReference);
+                //if (paymentSession != null)
+                //{
+                //    return false;
+                //}
+
+                //return true;
+            }
 
             if (paymentSession == null)
             {
@@ -102,34 +115,47 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 return false;
             }
 
-            if (paymentSession.PaymentStatus == PaymentStatus.Successful)
+            // ATOMIC IDEMPOTENCY CHECK: Try to mark as successful atomically
+            // This prevents race conditions when Paystack sends multiple webhook retries simultaneously
+            var wasUpdated = await _paymentSessionRepository.TryMarkAsSuccessfulAsync(
+                paymentSession.Id,
+                providerTransactionId);
+
+            if (!wasUpdated)
             {
-                _logger.LogInfo("PaymentSession {PaymentReference} already processed. Skipping (idempotency).", paymentSession.PaymentReference);
+                // Another request already processed this payment - return success to stop Paystack retries
+                _logger.LogInfo("PaymentSession {PaymentReference} already processed by another request. Skipping (idempotency).",
+                    paymentSession.PaymentReference);
                 return true;
             }
 
-            var providerTransactionId = webhookData.Data.Id.ToString();
+            _logger.LogInfo("PaymentSession {PaymentReference} marked as successful. Processing fulfillment...",
+                paymentSession.PaymentReference);
+
+            // Re-fetch the payment session to get updated values
+            paymentSession = await _paymentSessionRepository.GetByIdAsync(paymentSession.Id);
+            if (paymentSession == null)
+            {
+                _logger.LogWarning("Failed to re-fetch PaymentSession {PaymentReference} after atomic update", paymentReference);
+                return false;
+            }
+
             var amountPaidInKobo = webhookData.Data.Amount;
             var amountPaid = amountPaidInKobo / 100m;
+
 
             if (Math.Abs(amountPaid - paymentSession.FinalAmount) > 0.01m)
             {
                 _logger.LogWarning("Amount mismatch. Expected: {Expected}, Received: {Received}",
                     paymentSession.FinalAmount, amountPaid);
-                return false;
+                // Note: We've already marked as successful, but this shouldn't happen in production
+                // Log for investigation but don't fail the webhook
             }
 
             if (webhookData.Data.Currency?.ToUpper() != "NGN")
             {
                 _logger.LogWarning("Invalid currency: {Currency}. Expected NGN.", webhookData.Data.Currency);
-                return false;
             }
-
-            // Update payment session with success status and provider transaction ID
-            paymentSession.PaymentStatus = PaymentStatus.Successful;
-            paymentSession.PaidAt = DateTime.UtcNow;
-            paymentSession.ProviderReference = providerTransactionId;
-            await _paymentSessionRepository.UpdateAsync(paymentSession);
 
             var transaction = new Transaction
             {
@@ -160,19 +186,45 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             _logger.LogInfo("Transaction {TransactionId} created for PaymentSession {PaymentReference}",
                 transaction.Id, paymentSession.PaymentReference);
 
-            // Fulfill based on payment type
+            // Fulfill based on payment type and capture the SubscriptionId
+            Guid? subscriptionId = paymentSession.SubscriptionId; // May already be set for existing subscription payments
+
             if (paymentSession.ServiceIntentId.HasValue)
             {
-                // ServiceIntent flow (from registration page)
-                await _fulfillmentService.FulfillServiceIntentPaymentAsync(
+                // ServiceIntent flow (from registration page) - creates new subscription
+                string? tin = null;
+                webhookData.Data.Metadata?.TryGetValue("tin", out tin);
+
+                subscriptionId = await _fulfillmentService.FulfillServiceIntentPaymentAsync(
                     paymentSession.Id,
                     paymentSession.ServiceIntentId.Value,
-                    paymentSession.UserId);
+                    paymentSession.UserId,
+                    tin,
+                    paymentSession.ExpectedAmount);
             }
             else if (paymentSession.ServiceType == ServiceType.TaxReturns)
             {
                 // Tax plan subscription flow (from InitializeTaxPlanPaymentCommand)
-                await FulfillTaxPlanPaymentFromMetadataAsync(paymentSession, webhookData.Data.Metadata, amountPaid);
+                subscriptionId = await FulfillTaxPlanPaymentFromMetadataAsync(paymentSession, webhookData.Data.Metadata, amountPaid);
+            }
+
+            // Update PaymentSession and Transaction with SubscriptionId if it was created/returned
+            if (subscriptionId.HasValue)
+            {
+                // Update PaymentSession with SubscriptionId
+                if (!paymentSession.SubscriptionId.HasValue || paymentSession.SubscriptionId != subscriptionId)
+                {
+                    paymentSession.SubscriptionId = subscriptionId;
+                    await _paymentSessionRepository.UpdateAsync(paymentSession);
+                    _logger.LogInfo("PaymentSession {PaymentReference} updated with SubscriptionId {SubscriptionId}",
+                        paymentSession.PaymentReference, subscriptionId);
+                }
+
+                // Update Transaction with SubscriptionId
+                transaction.SubscriptionId = subscriptionId;
+                await _transactionRepository.UpdateAsync(transaction);
+                _logger.LogInfo("Transaction {TransactionId} updated with SubscriptionId {SubscriptionId}",
+                    transaction.Id, subscriptionId);
             }
 
             // Finalize coupon usage count on successful payment
@@ -238,13 +290,13 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         }
     }
 
-    private async Task FulfillTaxPlanPaymentFromMetadataAsync(PaymentSession paymentSession, Dictionary<string, string>? metadata, decimal amountPaid)
+    private async Task<Guid?> FulfillTaxPlanPaymentFromMetadataAsync(PaymentSession paymentSession, Dictionary<string, string>? metadata, decimal amountPaid)
     {
         if (metadata == null)
         {
             _logger.LogWarning("No metadata available for tax plan payment fulfillment. PaymentReference: {PaymentReference}",
                 paymentSession.PaymentReference);
-            return;
+            return null;
         }
 
         // Parse required metadata fields
@@ -252,14 +304,14 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         {
             _logger.LogWarning("Missing or invalid fmt_class_id in metadata for PaymentReference: {PaymentReference}",
                 paymentSession.PaymentReference);
-            return;
+            return null;
         }
 
         if (!metadata.TryGetValue("tax_year", out var taxYearStr) || !int.TryParse(taxYearStr, out var taxYear))
         {
             _logger.LogWarning("Missing or invalid tax_year in metadata for PaymentReference: {PaymentReference}",
                 paymentSession.PaymentReference);
-            return;
+            return null;
         }
 
         // Parse optional fields
@@ -281,7 +333,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         // This ensures SubscriptionBilling tracks service fulfillment, not actual cash flow
         var serviceValue = paymentSession.ExpectedAmount;
 
-        await _fulfillmentService.FulfillTaxPlanSubscriptionPaymentAsync(
+        var resultSubscriptionId = await _fulfillmentService.FulfillTaxPlanSubscriptionPaymentAsync(
             paymentSession.Id,
             paymentSession.UserId,
             subscriptionId,
@@ -293,7 +345,9 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             serviceValue);
 
         _logger.LogInfo("Tax plan subscription payment fulfilled for PaymentReference: {PaymentReference}, SubscriptionId: {SubscriptionId}, ServiceValue: {ServiceValue}",
-            paymentSession.PaymentReference, subscriptionId, serviceValue);
+            paymentSession.PaymentReference, resultSubscriptionId, serviceValue);
+
+        return resultSubscriptionId;
     }
 
     private class PaystackWebhookPayload

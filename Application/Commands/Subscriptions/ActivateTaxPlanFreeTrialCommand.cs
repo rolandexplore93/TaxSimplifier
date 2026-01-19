@@ -147,15 +147,15 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
     private async Task EnforceFreeTrialEligibilityAsync(Guid userId, int taxYear, TaxReturnsPackageKey requestedPackageKey, string tin)
     {
         // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
-        var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
-        if (existingTaxPlan)
-        {
-            throw new DomainException(
-                userMessage: "You already have a tax plan for this TIN and tax year",
-                logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
-                errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-                statusCode: StatusCodes.ConflictExceptionCode);
-        }
+        //var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
+        //if (existingTaxPlan)
+        //{
+        //    throw new DomainException(
+        //        userMessage: "You already have a tax plan for this TIN and tax year",
+        //        logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
+        //        errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
+        //        statusCode: StatusCodes.ConflictExceptionCode);
+        //}
 
         // Check if user already has a tax plan in this category (max 1 free trial per category per year)
         var categoryGroup = DomainUtil.GetTaxCategoryGroup(requestedPackageKey);

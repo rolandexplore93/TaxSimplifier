@@ -341,13 +341,14 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         {
             try
             {
+                var fmtClass = await GetFMTClassFromPackageKeyAsync(request.SelectedPackage!.Value);
                 serviceIntentId = await CreateServiceIntentAsync(userId, request);
                 _loggerManager.LogInfo("ServiceIntent created for user {UserId}: {ServiceIntentId}", userId, serviceIntentId);
 
                 if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial &&
                     request.TaxYear.HasValue && !string.IsNullOrWhiteSpace(request.TIN))
                 {
-                    await ActivateFreeTrialSubscriptionAsync(userId, request, serviceIntentId.Value);
+                    await ActivateFreeTrialSubscriptionAsync(userId, request, serviceIntentId.Value, fmtClass);
                     _loggerManager.LogInfo("Free trial subscription activated for user {UserId}", userId);
                 }
             }
@@ -397,9 +398,8 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         return serviceIntent.Id;
     }
 
-    private async Task ActivateFreeTrialSubscriptionAsync(Guid userId, RegisterUserCommand request, Guid serviceIntentId)
+    private async Task ActivateFreeTrialSubscriptionAsync(Guid userId, RegisterUserCommand request, Guid serviceIntentId, FMTClass fmtClass)
     {
-        var fmtClass = await GetFMTClassIdFromPackageKeyAsync(request.SelectedPackage!.Value);
         var taxYear = request.TaxYear!.Value;
         var tin = request.TIN!;
 
@@ -411,7 +411,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             serviceIntentId);
     }
 
-    private async Task<FMTClass> GetFMTClassIdFromPackageKeyAsync(int packageKey)
+    private async Task<FMTClass> GetFMTClassFromPackageKeyAsync(int packageKey)
     {
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)packageKey);
         if (fmtClass == null)

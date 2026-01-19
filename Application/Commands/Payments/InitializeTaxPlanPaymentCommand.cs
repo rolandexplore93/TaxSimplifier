@@ -203,7 +203,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
 
     private async Task<InitializePaymentResult> HandleNewSubscriptionActivation(InitializeTaxPlanPaymentCommand request, Guid userId, string email)
     {
-        // Validate TIN and ensure subscription uniqueness
+        // Validate TIN is provided for new subscriptions
         if (string.IsNullOrWhiteSpace(request.TIN))
         {
             throw new DomainException(
@@ -213,26 +213,19 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
-        var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, (int)request.TaxYear!, request.TIN);
-        if (existingTaxPlan)
-        {
-            throw new DomainException(
-                userMessage: "You already have a tax plan for this TIN and tax year",
-                logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {request.TIN} in {request.TaxYear}",
-                errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-                statusCode: StatusCodes.ConflictExceptionCode);
-        }
+        // Validate no duplicate tax plan exists BEFORE payment initialization
+        // Rules:
+        // - PIT_INDIVIDUAL: Max 1 per user per year
+        // - PIT_BUSINESS/CIT_COMPANY: Multiple allowed, but each TIN must be unique
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)request.PackageKey!);
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, (int)request.TaxYear!, request.TIN, categoryGroup);
 
-        // Check if user already has a tax plan in this category (max 1 free trial per category per year)
-        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)request.PackageKey);
-        var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, (int)request.TaxYear!, categoryGroup);
-        if (hasExistingInCategory)
+        if (!validationResult.IsValid)
         {
             throw new DomainException(
-                userMessage: $"You already have a tax plan in this category for tax year {request.TaxYear}",
-                logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {request.TaxYear}",
-                errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                userMessage: validationResult.ErrorMessage!,
+                logMessage: $"Tax plan validation failed for user {userId}: {validationResult.ErrorCode}",
+                errorCode: validationResult.ErrorCode!,
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
 
@@ -244,13 +237,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         if (fmtClass == null)
             throw new DomainException("Pricing plan not found", "FMTClass missing", "FMT_CLASS_NOT_FOUND", StatusCodes.NotFoundExceptionCode);
 
-        var totalInstallments = DomainUtil.GetTotalInstallments(request.PlanType!.Value);
-        var subtotal = request.PlanType switch
-        {
-            PlanType.PayOnce => fmtClass.CostForPayOnce,
-            PlanType.TwoInstallments or PlanType.FourInstallments => Math.Round(fmtClass.CostForFourInstallment / totalInstallments, 2),
-            _ => throw new DomainException("Unsupported plan type", "Unsupported plan", "PLAN_TYPE_NOT_SUPPORTED", StatusCodes.BadRequestExceptionCode)
-        };
+        var totalPrice = DomainUtil.GetTotalPrice(fmtClass, request.PlanType!.Value);
+        var subtotal = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, request.PlanType!.Value);
 
         var installmentNumber = DomainUtil.GetInstallmentNumber(request.PlanType!.Value, 0);
         return await CreatePaymentSession(userId, null, email, request, subtotal, null, installmentNumber, fmtClass.Id);
@@ -262,13 +250,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         if (fmtClass == null)
             throw new DomainException("Pricing plan not found", "FMTClass missing", "FMT_CLASS_NOT_FOUND", StatusCodes.NotFoundExceptionCode);
 
-        var totalInstallments = DomainUtil.GetTotalInstallments(request.PlanType!.Value);
-        var subtotal = request.PlanType switch
-        {
-            PlanType.PayOnce => fmtClass.CostForPayOnce,
-            PlanType.TwoInstallments or PlanType.FourInstallments => Math.Round(fmtClass.CostForFourInstallment / totalInstallments, 2),
-            _ => throw new DomainException("Unsupported plan type for upgrade", "Unsupported plan", "PLAN_TYPE_NOT_SUPPORTED", StatusCodes.BadRequestExceptionCode)
-        };
+        var totalPrice = DomainUtil.GetTotalPrice(fmtClass, request.PlanType!.Value);
+        var subtotal = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, request.PlanType!.Value);
 
         // Apply coupon, VAT and create payment session
         // Upgrade: pass subscription status for TaxReturnsPlanUpgrade detection, installment 1 for installment plans
@@ -437,7 +420,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             paymentSession.PaymentStatus = PaymentStatus.Failed;
             paymentSession.ErrorMessage = "Failed to initialize with payment provider";
             await _paymentSessionRepository.UpdateAsync(paymentSession);
-            throw new DomainException("Failed to initialize payment. Please try again", "Payment provider failed to initialize", "PAYMENT_INITIALIZATION_FAILED", StatusCodes.InternalServerErrorExceptionCode);
+            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", "PAYMENT_INITIALIZATION_FAILED", StatusCodes.InternalServerErrorExceptionCode);
         }
 
         return new InitializePaymentResult
