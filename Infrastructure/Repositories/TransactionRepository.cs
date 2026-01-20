@@ -26,4 +26,13 @@ public class TransactionRepository : RepositoryCrud<Transaction, Guid>, ITransac
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.ProviderReference == providerReference);
     }
+
+    public async Task<IEnumerable<Transaction>> GetByUserIdAsync(Guid userId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.UserId == userId)
+            .OrderByDescending(x => x.PaidAt ?? x.CreatedAt)
+            .ToListAsync();
+    }
 }

@@ -1,6 +1,6 @@
 ﻿using Application.Commands.Auth;
 using Application.Common.Logging;
-using Application.Common.Models;
+using Application.DTOs.User;
 using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;

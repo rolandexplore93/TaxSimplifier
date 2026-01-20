@@ -1,6 +1,6 @@
 ﻿using Application.Commands.Auth;
 using Application.Common.Logging;
-using Application.Common.Models;
+using Application.DTOs.User;
 using Application.Queries.Auth;
 using Application.Services.Identity;
 using MediatR;

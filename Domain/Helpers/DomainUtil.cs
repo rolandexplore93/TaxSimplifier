@@ -105,9 +105,84 @@ public static class DomainUtil
     }
 
     /// <summary>
+    /// Determines the correct PaymentForService enum value based on service type.
+    /// For non-TaxReturns services, returns the corresponding single payment type.
+    /// Note: For TaxReturns, use GetTaxReturnsPaymentForService for proper installment handling.
+    /// </summary>
+    public static PaymentForService GetNonTaxPaymentForService(ServiceType serviceType)
+    {
+        return serviceType switch
+        {
+            ServiceType.TIN => PaymentForService.TINRegistration,
+            ServiceType.NIN => PaymentForService.NINRegistration,
+            ServiceType.CAC => PaymentForService.CACRegistration,
+            ServiceType.Consultation => PaymentForService.TaxConsultation,
+            ServiceType.Trademarking => PaymentForService.Trademarking,
+            _ => throw new ArgumentException($"Service type {serviceType} is not supported for non-tax payment")
+        };
+    }
+
+    /// <summary>
+    /// Determines the correct PaymentForService for refund transactions based on original service type.
+    /// </summary>
+    public static PaymentForService GetRefundPaymentForService(ServiceType originalServiceType)
+    {
+        return originalServiceType switch
+        {
+            ServiceType.TaxReturns => PaymentForService.Refund_TaxReturns,
+            ServiceType.TIN => PaymentForService.Refund_TIN,
+            ServiceType.CAC => PaymentForService.Refund_CAC,
+            ServiceType.NIN => PaymentForService.Refund_NIN,
+            ServiceType.Consultation => PaymentForService.Refund_TaxConsultation,
+            _ => PaymentForService.Refund_TaxReturns
+        };
+    }
+
+    /// <summary>
+    /// Determines the correct PaymentForService for withdrawal transactions.
+    /// </summary>
+    public static PaymentForService GetWithdrawalPaymentForService(ServiceType withdrawalType)
+    {
+        return withdrawalType switch
+        {
+            ServiceType.ReferralBonus => PaymentForService.Withdrawal_Referrer,
+            _ => PaymentForService.Withdrawal_Referrer
+        };
+    }
+
+    /// <summary>
+    /// Gets a user-friendly display name for PaymentForService enum.
+    /// </summary>
+    public static string GetPaymentForServiceDisplayName(PaymentForService paymentFor)
+    {
+        return paymentFor switch
+        {
+            PaymentForService.TaxReturnsFullPayment => "Tax Returns - Full Payment",
+            PaymentForService.TaxReturnsPlanUpgrade => "Tax Returns - Plan Upgrade",
+            PaymentForService.TaxReturnsInstallment1 => "Tax Returns - Installment 1",
+            PaymentForService.TaxReturnsInstallment2 => "Tax Returns - Installment 2",
+            PaymentForService.TaxReturnsInstallment3 => "Tax Returns - Installment 3",
+            PaymentForService.TaxReturnsInstallment4 => "Tax Returns - Installment 4",
+            PaymentForService.TaxReturnsComplete => "Tax Returns - Final Payment",
+            PaymentForService.TINRegistration => "TIN Registration",
+            PaymentForService.CACRegistration => "CAC Registration",
+            PaymentForService.NINRegistration => "NIN Registration",
+            PaymentForService.TaxConsultation => "Tax Consultation",
+            PaymentForService.Refund_TaxReturns => "Refund - Tax Returns",
+            PaymentForService.Refund_TIN => "Refund - TIN Registration",
+            PaymentForService.Refund_CAC => "Refund - CAC Registration",
+            PaymentForService.Refund_NIN => "Refund - NIN Registration",
+            PaymentForService.Refund_TaxConsultation => "Refund - Tax Consultation",
+            PaymentForService.Withdrawal_Referrer => "Referral Earnings Withdrawal",
+            _ => paymentFor.ToString()
+        };
+    }
+
+    /// <summary>
     /// Determines the correct PaymentForService enum value based on service type
     /// For non-TaxReturns services, returns the corresponding single payment type
     /// </summary>
+    [Obsolete("Use GetNonTaxPaymentForService for non-tax services or GetTaxReturnsPaymentForService for tax services")]
     public static PaymentForService GetPaymentForServiceByType(ServiceType serviceType)
     {
         return serviceType switch
@@ -116,6 +191,7 @@ public static class DomainUtil
             ServiceType.NIN => PaymentForService.NINRegistration,
             ServiceType.CAC => PaymentForService.CACRegistration,
             ServiceType.Consultation => PaymentForService.TaxConsultation,
+            ServiceType.Trademarking => PaymentForService.TaxConsultation,
             // TaxReturns should use GetTaxReturnsPaymentForService for proper installment handling
             ServiceType.TaxReturns => PaymentForService.TaxReturnsFullPayment,
             _ => PaymentForService.TaxReturnsFullPayment

@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <Folder Include="Common\Behaviours\" />
+    <Folder Include="Common\Models\" />
   </ItemGroup>
 
   <ItemGroup>

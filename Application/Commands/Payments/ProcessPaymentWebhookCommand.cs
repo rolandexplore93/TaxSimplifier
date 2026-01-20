@@ -144,6 +144,8 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             var amountPaid = amountPaidInKobo / 100m;
 
 
+
+
             if (Math.Abs(amountPaid - paymentSession.FinalAmount) > 0.01m)
             {
                 _logger.LogWarning("Amount mismatch. Expected: {Expected}, Received: {Received}",
@@ -175,7 +177,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 CouponCode = paymentSession.CouponCode,
                 InstallmentNumber = paymentSession.InstallmentNumber,
                 Currency = paymentSession.Currency,
-                Status = "Success",
+                Status = TransactionStatus.Success,
                 PaidAt = DateTime.UtcNow,
                 ProviderPayload = request.Payload,
                 CreatedAt = DateTime.UtcNow

@@ -1,5 +1,5 @@
 using Application.Commands.Auth;
-using Application.Common.Models;
+using Application.DTOs.User;
 
 namespace Application.Interfaces;
 

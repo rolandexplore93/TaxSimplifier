@@ -93,7 +93,7 @@ public class Transaction : BaseEntity<Guid>
     /// <summary>
     /// Current status of the transaction
     /// </summary>
-    public string Status { get; set; }
+    public TransactionStatus Status { get; set; }
 
     /// <summary>
     /// When payment was completed

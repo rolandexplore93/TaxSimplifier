@@ -1,4 +1,4 @@
-namespace Application.Common.Models;
+namespace Application.DTOs.User;
 
 /// <summary>
 /// Common DTO for user data across all operations
@@ -25,12 +25,6 @@ public class UserDto
 
 public class UserDtoMinimal
 {
-    //public Guid UserId { get; set; }
-    //public string FirstName { get; set; }
-    //public string LastName { get; set; }
-    //public string Email { get; set; }
-    //public string? FromPath { get; set; }
-    //public IReadOnlyList<string> Roles { get; set; } = new List<string>();
     public string AccessToken { get; set; }
     public DateTime AccessTokenExpiration { get; set; }
     public string TokenType { get; set; } = "Bearer";

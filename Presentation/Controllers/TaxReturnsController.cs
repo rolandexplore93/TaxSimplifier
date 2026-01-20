@@ -1,4 +1,4 @@
-using Application.Common.Models;
+using Application.DTOs.TaxReturn;
 using Application.Queries.TaxReturns;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;

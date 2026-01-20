@@ -1,5 +1,5 @@
 using Application.Common.Logging;
-using Application.Common.Models;
+using Application.DTOs.User;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;

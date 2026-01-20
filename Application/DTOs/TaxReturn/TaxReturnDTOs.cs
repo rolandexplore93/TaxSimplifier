@@ -1,6 +1,6 @@
 using Domain.Enums;
 
-namespace Application.Common.Models;
+namespace Application.DTOs.TaxReturn;
 
 public class GetTaxReturnsResult
 {
@@ -51,7 +51,6 @@ public class TaxProfileDetailResult
     public DateTime CreatedAt { get; set; }
     public DateTime? ModifiedAt { get; set; }
 }
-
 
 public class BookkeepingSummary
 {

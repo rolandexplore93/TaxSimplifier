@@ -1,4 +1,4 @@
-using Application.Common.Models;
+using Application.DTOs.TaxReturn;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;

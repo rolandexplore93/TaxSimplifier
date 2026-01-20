@@ -1,6 +1,6 @@
 using Application.Commands.Bookkeeping;
 using Application.Commands.Media;
-using Application.Common.Models;
+using Application.DTOs.TaxReturn;
 using Application.Queries.Bookkeeping;
 using Application.Queries.Media;
 using Application.Services.Identity;

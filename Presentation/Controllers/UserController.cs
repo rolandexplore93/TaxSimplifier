@@ -1,6 +1,6 @@
 using Application.Commands.Users;
 using Application.Common.Logging;
-using Application.Common.Models;
+using Application.DTOs.User;
 using Application.Queries.Users;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
