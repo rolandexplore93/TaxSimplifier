@@ -1,0 +1,89 @@
+using Application.DTOs.Referral;
+using Application.Interfaces;
+using Application.Settings;
+using Authorization.Attributes;
+using Authorization.Models;
+using FluentValidation;
+using MediatR;
+using Microsoft.Extensions.Options;
+using System.Text.Json.Serialization;
+
+namespace Application.Queries.Referrals;
+
+[Authorize(AuthorizationMethod.Read, AuthorizationResource.Referrals, AllowOwnerAccess = true)]
+public class GetReferralDashboardQuery : IRequest<ReferralDashboardDto>
+{
+    [JsonIgnore]
+    public Guid UserId { get; set; }
+}
+
+public class GetReferralDashboardQueryValidator : AbstractValidator<GetReferralDashboardQuery>
+{
+    public GetReferralDashboardQueryValidator()
+    {
+        RuleFor(x => x.UserId)
+            .NotEmpty().WithMessage("User ID is required");
+    }
+}
+
+public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashboardQuery, ReferralDashboardDto>
+{
+    private readonly IReferralAccountRepository _referralAccountRepository;
+    private readonly IReferralCodeRepository _referralCodeRepository;
+    private readonly IBankAccountRepository _bankAccountRepository;
+    private readonly IReferralWithdrawalRepository _referralWithdrawalRepository;
+    private readonly ReferralSettings _referralSettings;
+
+    public GetReferralDashboardQueryHandler(
+        IReferralAccountRepository referralAccountRepository,
+        IReferralCodeRepository referralCodeRepository,
+        IBankAccountRepository bankAccountRepository,
+        IReferralWithdrawalRepository referralWithdrawalRepository,
+        IOptions<ReferralSettings> referralSettings)
+    {
+        _referralAccountRepository = referralAccountRepository;
+        _referralCodeRepository = referralCodeRepository;
+        _bankAccountRepository = bankAccountRepository;
+        _referralWithdrawalRepository = referralWithdrawalRepository;
+        _referralSettings = referralSettings.Value;
+    }
+
+    public async Task<ReferralDashboardDto> Handle(GetReferralDashboardQuery request, CancellationToken cancellationToken)
+    {
+        var referralAccount = await _referralAccountRepository.GetByUserIdAsync(request.UserId);
+        var referralCode = await _referralCodeRepository.GetByUserIdAsync(request.UserId);
+        var bankAccounts = await _bankAccountRepository.GetByUserIdAsync(request.UserId);
+        var dailyWithdrawalCount = await _referralWithdrawalRepository.GetTodayWithdrawalCountAsync(request.UserId);
+
+        var code = referralCode?.Code ?? string.Empty;
+        var referralLink = string.IsNullOrEmpty(code) || string.IsNullOrEmpty(_referralSettings.ReferralLinkBaseUrl)
+            ? string.Empty
+            : $"{_referralSettings.ReferralLinkBaseUrl}?ref={code}";
+
+        var canWithdrawToday = dailyWithdrawalCount < _referralSettings.MaxDailyWithdrawals;
+
+        return new ReferralDashboardDto
+        {
+            ReferralCode = code,
+            ReferralLink = referralLink,
+            AvailableBalance = referralAccount?.AvailableBalance ?? 0,
+            PendingBalance = referralAccount?.PendingBalance ?? 0,
+            TotalEarnings = referralAccount?.TotalEarned ?? 0,
+            TotalWithdrawn = referralAccount?.TotalWithdrawn ?? 0,
+            TotalReferrals = referralAccount?.TotalReferrals ?? 0,
+            ActiveReferrals = referralAccount?.ActiveReferrals ?? 0,
+            DailyWithdrawalCount = dailyWithdrawalCount,
+            CanWithdrawToday = canWithdrawToday,
+            MinimumWithdrawalAmount = _referralSettings.MinimumWithdrawalAmount,
+            BankAccounts = bankAccounts.Select(b => new BankAccountDto
+            {
+                Id = b.Id,
+                AccountNumber = b.AccountNumber,
+                AccountName = b.AccountName,
+                BankName = b.BankName,
+                BankCode = b.BankCode,
+                CreatedAt = b.CreatedAt
+            }).ToList()
+        };
+    }
+}

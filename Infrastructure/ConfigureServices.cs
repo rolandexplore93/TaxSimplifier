@@ -56,6 +56,7 @@ public static class ConfigureServices
         services.Configure<AdminSettings>(configuration.GetSection("AdminSettings"));
         services.Configure<PaymentSettings>(configuration.GetSection("PaymentSettings"));
         services.Configure<CloudinarySettings>(configuration.GetSection("CloudinarySettings"));
+        services.Configure<ReferralSettings>(configuration.GetSection("ReferralSettings"));
 
         // Email Provider Registration
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();
@@ -199,6 +200,8 @@ public static class ConfigureServices
         services.AddScoped<IReferralTrackingRepository, ReferralTrackingRepository>();
         services.AddScoped<IReferralTransactionRepository, ReferralTransactionRepository>();
         services.AddScoped<IReferralAccountRepository, ReferralAccountRepository>();
+        services.AddScoped<IBankAccountRepository, BankAccountRepository>();
+        services.AddScoped<IReferralWithdrawalRepository, ReferralWithdrawalRepository>();
         services.AddScoped<ITaxCategoryRepository, TaxCategoryRepository>();
         services.AddScoped<IFMTClassRepository, FMTClassRepository>();
 

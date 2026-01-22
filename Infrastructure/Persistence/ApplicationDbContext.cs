@@ -21,6 +21,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<ReferralTracking> ReferralTrackings { get; set; }
     public DbSet<ReferralTransaction> ReferralTransactions { get; set; }
     public DbSet<ReferralAccount> ReferralAccounts { get; set; }
+    public DbSet<BankAccount> BankAccounts { get; set; }
+    public DbSet<ReferralWithdrawal> ReferralWithdrawals { get; set; }
     public DbSet<TaxCategory> TaxCategories { get; set; }
     public DbSet<FMTClass> FMTClasses { get; set; }
     public DbSet<ExchangeRate> ExchangeRates { get; set; }

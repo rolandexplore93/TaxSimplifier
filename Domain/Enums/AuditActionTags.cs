@@ -105,6 +105,11 @@ public static class AuditActionTags
     public const string REFUND_PROCESSED = "REFUND_PROCESSED";
     public const string SUBSCRIPTION_ACTIVATED = "SUBSCRIPTION_ACTIVATED";
 
+    // Referral & Withdrawals
+    public const string REFERRAL_WITHDRAWAL_REQUESTED = "REFERRAL_WITHDRAWAL_REQUESTED";
+    public const string REFERRAL_WITHDRAWAL_APPROVED = "REFERRAL_WITHDRAWAL_APPROVED";
+    public const string REFERRAL_WITHDRAWAL_REJECTED = "REFERRAL_WITHDRAWAL_REJECTED";
+
     // Data Export/Import
     public const string DATA_EXPORTED = "DATA_EXPORTED";
     public const string DATA_IMPORTED = "DATA_IMPORTED";

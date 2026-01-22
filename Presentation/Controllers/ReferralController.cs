@@ -1,6 +1,8 @@
 using Application.Commands.Referrals;
 using Application.Common.Logging;
+using Application.DTOs.Referral;
 using Application.Queries.Referrals;
+using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.DTO.Common;
@@ -15,11 +17,55 @@ public class ReferralController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILoggerManager _logger;
+    private readonly IUserIpAccessor _userIpAccessor;
 
-    public ReferralController(IMediator mediator, ILoggerManager logger)
+    public ReferralController(
+        IMediator mediator, 
+        ILoggerManager logger,
+        IUserIpAccessor userIpAccessor)
     {
         _mediator = mediator;
         _logger = logger;
+        _userIpAccessor = userIpAccessor;
+    }
+
+    /// <summary>
+    /// Get referral dashboard with all user referral information
+    /// </summary>
+    /// <remarks>
+    /// Returns aggregated referral data including:
+    /// - Referral code and link
+    /// - Balance information (available, pending, total earnings, withdrawn)
+    /// - Referral statistics (total referrals, active referrals)
+    /// - Daily withdrawal status
+    /// - User's saved bank accounts
+    /// </remarks>
+    [HttpGet("dashboard")]
+    public async Task<ActionResult<BaseResponse<ReferralDashboardDto>>> GetDashboard()
+    {
+        var userId = GetCurrentUserId();
+        var query = new GetReferralDashboardQuery { UserId = userId };
+        var result = await _mediator.Send(query);
+        return Ok(new BaseResponse<ReferralDashboardDto>(true, "Referral dashboard retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Request withdrawal from referral earnings
+    /// </summary>
+    /// <remarks>
+    /// Rules:
+    /// - Minimum withdrawal: 1000 NGN
+    /// - Maximum 1 withdrawal per day
+    /// - Bank account details are saved automatically
+    /// </remarks>
+    [HttpPost("withdraw")]
+    public async Task<ActionResult<BaseResponse<WithdrawalResultDto>>> RequestWithdrawal([FromBody] RequestWithdrawalCommand command)
+    {
+        var userId = GetCurrentUserId();
+        command.UserId = userId;
+        command.IpAddress = _userIpAccessor.GetUserIp();
+        var result = await _mediator.Send(command);
+        return Ok(new BaseResponse<WithdrawalResultDto>(result.Success, result.Message, result));
     }
 
     /// <summary>
