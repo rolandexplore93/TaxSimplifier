@@ -11,10 +11,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
-/// <summary>
-/// Command to confirm user email
-/// This class now serves as BOTH the DTO and Command (eliminating ConfirmEmailRequest duplication)
-/// </summary>
 public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 {
     [Required]
@@ -103,7 +99,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         try
         {
             var referralCode = await _referralService.GenerateReferralCodeAsync(userDto.UserId);
-            _loggerManager.LogInfo("Generated referral code {Code} for user {UserId}", referralCode.Code, userDto.UserId);
+            _loggerManager.LogInfo("Generated referral code {Code} for new user {UserId}", referralCode.Code, userDto.UserId);
         }
         catch (Exception ex)
         {
@@ -114,7 +110,13 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         // Credit activation bonus if user was referred
         try
         {
-            await _referralService.CreditActivationBonusAsync(userDto.UserId);
+            if (userDto.ReferredBy.HasValue && !string.IsNullOrEmpty(userDto.ReferralCode))
+            {
+                await _referralService.CreditActivationBonusToReferrerAsync(
+                    userDto.ReferredBy.Value,
+                    userDto.UserId,
+                    userDto.ReferralCode);
+            }
         }
         catch (Exception ex)
         {

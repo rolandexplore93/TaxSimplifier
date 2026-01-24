@@ -1080,102 +1080,35 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<DateTime?>("AccountActivatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<decimal?>("ActivationBonusAmount")
+                    b.Property<decimal>("BonusAmountEarned")
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<bool>("ActivationBonusCredited")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
-                    b.Property<DateTime?>("ActivationBonusCreditedAt")
+                    b.Property<DateTime?>("BonusCreditedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("FirstSubscriptionAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("RefereeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ReferralCode")
-                        .IsRequired()
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
-                    b.Property<Guid>("ReferralCodeId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("ReferrerId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("TotalBonusEarned")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("decimal(18,2)")
-                        .HasDefaultValue(0m);
-
-                    b.Property<int>("TotalSubscriptionCount")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("int")
-                        .HasDefaultValue(0);
-
-                    b.Property<DateTime?>("UpdatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("CreatedAt")
-                        .HasDatabaseName("IX_ReferralTrackings_CreatedAt");
-
-                    b.HasIndex("RefereeId")
-                        .IsUnique()
-                        .HasDatabaseName("IX_ReferralTrackings_RefereeId");
-
-                    b.HasIndex("ReferralCodeId")
-                        .HasDatabaseName("IX_ReferralTrackings_ReferralCodeId");
-
-                    b.HasIndex("ReferrerId")
-                        .HasDatabaseName("IX_ReferralTrackings_ReferrerId");
-
-                    b.ToTable("ReferralTrackings", (string)null);
-                });
-
-            modelBuilder.Entity("Domain.Entities.ReferralTransaction", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<decimal>("Amount")
-                        .HasColumnType("decimal(18,2)");
-
-                    b.Property<DateTime>("CreatedAt")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime?>("CreditedAt")
                         .HasColumnType("datetime2");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<Guid>("RefereeId")
+                    b.Property<Guid>("ReferThisUser")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<Guid>("ReferralTrackingId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("ReferralBonusType")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
-                    b.Property<Guid>("ReferrerId")
-                        .HasColumnType("uniqueidentifier");
+                    b.Property<string>("ReferralCode")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ServiceType")
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
 
                     b.Property<string>("Status")
                         .IsRequired()
@@ -1185,29 +1118,37 @@ namespace Infrastructure.Migrations
                     b.Property<Guid?>("SubscriptionId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("TransactionType")
-                        .IsRequired()
-                        .HasMaxLength(50)
-                        .HasColumnType("nvarchar(50)");
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uniqueidentifier");
 
                     b.HasKey("Id");
 
                     b.HasIndex("CreatedAt")
-                        .HasDatabaseName("IX_ReferralTransactions_CreatedAt");
+                        .HasDatabaseName("IX_ReferralTrackings_CreatedAt");
 
-                    b.HasIndex("RefereeId")
-                        .HasDatabaseName("IX_ReferralTransactions_RefereeId");
+                    b.HasIndex("ReferThisUser")
+                        .HasDatabaseName("IX_ReferralTrackings_ReferThisUser");
 
-                    b.HasIndex("ReferralTrackingId")
-                        .HasDatabaseName("IX_ReferralTransactions_ReferralTrackingId");
-
-                    b.HasIndex("ReferrerId")
-                        .HasDatabaseName("IX_ReferralTransactions_ReferrerId");
+                    b.HasIndex("ReferralBonusType")
+                        .HasDatabaseName("IX_ReferralTrackings_ReferralBonusType");
 
                     b.HasIndex("Status")
-                        .HasDatabaseName("IX_ReferralTransactions_Status");
+                        .HasDatabaseName("IX_ReferralTrackings_Status");
 
-                    b.ToTable("ReferralTransactions", (string)null);
+                    b.HasIndex("SubscriptionId")
+                        .HasDatabaseName("IX_ReferralTrackings_SubscriptionId")
+                        .HasFilter("[SubscriptionId] IS NOT NULL");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("IX_ReferralTrackings_UserId");
+
+                    b.HasIndex("UserId", "ReferThisUser", "ReferralBonusType")
+                        .HasDatabaseName("IX_ReferralTrackings_User_Referee_BonusType");
+
+                    b.ToTable("ReferralTrackings", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.ReferralWithdrawal", b =>
@@ -1906,6 +1847,12 @@ namespace Infrastructure.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("bit");
 
+                    b.Property<string>("ReferralCode")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<Guid?>("ReferredBy")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<string>("RegistrationIpAddress")
                         .HasColumnType("nvarchar(max)");
 
@@ -2172,40 +2119,13 @@ namespace Infrastructure.Migrations
                 {
                     b.HasOne("Infrastructure.Persistence.Models.ApplicationIdentityUser", null)
                         .WithMany()
-                        .HasForeignKey("RefereeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.ReferralCode", null)
-                        .WithMany()
-                        .HasForeignKey("ReferralCodeId")
+                        .HasForeignKey("ReferThisUser")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("Infrastructure.Persistence.Models.ApplicationIdentityUser", null)
                         .WithMany()
-                        .HasForeignKey("ReferrerId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-                });
-
-            modelBuilder.Entity("Domain.Entities.ReferralTransaction", b =>
-                {
-                    b.HasOne("Infrastructure.Persistence.Models.ApplicationIdentityUser", null)
-                        .WithMany()
-                        .HasForeignKey("RefereeId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Domain.Entities.ReferralTracking", null)
-                        .WithMany()
-                        .HasForeignKey("ReferralTrackingId")
-                        .OnDelete(DeleteBehavior.Restrict)
-                        .IsRequired();
-
-                    b.HasOne("Infrastructure.Persistence.Models.ApplicationIdentityUser", null)
-                        .WithMany()
-                        .HasForeignKey("ReferrerId")
+                        .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

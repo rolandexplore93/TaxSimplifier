@@ -83,20 +83,20 @@ public class AdminReferralController : ControllerBase
     /// <summary>
     /// Manually credit bonus to a user
     /// </summary>
-    [HttpPost("credit-bonus")]
-    public async Task<ActionResult<BaseResponse<ManualCreditBonusResult>>> ManualCreditBonus([FromBody] ManualCreditBonusCommand command)
-    {
-        try
-        {
-            var result = await _mediator.Send(command);
-            return Ok(new BaseResponse<ManualCreditBonusResult>(true, "Bonus credited successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Admin error crediting bonus to user {UserId}", ex, command.UserId);
-            return StatusCode(500, new BaseResponse<ManualCreditBonusResult>(false, "An error occurred", null));
-        }
-    }
+    //[HttpPost("credit-bonus")]
+    //public async Task<ActionResult<BaseResponse<ManualCreditBonusResult>>> ManualCreditBonus([FromBody] ManualCreditBonusCommand command)
+    //{
+    //    try
+    //    {
+    //        var result = await _mediator.Send(command);
+    //        return Ok(new BaseResponse<ManualCreditBonusResult>(true, "Bonus credited successfully", result));
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError("Admin error crediting bonus to user {UserId}", ex, command.UserId);
+    //        return StatusCode(500, new BaseResponse<ManualCreditBonusResult>(false, "An error occurred", null));
+    //    }
+    //}
 
     /// <summary>
     /// Get user's referral statistics

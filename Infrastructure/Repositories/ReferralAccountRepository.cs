@@ -17,13 +17,11 @@ public class ReferralAccountRepository : RepositoryCrud<ReferralAccount, Guid>, 
 
     public async Task<ReferralAccount?> GetByUserIdAsync(Guid userId)
     {
-        // REFACTORED: No mapping needed - working directly with ReferralAccount entity
         return await _dbSet.FirstOrDefaultAsync(a => a.UserId == userId);
     }
 
     public async Task UpdateBalancesAsync(Guid userId, decimal pendingDelta, decimal availableDelta, decimal earnedDelta)
     {
-        // REFACTORED: Direct entity update
         var account = await _dbSet.FirstOrDefaultAsync(a => a.UserId == userId);
 
         if (account == null)

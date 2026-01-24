@@ -10,7 +10,7 @@ public interface IUserIdentityService
 {
     // Authentication operations
     Task<UserDto?> AuthenticateUserAsync(string email, string password, string ipAddress);
-    Task<Guid> CreateUserAsync(RegisterUserCommand command);
+    Task<Guid> CreateUserAsync(RegisterUserCommand command, Guid? referrerId = null, string? referralCode = null);
     Task<UserDto> ConfirmUserEmailAsync(string encryptedUserId, string token);
     
     // Password operations

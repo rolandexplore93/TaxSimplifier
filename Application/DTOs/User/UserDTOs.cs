@@ -1,8 +1,5 @@
 namespace Application.DTOs.User;
 
-/// <summary>
-/// Common DTO for user data across all operations
-/// </summary>
 public class UserDto
 {
     public Guid UserId { get; set; }
@@ -21,6 +18,8 @@ public class UserDto
     public string? TIN { get; set; }
     public string? NIN { get; set; }
     public Guid? PendingServiceIntentId { get; set; }
+    public Guid? ReferredBy { get; set; }
+    public string? ReferralCode { get; set; }
 }
 
 public class UserDtoMinimal

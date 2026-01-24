@@ -40,7 +40,7 @@ public class IdentityService : IUserIdentityService
         _loggerManager = loggerManager;
     }
 
-    public async Task<Guid> CreateUserAsync(RegisterUserCommand request)
+    public async Task<Guid> CreateUserAsync(RegisterUserCommand request, Guid? referrerId = null, string? referralCode = null)
     {
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
@@ -76,7 +76,9 @@ public class IdentityService : IUserIdentityService
             CreatedAt = DateTime.UtcNow,
             FromPath = request.FromPath,
             TermsAgreedAt = DateTime.UtcNow,
-            RegistrationIpAddress = request.IpAddress
+            RegistrationIpAddress = request.IpAddress,
+            ReferredBy = referrerId,
+            ReferralCode = referralCode
         };
 
         var result = await _userManager.CreateAsync(user, request.Password);
@@ -204,7 +206,9 @@ public class IdentityService : IUserIdentityService
                     CreatedAt = user.CreatedAt,
                     IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
                     TIN = user.TIN,
-                    NIN = user.NIN
+                    NIN = user.NIN,
+                    ReferredBy = user.ReferredBy,
+                    ReferralCode = user.ReferralCode
                 };
             }
 
@@ -239,7 +243,9 @@ public class IdentityService : IUserIdentityService
                 CreatedAt = user.CreatedAt,
                 IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
                 TIN = user.TIN,
-                NIN = user.NIN
+                NIN = user.NIN,
+                ReferredBy = user.ReferredBy,
+                ReferralCode = user.ReferralCode
             };
         }
         catch (System.Security.Cryptography.CryptographicException)
@@ -387,7 +393,9 @@ public class IdentityService : IUserIdentityService
             CreatedAt = user.CreatedAt,
             IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
             TIN = user.TIN,
-            NIN = user.NIN
+            NIN = user.NIN,
+            ReferredBy = user.ReferredBy,
+            ReferralCode = user.ReferralCode
         };
     }
 

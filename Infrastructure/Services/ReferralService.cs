@@ -1,39 +1,42 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Application.Settings;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Enums;
+using Microsoft.Extensions.Options;
 using System.Text;
+using static Microsoft.EntityFrameworkCore.DbLoggerCategory;
 
 namespace Infrastructure.Services;
 
 /// <summary>
-/// Implements referral system business logic using Repository pattern
+/// Implements referral system business logic
 /// </summary>
 public class ReferralService : IReferralService
 {
     private readonly IReferralCodeRepository _codeRepository;
     private readonly IReferralRewardTierRepository _tierRepository;
     private readonly IReferralTrackingRepository _trackingRepository;
-    private readonly IReferralTransactionRepository _transactionRepository;
     private readonly IReferralAccountRepository _accountRepository;
     private readonly ILoggerManager _logger;
+    private readonly ReferralSettings _referralSettings;
     private static readonly char[] _codeCharacters = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789".ToCharArray();
 
     public ReferralService(
         IReferralCodeRepository codeRepository,
         IReferralRewardTierRepository tierRepository,
         IReferralTrackingRepository trackingRepository,
-        IReferralTransactionRepository transactionRepository,
         IReferralAccountRepository accountRepository,
-        ILoggerManager logger)
+        ILoggerManager logger,
+        IOptions<ReferralSettings> referralSettings)
     {
         _codeRepository = codeRepository;
         _tierRepository = tierRepository;
         _trackingRepository = trackingRepository;
-        _transactionRepository = transactionRepository;
         _accountRepository = accountRepository;
         _logger = logger;
+        _referralSettings = referralSettings.Value;
     }
 
     #region Referral Code Management
@@ -123,70 +126,20 @@ public class ReferralService : IReferralService
 
     #endregion
 
-    #region Referral Tracking
+    #region Bonus Credits
 
-    public async Task<ReferralTracking> TrackReferralAsync(Guid referralCodeId, Guid referrerId, Guid refereeId, string referralCode)
+    public async Task CreditActivationBonusToReferrerAsync(Guid referrerId, Guid refereeId, string referralCode)
     {
-        // Check if referee is already tracked
-        var existingTracking = await _trackingRepository.GetByRefereeIdAsync(refereeId);
-        if (existingTracking != null)
+        if (!_referralSettings.CreditActivationBonus)
         {
-            throw new InvalidOperationException($"User {refereeId} has already been referred by another user");
-        }
-
-        // Prevent self-referral
-        if (referrerId == refereeId)
-        {
-            throw new InvalidOperationException("Users cannot refer themselves");
-        }
-
-        var tracking = new ReferralTracking
-        {
-            Id = UUID.CreateVersion7(),
-            ReferralCodeId = referralCodeId,
-            ReferrerId = referrerId,
-            RefereeId = refereeId,
-            ReferralCode = referralCode,
-            CreatedAt = DateTime.UtcNow,
-            ActivationBonusCredited = false,
-            TotalBonusEarned = 0,
-            TotalSubscriptionCount = 0
-        };
-
-        await _trackingRepository.CreateAsync(tracking);
-
-        // Update referral code usage
-        var codeEntity = await _codeRepository.GetByIdAsync(referralCodeId);
-        if (codeEntity != null)
-        {
-            codeEntity.TimesUsed++;
-            await _codeRepository.UpdateAsync(codeEntity);
-        }
-
-        // Update referrer's total referrals count
-        var referrerAccount = await GetOrCreateAccountAsync(referrerId);
-        referrerAccount.TotalReferrals++;
-        referrerAccount.UpdatedAt = DateTime.UtcNow;
-        await _accountRepository.UpdateAsync(referrerAccount);
-
-        _logger.LogInfo("Tracked referral: {ReferrerId} referred {RefereeId} with code {Code}",
-            referrerId, refereeId, referralCode);
-
-        return tracking;
-    }
-
-    public async Task CreditActivationBonusAsync(Guid refereeId)
-    {
-        var tracking = await _trackingRepository.GetByRefereeIdAsync(refereeId);
-        if (tracking == null)
-        {
-            _logger.LogWarning("No referral tracking found for referee {RefereeId}", refereeId);
+            _logger.LogInfo("Activation bonus is disabled in settings. Skipping bonus for referrer {ReferrerId}", referrerId);
             return;
         }
 
-        if (tracking.ActivationBonusCredited)
+        if (await _trackingRepository.IsActivationBonusAlreadyCreditedAsync(referrerId, refereeId))
         {
-            _logger.LogWarning("Activation bonus already credited to the referrer of referee {RefereeId}", refereeId);
+            _logger.LogWarning("Activation bonus already credited for referrer {ReferrerId} from referee {RefereeId}", 
+                referrerId, refereeId);
             return;
         }
 
@@ -194,130 +147,117 @@ public class ReferralService : IReferralService
         var tier = await _tierRepository.GetByServiceTypeAsync(ServiceType.Activation);
         if (tier == null || !tier.IsActive || tier.RewardAmount <= 0)
         {
-            _logger.LogInfo("Activation bonus not configured or inactive");
+            _logger.LogInfo("Activation bonus not configured or inactive in DB");
             return;
         }
 
-        // Mark activation milestone
-        tracking.AccountActivatedAt = DateTime.UtcNow;
-        tracking.ActivationBonusCredited = true;
-        tracking.ActivationBonusAmount = tier.RewardAmount;
-        tracking.ActivationBonusCreditedAt = DateTime.UtcNow;
-        tracking.TotalBonusEarned += tier.RewardAmount;
-        tracking.UpdatedAt = DateTime.UtcNow;
-        await _trackingRepository.UpdateAsync(tracking);
-
-        // Create transaction
-        var transaction = new ReferralTransaction
+        // Create tracking record
+        var tracking = new ReferralTracking
         {
             Id = UUID.CreateVersion7(),
-            ReferralTrackingId = tracking.Id,
-            ReferrerId = tracking.ReferrerId,
-            RefereeId = tracking.RefereeId,
-            TransactionType = ReferralTransactionType.ActivationBonus,
+            UserId = referrerId,
+            ReferralCode = referralCode,
+            ReferThisUser = refereeId,
+            ReferralBonusType = ReferralBonusType.ActivationBonus,
             ServiceType = ServiceType.Activation,
-            Amount = tier.RewardAmount,
+            BonusAmountEarned = tier.RewardAmount,
             Status = ReferralTransactionStatus.Pending,
             CreatedAt = DateTime.UtcNow
         };
-        await _transactionRepository.CreateAsync(transaction);
+        await _trackingRepository.CreateAsync(tracking);
 
-        // Update referrer account pending balance
-        var account = await GetOrCreateAccountAsync(tracking.ReferrerId);
-        account.PendingBalance += tier.RewardAmount;
-        account.UpdatedAt = DateTime.UtcNow;
-        await _accountRepository.UpdateAsync(account);
-
-        _logger.LogInfo("Credited activation bonus of {Amount} NGN to the referrer of referee {RefereeId}",
-            tier.RewardAmount, tracking.ReferrerId, refereeId);
-
-        // Process pending transaction immediately
-        await ProcessTransactionAsync(transaction.Id);
-    }
-
-    public async Task CreditSubscriptionBonusAsync(Guid refereeId, ServiceType serviceType, Guid subscriptionId)
-    {
-        var tracking = await _trackingRepository.GetByRefereeIdAsync(refereeId);
-        if (tracking == null)
+        try
         {
-            _logger.LogWarning("No referral tracking found for referee {RefereeId}", refereeId);
-            return;
-        }
-
-        // Get reward tier
-        var tier = await _tierRepository.GetByServiceTypeAsync(serviceType);
-        if (tier == null || !tier.IsActive || tier.RewardAmount <= 0)
-        {
-            _logger.LogWarning("Reward tier not found or inactive for service type {ServiceType}", serviceType);
-            return;
-        }
-
-        // Check if already credited
-        if (await _transactionRepository.IsSubscriptionCreditedAsync(subscriptionId))
-        {
-            _logger.LogWarning("Subscription bonus already credited for subscription {SubscriptionId}", subscriptionId);
-            return;
-        }
-
-        // Update first subscription milestone
-        if (!tracking.FirstSubscriptionAt.HasValue)
-        {
-            tracking.FirstSubscriptionAt = DateTime.UtcNow;
-            var account = await GetOrCreateAccountAsync(tracking.ReferrerId);
-            account.ActiveReferrals++;
+            // Update referrer account record
+            var account = await GetOrCreateReferralAccountAsync(referrerId);
+            account.AvailableBalance += tier.RewardAmount;
+            account.TotalReferrals = await _trackingRepository.GetTotalReferralsCountAsync(referrerId);
+            account.TotalEarned += tier.RewardAmount;
+            account.LastCreditedAt = DateTime.UtcNow;
+            account.UpdatedAt = DateTime.UtcNow;
             await _accountRepository.UpdateAsync(account);
+
+            var getUpdatedTracking = await _trackingRepository.GetByIdAsync(tracking.Id);
+            if (getUpdatedTracking == null || getUpdatedTracking.Status != ReferralTransactionStatus.Pending)
+            {
+                return;
+            }
+            getUpdatedTracking.Status = ReferralTransactionStatus.Credited;
+            getUpdatedTracking.BonusCreditedAt = DateTime.UtcNow;
+            getUpdatedTracking.UpdatedAt = DateTime.UtcNow;
+            await _trackingRepository.UpdateAsync(tracking);
+            _logger.LogInfo("Processed activation bonus for referral trackingId {TrackingId}: {Amount} NGN credited to user {UserId}", tracking.Id, tracking.BonusAmountEarned, tracking.UserId);
+        }
+        catch (Exception ex)
+        {
+            tracking.Status = ReferralTransactionStatus.Failed;
+            tracking.Notes = $"Processing failed: {ex.Message}";
+            tracking.UpdatedAt = DateTime.UtcNow;
+            await _trackingRepository.UpdateAsync(tracking);
+            _logger.LogError("Failed to process activation bonus for referral trackingId {TrackingId}", ex, tracking.Id);
         }
 
-        // Update tracking
-        tracking.TotalBonusEarned += tier.RewardAmount;
-        tracking.TotalSubscriptionCount++;
-        tracking.UpdatedAt = DateTime.UtcNow;
-        await _trackingRepository.UpdateAsync(tracking);
+        _logger.LogInfo("Created activation bonus of {Amount} NGN for referrer {ReferrerId} from referee {RefereeId}", tier.RewardAmount, referrerId, refereeId);
+    }
+    
 
-        // Create transaction
-        var transaction = new ReferralTransaction
-        {
-            Id = UUID.CreateVersion7(),
-            ReferralTrackingId = tracking.Id,
-            ReferrerId = tracking.ReferrerId,
-            RefereeId = tracking.RefereeId,
-            TransactionType = ReferralTransactionType.SubscriptionBonus,
-            ServiceType = serviceType,
-            SubscriptionId = subscriptionId,
-            Amount = tier.RewardAmount,
-            Status = ReferralTransactionStatus.Pending,
-            CreatedAt = DateTime.UtcNow
-        };
-        await _transactionRepository.CreateAsync(transaction);
+    public async Task CreditSubscriptionBonusAsync(Guid referrerId, Guid refereeId, string referralCode, ServiceType serviceType, Guid subscriptionId)
+    {
+        //// Check if subscription bonus already credited
+        //if (await _trackingRepository.IsSubscriptionBonusCreditedAsync(subscriptionId))
+        //{
+        //    _logger.LogWarning("Subscription bonus already credited for subscription {SubscriptionId}", subscriptionId);
+        //    return;
+        //}
 
-        // Update referrer account
-        var referrerAccount = await GetOrCreateAccountAsync(tracking.ReferrerId);
-        referrerAccount.PendingBalance += tier.RewardAmount;
-        referrerAccount.UpdatedAt = DateTime.UtcNow;
-        await _accountRepository.UpdateAsync(referrerAccount);
+        //// Get reward tier
+        //var tier = await _tierRepository.GetByServiceTypeAsync(serviceType);
+        //if (tier == null || !tier.IsActive || tier.RewardAmount <= 0)
+        //{
+        //    _logger.LogWarning("Reward tier not found or inactive for service type {ServiceType}", serviceType);
+        //    return;
+        //}
 
-        _logger.LogInfo("Credited {ServiceType} bonus of {Amount} NGN to {ReferrerId} for referee {RefereeId}",
-            serviceType, tier.RewardAmount, tracking.ReferrerId, refereeId);
+        //// Create tracking record
+        //var tracking = new ReferralTracking
+        //{
+        //    Id = UUID.CreateVersion7(),
+        //    UserId = referrerId,
+        //    ReferralCode = referralCode,
+        //    ReferThisUser = refereeId,
+        //    ReferralBonusType = ReferralBonusType.SubscriptionBonus,
+        //    ServiceType = serviceType,
+        //    SubscriptionId = subscriptionId,
+        //    BonusAmountEarned = tier.RewardAmount,
+        //    Status = ReferralTransactionStatus.Pending,
+        //    CreatedAt = DateTime.UtcNow
+        //};
 
-        // Process immediately
-        await ProcessTransactionAsync(transaction.Id);
+        //await _trackingRepository.CreateAsync(tracking);
+
+        //// Update referrer account
+        //var account = await GetOrCreateAccountAsync(referrerId);
+        //account.PendingBalance += tier.RewardAmount;
+        //account.ActiveReferrals = await _trackingRepository.GetActiveReferralsCountAsync(referrerId);
+        //account.UpdatedAt = DateTime.UtcNow;
+        //await _accountRepository.UpdateAsync(account);
+
+        //_logger.LogInfo("Created {ServiceType} subscription bonus of {Amount} NGN for referrer {ReferrerId} from referee {RefereeId}",
+        //    serviceType, tier.RewardAmount, referrerId, refereeId);
+
+        //// Process immediately
+        //await ProcessBonusTransactionAsync(tracking.Id);
     }
 
     #endregion
 
     #region Account Management
-
-    public async Task<ReferralAccount> GetOrCreateReferralAccountAsync(Guid userId)
-    {
-        return await GetOrCreateAccountAsync(userId);
-    }
-
     public async Task<ReferralAccount?> GetReferralAccountAsync(Guid userId)
     {
         return await _accountRepository.GetByUserIdAsync(userId);
     }
 
-    private async Task<ReferralAccount> GetOrCreateAccountAsync(Guid userId)
+    public async Task<ReferralAccount> GetOrCreateReferralAccountAsync(Guid userId)
     {
         var account = await _accountRepository.GetByUserIdAsync(userId);
         if (account == null)
@@ -343,14 +283,9 @@ public class ReferralService : IReferralService
 
     #region Queries
 
-    public async Task<IEnumerable<ReferralTracking>> GetUserReferralsAsync(Guid userId)
+    public async Task<IEnumerable<ReferralTracking>> GetUserBonusTransactionsAsync(Guid userId, int page = 1, int pageSize = 20)
     {
-        return await _trackingRepository.GetByReferrerIdAsync(userId);
-    }
-
-    public async Task<IEnumerable<ReferralTransaction>> GetUserTransactionsAsync(Guid userId, int page = 1, int pageSize = 20)
-    {
-        return await _transactionRepository.GetByReferrerIdAsync(userId, page, pageSize);
+        return await _trackingRepository.GetByUserIdAsync(userId, page, pageSize);
     }
 
     public async Task<ReferralRewardTier?> GetRewardTierAsync(ServiceType serviceType)
@@ -379,92 +314,84 @@ public class ReferralService : IReferralService
         tier.IsActive = isActive;
         tier.UpdatedAt = DateTime.UtcNow;
         await _tierRepository.UpdateAsync(tier);
-
-        _logger.LogInfo("Updated reward tier {TierId}: Amount={Amount}, IsActive={IsActive}",
-            tierId, newAmount, isActive);
-
+        _logger.LogInfo("Updated reward tier {TierId}: Amount={Amount}, IsActive={IsActive}", tierId, newAmount, isActive);
         return tier;
     }
 
-    public async Task<ReferralTransaction> ManualCreditBonusAsync(Guid userId, decimal amount, string notes)
-    {
-        var account = await GetOrCreateAccountAsync(userId);
+    //public async Task<ReferralTracking> ManualCreditBonusAsync(Guid userId, decimal amount, string notes)
+    //{
+    //    var account = await GetOrCreateReferralAccountAsync(userId);
 
-        var transaction = new ReferralTransaction
-        {
-            Id = UUID.CreateVersion7(),
-            ReferralTrackingId = Guid.Empty, // No tracking for manual credits
-            ReferrerId = userId,
-            RefereeId = Guid.Empty,
-            TransactionType = ReferralTransactionType.ManualCredit,
-            Amount = amount,
-            Status = ReferralTransactionStatus.Pending,
-            CreatedAt = DateTime.UtcNow,
-            Notes = notes
-        };
+    //    var tracking = new ReferralTracking
+    //    {
+    //        Id = UUID.CreateVersion7(),
+    //        UserId = userId,
+    //        ReferralCode = "MANUAL",
+    //        ReferThisUser = Guid.Empty,
+    //        ReferralBonusType = ReferralBonusType.ManualCredit,
+    //        BonusAmountEarned = amount,
+    //        Status = ReferralTransactionStatus.Pending,
+    //        Notes = notes,
+    //        CreatedAt = DateTime.UtcNow
+    //    };
 
-        await _transactionRepository.CreateAsync(transaction);
+    //    await _trackingRepository.CreateAsync(tracking);
 
-        account.PendingBalance += amount;
-        account.UpdatedAt = DateTime.UtcNow;
-        await _accountRepository.UpdateAsync(account);
+    //    account.PendingBalance += amount;
+    //    account.UpdatedAt = DateTime.UtcNow;
+    //    await _accountRepository.UpdateAsync(account);
 
-        _logger.LogInfo("Manual credit of {Amount} NGN to user {UserId}: {Notes}", amount, userId, notes);
+    //    _logger.LogInfo("Manual credit of {Amount} NGN to user {UserId}: {Notes}", amount, userId, notes);
 
-        // Process immediately
-        await ProcessTransactionAsync(transaction.Id);
+    //    // Process immediately
+    //    await ProcessBonusTransactionAsync(tracking.Id);
 
-        return transaction;
-    }
+    //    return tracking;
+    //}
 
-    public async Task ProcessPendingTransactionsAsync()
-    {
-        var pendingTransactions = await _transactionRepository.GetPendingTransactionsAsync();
-        foreach (var transaction in pendingTransactions)
-        {
-            await ProcessTransactionAsync(transaction.Id);
-        }
-    }
+    //public async Task ProcessPendingTransactionsAsync()
+    //{
+    //    var pendingTransactions = await _trackingRepository.GetPendingTransactionsAsync();
+    //    foreach (var tracking in pendingTransactions)
+    //    {
+    //        await ProcessBonusTransactionAsync(tracking.Id);
+    //    }
+    //}
 
-    private async Task ProcessTransactionAsync(Guid transactionId)
-    {
-        var transaction = await _transactionRepository.GetByIdAsync(transactionId);
-        if (transaction == null || transaction.Status != ReferralTransactionStatus.Pending)
-        {
-            return;
-        }
+    //private async Task ProcessBonusTransactionAsync(Guid trackingId)
+    //{
+    //    var tracking = await _trackingRepository.GetByIdAsync(trackingId);
+    //    if (tracking == null || tracking.Status != ReferralTransactionStatus.Pending)
+    //    {
+    //        return;
+    //    }
 
-        try
-        {
-            transaction.Status = ReferralTransactionStatus.Processing;
-            await _transactionRepository.UpdateAsync(transaction);
+    //    try
+    //    {
+    //        var account = await GetOrCreateReferralAccountAsync(tracking.UserId);
+    //        account.PendingBalance -= tracking.BonusAmountEarned;
+    //        account.AvailableBalance += tracking.BonusAmountEarned;
+    //        account.TotalEarned += tracking.BonusAmountEarned;
+    //        account.LastCreditedAt = DateTime.UtcNow;
+    //        account.UpdatedAt = DateTime.UtcNow;
+    //        await _accountRepository.UpdateAsync(account);
 
-            var account = await GetOrCreateAccountAsync(transaction.ReferrerId);
+    //        tracking.Status = ReferralTransactionStatus.Credited;
+    //        tracking.BonusCreditedAt = DateTime.UtcNow;
+    //        tracking.UpdatedAt = DateTime.UtcNow;
+    //        await _trackingRepository.UpdateAsync(tracking);
 
-            // Move from pending to available
-            account.PendingBalance -= transaction.Amount;
-            account.AvailableBalance += transaction.Amount;
-            account.TotalEarned += transaction.Amount;
-            account.LastCreditedAt = DateTime.UtcNow;
-            account.UpdatedAt = DateTime.UtcNow;
-            await _accountRepository.UpdateAsync(account);
+    //        _logger.LogInfo("Processed bonus for referral trackingId {TrackingId}: {Amount} NGN credited to user {UserId}", trackingId, tracking.BonusAmountEarned, tracking.UserId);
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        tracking.Status = ReferralTransactionStatus.Failed;
+    //        tracking.Notes = $"Processing failed: {ex.Message}";
+    //        tracking.UpdatedAt = DateTime.UtcNow;
+    //        await _trackingRepository.UpdateAsync(tracking);
 
-            transaction.Status = ReferralTransactionStatus.Credited;
-            transaction.CreditedAt = DateTime.UtcNow;
-            await _transactionRepository.UpdateAsync(transaction);
-
-            _logger.LogInfo("Processed transaction {TransactionId}: {Amount} NGN credited to user {UserId}",
-                transactionId, transaction.Amount, transaction.ReferrerId);
-        }
-        catch (Exception ex)
-        {
-            transaction.Status = ReferralTransactionStatus.Failed;
-            transaction.Notes = $"Processing failed: {ex.Message}";
-            await _transactionRepository.UpdateAsync(transaction);
-
-            _logger.LogError("Failed to process transaction {TransactionId}", ex, transactionId);
-        }
-    }
-
+    //        _logger.LogError("Failed to process bonus for referral trackingId {TrackingId}", ex, trackingId);
+    //    }
+    //}
     #endregion
 }

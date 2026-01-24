@@ -1,35 +1,75 @@
 using Application.Interfaces;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-/// <summary>
-/// Repository for ReferralTracking entity
-/// REFACTORED: Now uses 2-parameter pattern (no separate ReferralTrackingDB model)
-/// </summary>
 public class ReferralTrackingRepository : RepositoryCrud<ReferralTracking, Guid>, IReferralTrackingRepository
 {
     public ReferralTrackingRepository(ApplicationDbContext context) : base(context)
     {
     }
 
-    public async Task<ReferralTracking?> GetByRefereeIdAsync(Guid refereeId)
-    {
-        return await _dbSet.FirstOrDefaultAsync(rt => rt.RefereeId == refereeId);
-    }
-
-    public async Task<IEnumerable<ReferralTracking>> GetByReferrerIdAsync(Guid referrerId)
+    public async Task<IEnumerable<ReferralTracking>> GetByUserIdAsync(Guid userId, int page = 1, int pageSize = 20)
     {
         return await _dbSet
-            .Where(rt => rt.ReferrerId == referrerId)
+            .AsNoTracking()
+            .Where(rt => rt.UserId == userId)
             .OrderByDescending(rt => rt.CreatedAt)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync();
     }
 
-    public async Task<bool> IsUserReferredAsync(Guid userId)
+    public async Task<bool> IsActivationBonusAlreadyCreditedAsync(Guid referrerId, Guid refereeId)
     {
-        return await _dbSet.AnyAsync(rt => rt.RefereeId == userId);
+        return await _dbSet
+            .AsNoTracking()
+            .AnyAsync(rt => 
+                rt.UserId == referrerId && 
+                rt.ReferThisUser == refereeId && 
+                rt.ReferralBonusType == ReferralBonusType.ActivationBonus &&
+                rt.Status == ReferralTransactionStatus.Credited);
+    }
+
+    public async Task<bool> IsSubscriptionBonusCreditedAsync(Guid subscriptionId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .AnyAsync(rt => 
+                rt.SubscriptionId == subscriptionId && 
+                rt.ReferralBonusType == ReferralBonusType.SubscriptionBonus);
+    }
+
+    public async Task<IEnumerable<ReferralTracking>> GetPendingTransactionsAsync()
+    {
+        return await _dbSet
+            .Where(rt => rt.Status == ReferralTransactionStatus.Pending)
+            .OrderBy(rt => rt.CreatedAt)
+            .ToListAsync();
+    }
+
+    public async Task<int> GetTotalReferralsCountAsync(Guid userId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(rt => rt.UserId == userId)
+            .Select(rt => rt.ReferThisUser)
+            .Distinct()
+            .CountAsync();
+    }
+
+    public async Task<int> GetActiveReferralsCountAsync(Guid userId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(rt => 
+                rt.UserId == userId && 
+                rt.ReferralBonusType == ReferralBonusType.SubscriptionBonus)
+            .Select(rt => rt.ReferThisUser)
+            .Distinct()
+            .CountAsync();
     }
 }

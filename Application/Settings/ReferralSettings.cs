@@ -2,10 +2,13 @@ namespace Application.Settings;
 
 public class ReferralSettings
 {
-    /// <summary>
-    /// Base URL for generating referral links
-    /// </summary>
     public string ReferralLinkBaseUrl { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Whether to credit activation bonus to referrer when referee confirms email.
+    /// If false, no bonus is given. If true, bonus amount is taken from DB (ReferralRewardTiers).
+    /// </summary>
+    public bool CreditActivationBonus { get; set; } = true;
 
     /// <summary>
     /// Minimum amount required for withdrawal (default: 1000 NGN)

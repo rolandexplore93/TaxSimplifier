@@ -1,5 +1,4 @@
-﻿using Domain.Entities;
-using Domain.Enums;
+﻿using Domain.Enums;
 using Microsoft.AspNetCore.Identity;
 
 namespace Infrastructure.Persistence.Models;
@@ -27,6 +26,8 @@ public class ApplicationIdentityUser : IdentityUser<Guid>
     public DateTime? TermsAgreedAt { get; set; }
     public string? RegistrationIpAddress { get; set; }
     public DateTime? LastEmailConfirmationSentAt { get; set; }
+    public Guid? ReferredBy { get; set; }
+    public string? ReferralCode { get; set; }
     public string? GetFullPhoneNumberWithPlus() => PhoneNumber is not null ? $"+{CountryCode}{PhoneNumber}" : null;
     public string? GetFullPhoneNumberWithoutPlus() => PhoneNumber is not null ? $"{CountryCode}{PhoneNumber}" : null;
 }

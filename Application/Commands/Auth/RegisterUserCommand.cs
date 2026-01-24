@@ -309,32 +309,26 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             referrerId = referralCode.UserId;
         }
 
-        var userId = await _userIdentityService.CreateUserAsync(request);
+        var userId = await _userIdentityService.CreateUserAsync(request, referrerId, request.ReferralCode);
 
+        // Update referral code usage count if user was referred
         if (referralCodeId.HasValue && referrerId.HasValue)
         {
             try
             {
-                await _referralService.TrackReferralAsync(
-                    referralCodeId.Value,
-                    referrerId.Value,
-                    userId,
-                    request.ReferralCode);
-
-                _loggerManager.LogInfo("User {Email} registration - Referral tracked: {ReferrerId} referred {RefereeId}",
-                    request.Email, referrerId.Value, userId);
+                // The referral info is now stored on the user (ReferredBy, ReferralCode)
+                // Bonus will be credited when user confirms email
+                _loggerManager.LogInfo("User {Email} registration - Referred by: {ReferrerId} with code: {ReferralCode}",
+                    request.Email, referrerId.Value, request.ReferralCode);
             }
             catch (Exception ex)
             {
-                _loggerManager.LogError("Failed to track referral for user {UserId}. [ReferralId {ReferralId} - ReferralCode {ReferralCode}]", ex,
-                    userId, referrerId.Value, referralCodeId.Value);
-                // Don't fail registration if referral tracking fails
+                _loggerManager.LogError("Failed to log referral for user {UserId}. [ReferrerId {ReferrerId} - ReferralCode {ReferralCode}]", ex,
+                    userId, referrerId.Value, request.ReferralCode);
             }
         }
 
-        _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ",
-         request.Email,
-       request.FromPath.ToString());
+        _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ", request.Email, request.FromPath.ToString());
 
         Guid? serviceIntentId = null;
         if (request.FromPath != RegistrationPath.Register && request.SelectedPackage.HasValue && request.PlanType.HasValue)

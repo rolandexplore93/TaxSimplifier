@@ -1,21 +1,37 @@
 using Domain.Entities;
+using Domain.Enums;
 
 namespace Application.Interfaces;
 
 public interface IReferralTrackingRepository : IRepositoryCrud<ReferralTracking, Guid>
 {
     /// <summary>
-    /// Get tracking record by referee ID
+    /// Get all bonus transactions for a user (referrer)
     /// </summary>
-    Task<ReferralTracking?> GetByRefereeIdAsync(Guid refereeId);
+    Task<IEnumerable<ReferralTracking>> GetByUserIdAsync(Guid userId, int page = 1, int pageSize = 20);
 
     /// <summary>
-    /// Get all trackings for a referrer (user who owns the code)
+    /// Check if activation bonus has already been credited for a referee
     /// </summary>
-    Task<IEnumerable<ReferralTracking>> GetByReferrerIdAsync(Guid referrerId);
+    Task<bool> IsActivationBonusAlreadyCreditedAsync(Guid referrerId, Guid refereeId);
 
     /// <summary>
-    /// Check if a user has already been referred
+    /// Check if subscription bonus has already been credited
     /// </summary>
-    Task<bool> IsUserReferredAsync(Guid userId);
+    Task<bool> IsSubscriptionBonusCreditedAsync(Guid subscriptionId);
+
+    /// <summary>
+    /// Get pending transactions for processing
+    /// </summary>
+    Task<IEnumerable<ReferralTracking>> GetPendingTransactionsAsync();
+
+    /// <summary>
+    /// Get total referrals count for a user (distinct referees)
+    /// </summary>
+    Task<int> GetTotalReferralsCountAsync(Guid userId);
+
+    /// <summary>
+    /// Get active referrals count (referees who have subscribed)
+    /// </summary>
+    Task<int> GetActiveReferralsCountAsync(Guid userId);
 }

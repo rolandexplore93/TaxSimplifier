@@ -8,7 +8,7 @@ using MediatR;
 namespace Application.Queries.Referrals;
 
 /// <summary>
-/// Query to get user's referral transaction history
+/// Get user's referral bonus transaction history
 /// </summary>
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.Referrals)]
 public class GetReferralTransactionsQuery : IRequest<GetReferralTransactionsResult>
@@ -20,16 +20,16 @@ public class GetReferralTransactionsQuery : IRequest<GetReferralTransactionsResu
 
 public class GetReferralTransactionsResult
 {
-    public IEnumerable<TransactionInfo> Transactions { get; set; } = new List<TransactionInfo>();
+    public IEnumerable<ReferralTransactionInfo> Transactions { get; set; } = new List<ReferralTransactionInfo>();
     public int TotalCount { get; set; }
     public int Page { get; set; }
     public int PageSize { get; set; }
 }
 
-public class TransactionInfo
+public class ReferralTransactionInfo
 {
     public Guid TransactionId { get; set; }
-    public ReferralTransactionType TransactionType { get; set; }
+    public ReferralBonusType BonusType { get; set; }
     public ServiceType? ServiceType { get; set; }
     public decimal Amount { get; set; }
     public ReferralTransactionStatus Status { get; set; }
@@ -68,20 +68,20 @@ public class GetReferralTransactionsQueryHandler : IRequestHandler<GetReferralTr
 
     public async Task<GetReferralTransactionsResult> Handle(GetReferralTransactionsQuery request, CancellationToken cancellationToken)
     {
-        var transactions = await _referralService.GetUserTransactionsAsync(
+        var transactions = await _referralService.GetUserBonusTransactionsAsync(
             request.UserId,
             request.Page,
             request.PageSize);
 
-        var transactionInfos = transactions.Select(t => new TransactionInfo
+        var transactionInfos = transactions.Select(t => new ReferralTransactionInfo
         {
             TransactionId = t.Id,
-            TransactionType = t.TransactionType,
+            BonusType = t.ReferralBonusType,
             ServiceType = t.ServiceType,
-            Amount = t.Amount,
+            Amount = t.BonusAmountEarned,
             Status = t.Status,
             CreatedAt = t.CreatedAt,
-            CreditedAt = t.CreditedAt,
+            CreditedAt = t.BonusCreditedAt,
             Notes = t.Notes
         }).ToList();
 

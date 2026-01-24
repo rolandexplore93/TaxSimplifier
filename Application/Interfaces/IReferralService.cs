@@ -3,9 +3,6 @@ using Domain.Enums;
 
 namespace Application.Interfaces;
 
-/// <summary>
-/// Service interface for referral system operations
-/// </summary>
 public interface IReferralService
 {
     // Referral Code Management
@@ -13,60 +10,53 @@ public interface IReferralService
     /// Generates a unique referral code for a user
     /// </summary>
     Task<ReferralCode> GenerateReferralCodeAsync(Guid userId);
-
     /// <summary>
     /// Gets a user's referral code
     /// </summary>
     Task<ReferralCode?> GetUserReferralCodeAsync(Guid userId);
-
     /// <summary>
     /// Validates a referral code and returns it if valid
     /// </summary>
     Task<ReferralCode?> ValidateReferralCodeAsync(string code);
 
-    // Referral Tracking
+    // Bonus Credits
     /// <summary>
-    /// Tracks a new referral relationship when a user signs up with a code
+    /// Credits activation bonus when referee confirms their email.
+    /// Checks CreditActivationBonus setting before crediting.
     /// </summary>
-    Task<ReferralTracking> TrackReferralAsync(Guid referralCodeId, Guid referrerId, Guid refereeId, string referralCode);
-
-    /// <summary>
-    /// Records account activation milestone and optionally credits activation bonus
-    /// </summary>
-    Task CreditActivationBonusAsync(Guid refereeId);
-
+    /// <param name="referrerId">The user who referred (receives the bonus)</param>
+    /// <param name="refereeId">The user who was referred (triggered the bonus)</param>
+    /// <param name="referralCode">The referral code that was used</param>
+    Task CreditActivationBonusToReferrerAsync(Guid referrerId, Guid refereeId, string referralCode);
     /// <summary>
     /// Credits subscription bonus when referee subscribes to a service
     /// </summary>
-    Task CreditSubscriptionBonusAsync(Guid refereeId, ServiceType serviceType, Guid subscriptionId);
+    /// <param name="referrerId">The user who referred (receives the bonus)</param>
+    /// <param name="refereeId">The user who was referred (triggered the bonus)</param>
+    /// <param name="referralCode">The referral code that was used</param>
+    /// <param name="serviceType">Type of service subscribed</param>
+    /// <param name="subscriptionId">The subscription ID</param>
+    Task CreditSubscriptionBonusAsync(Guid referrerId, Guid refereeId, string referralCode, ServiceType serviceType, Guid subscriptionId);
 
     // Account Management
     /// <summary>
     /// Gets or creates a referral account for a user
     /// </summary>
     Task<ReferralAccount> GetOrCreateReferralAccountAsync(Guid userId);
-
     /// <summary>
-    /// Gets user's referral statistics
+    /// Gets user's referral account
     /// </summary>
     Task<ReferralAccount?> GetReferralAccountAsync(Guid userId);
 
     // Queries
     /// <summary>
-    /// Gets all referrals made by a user
+    /// Gets all bonus transactions for a user
     /// </summary>
-    Task<IEnumerable<ReferralTracking>> GetUserReferralsAsync(Guid userId);
-
-    /// <summary>
-    /// Gets all transactions for a user
-    /// </summary>
-    Task<IEnumerable<ReferralTransaction>> GetUserTransactionsAsync(Guid userId, int page = 1, int pageSize = 20);
-
+    Task<IEnumerable<ReferralTracking>> GetUserBonusTransactionsAsync(Guid userId, int page = 1, int pageSize = 20);
     /// <summary>
     /// Gets reward tier for a service type
     /// </summary>
     Task<ReferralRewardTier?> GetRewardTierAsync(ServiceType serviceType);
-
     /// <summary>
     /// Gets all reward tiers
     /// </summary>
@@ -77,14 +67,12 @@ public interface IReferralService
     /// Updates reward tier configuration
     /// </summary>
     Task<ReferralRewardTier> UpdateRewardTierAsync(Guid tierId, decimal newAmount, bool isActive);
-
     /// <summary>
     /// Manually credits bonus to a user (admin operation)
     /// </summary>
-    Task<ReferralTransaction> ManualCreditBonusAsync(Guid userId, decimal amount, string notes);
-
+    //Task<ReferralTracking> ManualCreditBonusAsync(Guid userId, decimal amount, string notes);
     /// <summary>
-    /// Processes pending transactions and moves them to available balance
+    /// Processes pending bonus transactions and moves them to available balance
     /// </summary>
-    Task ProcessPendingTransactionsAsync();
+    //Task ProcessPendingTransactionsAsync();
 }

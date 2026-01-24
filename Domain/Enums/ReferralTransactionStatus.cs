@@ -28,5 +28,5 @@ public enum ReferralTransactionStatus
     /// <summary>
     /// Transaction is being processed
     /// </summary>
-    Processing = 5
+    //Processing = 5
 }

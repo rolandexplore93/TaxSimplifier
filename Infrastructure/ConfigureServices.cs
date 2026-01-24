@@ -198,7 +198,6 @@ public static class ConfigureServices
         services.AddScoped<IReferralCodeRepository, ReferralCodeRepository>();
         services.AddScoped<IReferralRewardTierRepository, ReferralRewardTierRepository>();
         services.AddScoped<IReferralTrackingRepository, ReferralTrackingRepository>();
-        services.AddScoped<IReferralTransactionRepository, ReferralTransactionRepository>();
         services.AddScoped<IReferralAccountRepository, ReferralAccountRepository>();
         services.AddScoped<IBankAccountRepository, BankAccountRepository>();
         services.AddScoped<IReferralWithdrawalRepository, ReferralWithdrawalRepository>();

@@ -7,7 +7,7 @@ namespace Infrastructure.Persistence.Configurations;
 
 /// <summary>
 /// EF Core configuration for ReferralTracking entity
-/// REFACTORED: Maps directly to "ReferralTrackings" table (no separate ReferralTrackingDB model)
+/// Tracks referral bonus transactions (activation bonus, subscription bonus, etc.)
 /// </summary>
 public class ReferralTrackingConfiguration : IEntityTypeConfiguration<ReferralTracking>
 {
@@ -17,64 +17,82 @@ public class ReferralTrackingConfiguration : IEntityTypeConfiguration<ReferralTr
 
         builder.HasKey(x => x.Id);
 
+        builder.Property(x => x.UserId)
+            .IsRequired();
+
         builder.Property(x => x.ReferralCode)
             .IsRequired()
             .HasMaxLength(20);
 
+        builder.Property(x => x.ReferThisUser)
+            .IsRequired();
+
+        builder.Property(x => x.ReferralBonusType)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(x => x.ServiceType)
+            .HasConversion<string>()
+            .HasMaxLength(30);
+
+        builder.Property(x => x.SubscriptionId)
+            .IsRequired(false);
+
+        builder.Property(x => x.BonusAmountEarned)
+            .IsRequired()
+            .HasColumnType("decimal(18,2)");
+
+        builder.Property(x => x.BonusCreditedAt)
+            .IsRequired(false);
+
+        builder.Property(x => x.Status)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(20);
+
+        builder.Property(x => x.Notes)
+            .HasMaxLength(500);
+
         builder.Property(x => x.CreatedAt)
             .IsRequired();
 
-        builder.Property(x => x.ActivationBonusCredited)
-            .IsRequired()
-            .HasDefaultValue(false);
-
-        builder.Property(x => x.ActivationBonusAmount)
-            .HasColumnType("decimal(18,2)");
-
-        builder.Property(x => x.TotalBonusEarned)
-            .IsRequired()
-            .HasColumnType("decimal(18,2)")
-            .HasDefaultValue(0);
-
-        builder.Property(x => x.TotalSubscriptionCount)
-            .IsRequired()
-            .HasDefaultValue(0);
-
         // Indexes
-        builder.HasIndex(x => x.ReferrerId)
-            .HasDatabaseName("IX_ReferralTrackings_ReferrerId");
+        builder.HasIndex(x => x.UserId)
+            .HasDatabaseName("IX_ReferralTrackings_UserId");
 
-        builder.HasIndex(x => x.RefereeId)
-            .IsUnique()
-            .HasDatabaseName("IX_ReferralTrackings_RefereeId");
+        builder.HasIndex(x => x.ReferThisUser)
+            .HasDatabaseName("IX_ReferralTrackings_ReferThisUser");
 
-        builder.HasIndex(x => x.ReferralCodeId)
-            .HasDatabaseName("IX_ReferralTrackings_ReferralCodeId");
+        builder.HasIndex(x => x.ReferralBonusType)
+            .HasDatabaseName("IX_ReferralTrackings_ReferralBonusType");
+
+        builder.HasIndex(x => x.Status)
+            .HasDatabaseName("IX_ReferralTrackings_Status");
 
         builder.HasIndex(x => x.CreatedAt)
             .HasDatabaseName("IX_ReferralTrackings_CreatedAt");
 
+        builder.HasIndex(x => x.SubscriptionId)
+            .HasDatabaseName("IX_ReferralTrackings_SubscriptionId")
+            .HasFilter("[SubscriptionId] IS NOT NULL");
+
+        builder.HasIndex(x => new { x.UserId, x.ReferThisUser, x.ReferralBonusType })
+            .HasDatabaseName("IX_ReferralTrackings_User_Referee_BonusType");
+
         // Relationships
-        // Use shadow navigation (Domain entity doesn't reference Infrastructure)
-        builder.HasOne<ReferralCode>()
+        builder.HasOne<ApplicationIdentityUser>()
             .WithMany()
-            .HasForeignKey(x => x.ReferralCodeId)
+            .HasForeignKey(x => x.UserId)
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasOne<ApplicationIdentityUser>()
             .WithMany()
-            .HasForeignKey(x => x.ReferrerId)
-            .OnDelete(DeleteBehavior.Restrict);
-
-        builder.HasOne<ApplicationIdentityUser>()
-            .WithMany()
-            .HasForeignKey(x => x.RefereeId)
+            .HasForeignKey(x => x.ReferThisUser)
             .OnDelete(DeleteBehavior.Restrict);
 
         // Ignore navigation properties
-        builder.Ignore(x => x.ReferralCodeEntity);
-        builder.Ignore(x => x.Referrer);
-        builder.Ignore(x => x.Referee);
-        builder.Ignore(x => x.Transactions);
+        builder.Ignore(x => x.User);
+        builder.Ignore(x => x.ReferredUser);
     }
 }
