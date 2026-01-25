@@ -83,6 +83,9 @@ public static class ConfigureServices
             throw new InvalidOperationException("No email provider configured.");
         }
 
+        // Email Template Service
+        services.AddSingleton<IEmailTemplateService, EmailTemplateService>();
+
         services.AddAuthentication(options =>
         {
             options.DefaultAuthenticateScheme = JwtBearerDefaults.AuthenticationScheme;

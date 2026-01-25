@@ -8,15 +8,18 @@ namespace Infrastructure.Services;
 public class EmailService : IEmailService
 {
     private readonly IEmailProvider _provider;
+    private readonly IEmailTemplateService _templateService;
     private readonly EmailSettings _emailSettings;
     private readonly ILoggerManager _logger;
 
     public EmailService(
         IEmailProvider provider,
+        IEmailTemplateService templateService,
         IOptions<EmailSettings> emailSettings,
         ILoggerManager logger)
     {
         _provider = provider;
+        _templateService = templateService;
         _emailSettings = emailSettings.Value;
         _logger = logger;
     }
@@ -25,216 +28,16 @@ public class EmailService : IEmailService
     {
         var confirmationUrl = $"{_emailSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(encryptedUserId)}&token={Uri.EscapeDataString(token)}";
 
-        var htmlContent = $@"
-        <!DOCTYPE html>
-        <html lang=""en"">
-          <head>
-            <meta charset=""UTF-8"">
-            <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-            <title>Confirm Your Email</title>
-            <style>
-              body {{
-              margin: 0;
-              padding: 0;
-              font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-              background-color: #F8F9FA;
-              }}
-              .email-container {{
-              max-width: 600px;
-              margin: 40px auto;
-              background-color: #FFFFFF;
-              border-radius: 12px;
-              overflow: hidden;
-              box-shadow: 0 4px 12px rgba(45, 95, 63, 0.1);
-              }}
-              .header {{
-              background: linear-gradient(135deg, #2D5F3F 0%, #4A7C59 100%);
-              padding: 40px 20px;
-              text-align: center;
-              }}
-              .logo {{
-              font-size: 32px;
-              font-weight: bold;
-              color: #FFFFFF;
-              margin: 0;
-              letter-spacing: -0.5px;
-              }}
-              .logo-icon {{
-              display: inline-block;
-              width: 40px;
-              height: 40px;
-              background-color: #FFFFFF;
-              border-radius: 8px;
-              margin-right: 12px;
-              vertical-align: middle;
-              position: relative;
-              }}
-              .logo-icon::before {{
-              content: '✓';
-              position: absolute;
-              top: 50%;
-              left: 50%;
-              transform: translate(-50%, -50%);
-              color: #2D5F3F;
-              font-size: 24px;
-              font-weight: bold;
-              }}
-              .content {{
-              padding: 40px 30px;
-              }}
-              .greeting {{
-              font-size: 24px;
-              font-weight: 600;
-              color: #2C3E50;
-              margin: 0 0 16px 0;
-              }}
-              .message {{
-              font-size: 16px;
-              line-height: 1.6;
-              color: #5A6C7D;
-              margin: 0 0 32px 0;
-              }}
-              .cta-button {{
-              display: inline-block;
-              background: linear-gradient(135deg, #2D5F3F 0%, #4A7C59 100%);
-              color: #FFFFFF;
-              text-decoration: none;
-              padding: 16px 32px;
-              border-radius: 8px;
-              font-weight: 600;
-              font-size: 16px;
-              text-align: center;
-              box-shadow: 0 4px 12px rgba(45, 95, 63, 0.2);
-              transition: transform 0.2s;
-              }}
-              .cta-button:hover {{
-              transform: translateY(-2px);
-              box-shadow: 0 6px 16px rgba(45, 95, 63, 0.3);
-              }}
-              .divider {{
-              margin: 32px 0;
-              border: 0;
-              border-top: 1px solid #E5E7EB;
-              }}
-              .alternative-link {{
-              font-size: 14px;
-              color: #5A6C7D;
-              margin: 24px 0;
-              }}
-              .link-text {{
-              word-break: break-all;
-              color: #2D5F3F;
-              text-decoration: none;
-              font-size: 12px;
-              }}
-              .info-box {{
-              background-color: #F8F9FA;
-              border-left: 4px solid #E67E22;
-              padding: 16px;
-              margin: 24px 0;
-              border-radius: 4px;
-              }}
-              .info-box p {{
-              margin: 0;
-              font-size: 14px;
-              color: #5A6C7D;
-              }}
-              .footer {{
-              background-color: #F8F9FA;
-              padding: 24px 30px;
-              text-align: center;
-              font-size: 14px;
-              color: #9CA3AF;
-              }}
-              .footer-links {{
-              margin: 12px 0;
-              }}
-              .footer-link {{
-              color: #2D5F3F;
-              text-decoration: none;
-              margin: 0 12px;
-              }}
-              @media only screen and (max-width: 600px) {{
-              .email-container {{
-              margin: 20px;
-              border-radius: 8px;
-              }}
-              .content {{
-              padding: 24px 20px;
-              }}
-              .greeting {{
-              font-size: 20px;
-              }}
-              .cta-button {{
-              display: block;
-              width: 100%;
-              }}
-              }}
-            </style>
-          </head>
-          <body>
-            <div class=""email-container"">
-              <div class=""header"">
-                <h1 class=""logo"">
-                  <span class=""logo-icon""></span>
-                  FileMyTax
-                </h1>
-              </div>
-              <div class=""content"">
-                <h2 class=""greeting"">Welcome, {firstName}! 👋</h2>
-                <p class=""message"">
-                  Thank you for choosing FileMyTax to simplify your tax filing journey. We're excited to have you on board!
-                </p>
-                <p class=""message"">
-                  To get started and activate your account, please confirm your email address by clicking the button below:
-                </p>
-                <div style=""text-align: center; margin: 32px 0;"">
-                <a href=""{confirmationUrl}"" class=""cta-button"">Confirm Email Address</a>
-              </div>
-              <div class=""info-box"">
-        <p><strong>⏱️ This link expires in 24 hours</strong></p>
-      </div>
-              <hr class=""divider"">
-              <p class=""alternative-link"">
-                <strong>Can't click the button?</strong><br>
-                Copy and paste this link into your browser:
-              </p>
-              <p class=""link-text"">{confirmationUrl}</p>
-              <hr class=""divider"">
-              <p class=""message"" style=""font-size: 14px; color: #9CA3AF; margin-top: 24px;"">
-              If you didn't create an account with FileMyTax, you can safely ignore this email.
-              </p>
-            </div>
-            <div class=""footer"">
-              <p style=""margin: 0 0 12px 0; font-weight: 600; color: #5A6C7D;"">FileMyTax</p>
-              <p style=""margin: 0 0 12px 0;"">Simplifying taxes, one file at a time</p>
-              <div class=""footer-links"">
-                <a href=""#"" class=""footer-link"">Help Center</a>
-                <a href=""#"" class=""footer-link"">Privacy Policy</a>
-                <a href=""#"" class=""footer-link"">Terms</a>
-              </div>
-              <p style=""margin: 16px 0 0 0; font-size: 12px;"">&copy; 2025 FileMyTax. All rights reserved.</p>
-            </div>
-            </div>
-          </body>
-        </html>
-        ";
+        var replacements = new Dictionary<string, string>
+        {
+            { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "FirstName", firstName },
+            { "ConfirmationUrl", confirmationUrl }
+        };
 
-        var plainTextContent = $@"
-        Welcome to FileMyTax, {firstName}!
+        var htmlContent = await _templateService.RenderTemplateAsync("ConfirmEmail", replacements);
 
-    Thank you for choosing FileMyTax to simplify your tax filing journey.
-
-    Please confirm your email address by visiting: {confirmationUrl}
-
-        This link will expire in 24 hours.
-
-        If you didn't create an account, please ignore this email.
-
-  ---
-        © 2025 FileMyTax. All rights reserved.";
-
-        return await SendEmailAsync(toEmail, _emailSettings.Templates.EmailConfirmationSubject, htmlContent, plainTextContent);
+        return await SendEmailAsync(toEmail, _emailSettings.Templates.EmailConfirmationSubject, htmlContent, null);
     }
 
     public async Task<bool> SendPasswordResetAsync(string toEmail, string firstName, string token)
@@ -454,222 +257,16 @@ public class EmailService : IEmailService
 
     public async Task<bool> SendWelcomeEmailAsync(string toEmail, string firstName)
     {
-        var htmlContent = $@"
-            <!DOCTYPE html>
-            <html lang=""en"">
-              <head>
-                <meta charset=""UTF-8"">
-                <meta name=""viewport"" content=""width=device-width, initial-scale=1.0"">
-                <title>Welcome to FileMyTax</title>
-                <style>
-                  body {{
-                  margin: 0;
-                  padding: 0;
-                  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-                  background-color: #F8F9FA;
-                  }}
-                  .email-container {{
-                  max-width: 600px;
-                  margin: 40px auto;
-                  background-color: #FFFFFF;
-                  border-radius: 12px;
-                  overflow: hidden;
-                  box-shadow: 0 4px 12px rgba(45, 95, 63, 0.1);
-                  }}
-                  .header {{
-                  background: linear-gradient(135deg, #2D5F3F 0%, #4A7C59 100%);
-                  padding: 50px 20px;
-                  text-align: center;
-                  position: relative;
-                  }}
-                  .confetti {{
-                  position: absolute;
-                  top: 10px;
-                  right: 10px;
-                  font-size: 24px;
-                  }}
-                  .logo {{
-                  font-size: 32px;
-                  font-weight: bold;
-                  color: #FFFFFF;
-                  margin: 0;
-                  }}
-                  .logo-icon {{
-                  display: inline-block;
-                  width: 40px;
-                  height: 40px;
-                  background-color: #FFFFFF;
-                  border-radius: 8px;
-                  margin-right: 12px;
-                  vertical-align: middle;
-                  position: relative;
-                  }}
-                  .logo-icon::before {{
-                  content: '✓';
-                  position: absolute;
-                  top: 50%;
-                  left: 50%;
-                  transform: translate(-50%, -50%);
-                  color: #2D5F3F;
-                  font-size: 24px;
-                  font-weight: bold;
-                  }}
-                  .content {{
-                  padding: 40px 30px;
-                  }}
-                  .celebration {{
-                  font-size: 48px;
-                  text-align: center;
-                  margin-bottom: 20px;
-                  }}
-                  .greeting {{
-                  font-size: 28px;
-                  font-weight: 600;
-                  color: #2C3E50;
-                  margin: 0 0 16px 0;
-                  text-align: center;
-                  }}
-                  .message {{
-                  font-size: 16px;
-                  line-height: 1.6;
-                  color: #5A6C7D;
-                  margin: 0 0 24px 0;
-                  }}
-                  .feature-grid {{
-                  display: grid;
-                  grid-template-columns: 1fr 1fr;
-                  gap: 16px;
-                  margin: 32px 0;
-                  }}
-                  .feature-card {{
-                  background: linear-gradient(135deg, #F8F9FA 0%, #FFFFFF 100%);
-                  border: 2px solid #E5E7EB;
-                  border-radius: 8px;
-                  padding: 20px;
-                  text-align: center;
-                  transition: transform 0.2s;
-                  }}
-                  .feature-card:hover {{
-                  transform: translateY(-4px);
-                  border-color: #2D5F3F;
-                  }}
-                  .feature-icon {{
-                  font-size: 32px;
-                  margin-bottom: 12px;
-                  }}
-                  .feature-title {{
-                  font-size: 16px;
-                  font-weight: 600;
-                  color: #2D5F3F;
-                  margin: 0 0 8px 0;
-                  }}
-                  .feature-description {{
-                  font-size: 14px;
-                  color: #5A6C7D;
-                  margin: 0;
-                  }}
-                  .cta-button {{
-                  display: inline-block;
-                  background: linear-gradient(135deg, #2D5F3F 0%, #4A7C59 100%);
-                  color: #FFFFFF;
-                  text-decoration: none;
-                  padding: 16px 32px;
-                  border-radius: 8px;
-                  font-weight: 600;
-                  font-size: 16px;
-                  box-shadow: 0 4px 12px rgba(45, 95, 63, 0.2);
-                  }}
-                  .highlight-box {{
-                  background: linear-gradient(135deg, #F0FDF4 0%, #E8F5E9 100%);
-                  border-left: 4px solid #2D5F3F;
-                  padding: 20px;
-                  margin: 24px 0;
-                  border-radius: 4px;
-                  }}
-                  .footer {{
-                  background-color: #F8F9FA;
-                  padding: 24px 30px;
-                  text-align: center;
-                  font-size: 14px;
-                  color: #9CA3AF;
-                  }}
-                  @media only screen and (max-width: 600px) {{
-                  .feature-grid {{
-                  grid-template-columns: 1fr;
-                  }}
-                  .email-container {{
-                  margin: 20px;
-                  }}
-                  .content {{
-                  padding: 24px 20px;
-                  }}
-                  }}
-                </style>
-              </head>
-              <body>
-                <div class=""email-container"">
-                  <div class=""header"">
-                    <h1 class=""logo"">
-                      <span class=""logo-icon""></span>
-                      FileMyTax
-                    </h1>
-                  </div>
-                  <div class=""content"">
-                    <h2 class=""greeting"">🎉 Welcome aboard, {firstName}!</h2>
-                    <p class=""message"" style=""text-align: center; font-size: 18px; color: #2D5F3F; font-weight: 500;"">
-                    Your email has been confirmed and your account is now active!
-                    </p>
-                    <div class=""highlight-box"">
-                      <p style=""margin: 0; font-size: 14px; color: #5A6C7D;"">
-                      Complete your profile and explore our features designed to simplify your tax filing processes.
-                      </p>
-                    </div>
-                    <div class=""feature-grid"">
-                      <div class=""feature-card"">
-                        <h3 class=""feature-title"">📊 Tax Planning</h3>
-                        <p class=""feature-description"">Start your bookkeeping by documenting your income and expenses every week.</p>
-                      </div>
-                      <div class=""feature-card"">
-                        <h3 class=""feature-title"">💬 Expert Help</h3>
-                        <p class=""feature-description"">Connect with professionals</p>
-                      </div>
-                    </div>
-                    <div style=""text-align: center; margin: 32px 0;"">
-                    <a href=""{_emailSettings.BaseFrontendUrl}/dashboard"" class=""cta-button"">Go to Dashboard</a>
-                  </div>
-                  <p class=""message"" style=""text-align: center; font-size: 14px; color: #9CA3AF; margin-top: 32px;"">
-                  Need help getting started? Our support team is here for you 24/7.
-                  </p>
-                </div>
-                <div class=""footer"">
-                  <p style=""margin: 0 0 12px 0; font-weight: 600; color: #5A6C7D;"">FileMyTax</p>
-                  <p style=""margin: 16px 0 0 0; font-size: 12px;"">&copy; 2025 FileMyTax. All rights reserved.</p>
-                </div>
-                </div>
-              </body>
-            </html>
-        ";
+        var replacements = new Dictionary<string, string>
+        {
+            { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "FirstName", firstName },
+            { "DashboardUrl", $"{_emailSettings.BaseFrontendUrl}/dashboard" }
+        };
 
-        var plainTextContent = $@"
-        🎉 Welcome to FileMyTax!
+        var htmlContent = await _templateService.RenderTemplateAsync("WelcomeEmail", replacements);
 
-        Hello {firstName}!
-
-        Your email has been confirmed and your account is now active!
-
-        WHAT'S NEXT?
-        ✓ Complete your profile
-        ✓ Explore tax planning tools
-
-        Get started: {_emailSettings.BaseFrontendUrl}/dashboard
-
-        Need help? Our support team is here 24/7.
-
-        ---
-        FileMyTax - Simplifying taxes, one file at a time
-        © 2025 FileMyTax. All rights reserved.";
-
-        return await SendEmailAsync(toEmail, _emailSettings.Templates.WelcomeSubject, htmlContent, plainTextContent);
+        return await SendEmailAsync(toEmail, _emailSettings.Templates.WelcomeSubject, htmlContent, null);
     }
 
     public async Task<bool> SendTwoFactorCodeAsync(string toEmail, string firstName, string code)
