@@ -118,70 +118,70 @@ public class ReferralController : ControllerBase
     /// <summary>
     /// Get current user's referral account balance
     /// </summary>
-    [HttpGet("account/balance")]
-    public async Task<ActionResult<BaseResponse<GetReferralAccountBalanceResult>>> GetAccountBalance()
-    {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var query = new GetReferralAccountBalanceQuery { UserId = userId };
-            var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, "Account balance retrieved successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error getting account balance", ex);
-            return StatusCode(500, new BaseResponse<GetReferralAccountBalanceResult>(false, "An error occurred", null));
-        }
-    }
+    //[HttpGet("account/balance")]
+    //public async Task<ActionResult<BaseResponse<GetReferralAccountBalanceResult>>> GetAccountBalance()
+    //{
+    //    try
+    //    {
+    //        var userId = GetCurrentUserId();
+    //        var query = new GetReferralAccountBalanceQuery { UserId = userId };
+    //        var result = await _mediator.Send(query);
+    //        return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, "Account balance retrieved successfully", result));
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError("Error getting account balance", ex);
+    //        return StatusCode(500, new BaseResponse<GetReferralAccountBalanceResult>(false, "An error occurred", null));
+    //    }
+    //}
 
     /// <summary>
     /// Get all referrals made by current user
     /// </summary>
-    [HttpGet("my-referrals")]
-    public async Task<ActionResult<BaseResponse<GetUserReferralsResult>>> GetMyReferrals()
-    {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var query = new GetUserReferralsQuery { UserId = userId };
-            var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetUserReferralsResult>(true, "Referrals retrieved successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error getting referrals", ex);
-            return StatusCode(500, new BaseResponse<GetUserReferralsResult>(false, "An error occurred", null));
-        }
-    }
+    //[HttpGet("my-referrals")]
+    //public async Task<ActionResult<BaseResponse<GetUserReferralsResult>>> GetMyReferrals()
+    //{
+    //    try
+    //    {
+    //        var userId = GetCurrentUserId();
+    //        var query = new GetUserReferralsQuery { UserId = userId };
+    //        var result = await _mediator.Send(query);
+    //        return Ok(new BaseResponse<GetUserReferralsResult>(true, "Referrals retrieved successfully", result));
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError("Error getting referrals", ex);
+    //        return StatusCode(500, new BaseResponse<GetUserReferralsResult>(false, "An error occurred", null));
+    //    }
+    //}
 
     /// <summary>
     /// Get transaction history for current user
     /// </summary>
-    [HttpGet("transactions")]
-    public async Task<ActionResult<BaseResponse<GetReferralTransactionsResult>>> GetTransactions(
-        [FromQuery] int page = 1,
-        [FromQuery] int pageSize = 20)
-    {
-        try
-        {
-            var userId = GetCurrentUserId();
-            var query = new GetReferralTransactionsQuery
-            {
-                UserId = userId,
-                Page = page,
-                PageSize = pageSize
-            };
+    //[HttpGet("transactions")]
+    //public async Task<ActionResult<BaseResponse<GetReferralTransactionsResult>>> GetTransactions(
+    //    [FromQuery] int page = 1,
+    //    [FromQuery] int pageSize = 20)
+    //{
+    //    try
+    //    {
+    //        var userId = GetCurrentUserId();
+    //        var query = new GetReferralTransactionsQuery
+    //        {
+    //            UserId = userId,
+    //            Page = page,
+    //            PageSize = pageSize
+    //        };
 
-            var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetReferralTransactionsResult>(true, "Transactions retrieved successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error getting transactions", ex);
-            return StatusCode(500, new BaseResponse<GetReferralTransactionsResult>(false, "An error occurred", null));
-        }
-    }
+    //        var result = await _mediator.Send(query);
+    //        return Ok(new BaseResponse<GetReferralTransactionsResult>(true, "Transactions retrieved successfully", result));
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError("Error getting transactions", ex);
+    //        return StatusCode(500, new BaseResponse<GetReferralTransactionsResult>(false, "An error occurred", null));
+    //    }
+    //}
 
     /// <summary>
     /// Validate a referral code (public endpoint for registration)

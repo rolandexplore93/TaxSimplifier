@@ -158,7 +158,7 @@ public class ReferralService : IReferralService
             UserId = referrerId,
             ReferralCode = referralCode,
             ReferThisUser = refereeId,
-            ReferralBonusType = ReferralBonusType.ActivationBonus,
+            ReferralBonusType = ReferralBonusType.AccountActivation,
             ServiceType = ServiceType.Activation,
             BonusAmountEarned = tier.RewardAmount,
             Status = ReferralTransactionStatus.Pending,

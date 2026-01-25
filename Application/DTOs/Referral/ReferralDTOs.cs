@@ -19,6 +19,19 @@ public class ReferralDashboardDto
     public bool CanWithdrawToday { get; set; }
     public decimal MinimumWithdrawalAmount { get; set; }
     public IReadOnlyList<BankAccountDto> BankAccounts { get; set; } = new List<BankAccountDto>();
+    public IReadOnlyList<ReferralRecordDto> ReferralRecords { get; set; } = new List<ReferralRecordDto>();
+}
+
+/// <summary>
+/// Record of a referee that this user referred
+/// </summary>
+public class ReferralRecordDto
+{
+    public string Name { get; set; } = string.Empty;
+    public string BonusType { get; set; } = string.Empty;
+    public DateTime DateInitiated { get; set; }
+    public string RewardStatus { get; set; } = string.Empty;
+    public decimal RewardEarned { get; set; }
 }
 
 public class BankAccountDto
@@ -27,8 +40,6 @@ public class BankAccountDto
     public string AccountNumber { get; set; } = string.Empty;
     public string AccountName { get; set; } = string.Empty;
     public string BankName { get; set; } = string.Empty;
-    public string? BankCode { get; set; }
-    public DateTime CreatedAt { get; set; }
 }
 
 public class WithdrawalRequestDto

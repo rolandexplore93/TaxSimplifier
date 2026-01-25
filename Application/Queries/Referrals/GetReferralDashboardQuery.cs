@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Application.Settings;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Options;
@@ -32,6 +33,7 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
     private readonly IReferralCodeRepository _referralCodeRepository;
     private readonly IBankAccountRepository _bankAccountRepository;
     private readonly IReferralWithdrawalRepository _referralWithdrawalRepository;
+    private readonly IReferralTrackingRepository _referralTrackingRepository;
     private readonly ReferralSettings _referralSettings;
 
     public GetReferralDashboardQueryHandler(
@@ -39,12 +41,14 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
         IReferralCodeRepository referralCodeRepository,
         IBankAccountRepository bankAccountRepository,
         IReferralWithdrawalRepository referralWithdrawalRepository,
+        IReferralTrackingRepository referralTrackingRepository,
         IOptions<ReferralSettings> referralSettings)
     {
         _referralAccountRepository = referralAccountRepository;
         _referralCodeRepository = referralCodeRepository;
         _bankAccountRepository = bankAccountRepository;
         _referralWithdrawalRepository = referralWithdrawalRepository;
+        _referralTrackingRepository = referralTrackingRepository;
         _referralSettings = referralSettings.Value;
     }
 
@@ -54,6 +58,7 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
         var referralCode = await _referralCodeRepository.GetByUserIdAsync(request.UserId);
         var bankAccounts = await _bankAccountRepository.GetByUserIdAsync(request.UserId);
         var dailyWithdrawalCount = await _referralWithdrawalRepository.GetTodayWithdrawalCountAsync(request.UserId);
+        var referralRecords = await _referralTrackingRepository.GetReferralRecordsWithUserInfoAsync(request.UserId);
 
         var code = referralCode?.Code ?? string.Empty;
         var referralLink = string.IsNullOrEmpty(code) || string.IsNullOrEmpty(_referralSettings.ReferralLinkBaseUrl)
@@ -80,9 +85,15 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
                 Id = b.Id,
                 AccountNumber = b.AccountNumber,
                 AccountName = b.AccountName,
-                BankName = b.BankName,
-                BankCode = b.BankCode,
-                CreatedAt = b.CreatedAt
+                BankName = b.BankName
+            }).ToList(),
+            ReferralRecords = referralRecords.Select(r => new ReferralRecordDto
+            {
+                Name = r.RefereeName,
+                BonusType = r.BonusType.ToString(),
+                DateInitiated = r.DateInitiated,
+                RewardStatus = r.Status == ReferralTransactionStatus.Credited ? "Rewarded" : "Pending",
+                RewardEarned = r.BonusAmountEarned
             }).ToList()
         };
     }

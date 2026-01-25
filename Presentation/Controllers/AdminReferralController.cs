@@ -101,38 +101,38 @@ public class AdminReferralController : ControllerBase
     /// <summary>
     /// Get user's referral statistics
     /// </summary>
-    [HttpGet("users/{userId}/referrals")]
-    public async Task<ActionResult<BaseResponse<GetUserReferralsResult>>> GetUserReferrals(Guid userId)
-    {
-        try
-        {
-            var query = new GetUserReferralsQuery { UserId = userId };
-            var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetUserReferralsResult>(true, "Referrals retrieved successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Admin error getting referrals for user {UserId}", ex, userId);
-            return StatusCode(500, new BaseResponse<GetUserReferralsResult>(false, "An error occurred", null));
-        }
-    }
+    //[HttpGet("users/{userId}/referrals")]
+    //public async Task<ActionResult<BaseResponse<GetUserReferralsResult>>> GetUserReferrals(Guid userId)
+    //{
+    //    try
+    //    {
+    //        var query = new GetUserReferralsQuery { UserId = userId };
+    //        var result = await _mediator.Send(query);
+    //        return Ok(new BaseResponse<GetUserReferralsResult>(true, "Referrals retrieved successfully", result));
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError("Admin error getting referrals for user {UserId}", ex, userId);
+    //        return StatusCode(500, new BaseResponse<GetUserReferralsResult>(false, "An error occurred", null));
+    //    }
+    //}
 
     /// <summary>
     /// Get user's account balance
     /// </summary>
-    [HttpGet("users/{userId}/balance")]
-    public async Task<ActionResult<BaseResponse<GetReferralAccountBalanceResult>>> GetUserBalance(Guid userId)
-    {
-        try
-        {
-            var query = new GetReferralAccountBalanceQuery { UserId = userId };
-            var result = await _mediator.Send(query);
-            return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, "Account balance retrieved successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Admin error getting balance for user {UserId}", ex, userId);
-            return StatusCode(500, new BaseResponse<GetReferralAccountBalanceResult>(false, "An error occurred", null));
-        }
-    }
+    //[HttpGet("users/{userId}/balance")]
+    //public async Task<ActionResult<BaseResponse<GetReferralAccountBalanceResult>>> GetUserBalance(Guid userId)
+    //{
+    //    try
+    //    {
+    //        var query = new GetReferralAccountBalanceQuery { UserId = userId };
+    //        var result = await _mediator.Send(query);
+    //        return Ok(new BaseResponse<GetReferralAccountBalanceResult>(true, "Account balance retrieved successfully", result));
+    //    }
+    //    catch (Exception ex)
+    //    {
+    //        _logger.LogError("Admin error getting balance for user {UserId}", ex, userId);
+    //        return StatusCode(500, new BaseResponse<GetReferralAccountBalanceResult>(false, "An error occurred", null));
+    //    }
+    //}
 }

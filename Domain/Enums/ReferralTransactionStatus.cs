@@ -6,27 +6,22 @@ namespace Domain.Enums;
 public enum ReferralTransactionStatus
 {
     /// <summary>
-    /// Transaction created but not yet processed
+    /// Transaction created but not yet credited
     /// </summary>
     Pending = 1,
 
     /// <summary>
-    /// Transaction processed and credited to account
+    /// Transaction credited to account
     /// </summary>
     Credited = 2,
 
     /// <summary>
-    /// Transaction processing failed
+    /// Transaction failed
     /// </summary>
     Failed = 3,
 
     /// <summary>
     /// Transaction was reversed/refunded
     /// </summary>
-    Reversed = 4,
-
-    /// <summary>
-    /// Transaction is being processed
-    /// </summary>
-    //Processing = 5
+    Reversed = 4
 }
