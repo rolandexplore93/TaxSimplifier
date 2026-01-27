@@ -1,3 +1,5 @@
+using Application.Commands.ServiceIntents;
+using Application.DTOs.User;
 using Application.Queries.ServiceIntents;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -43,6 +45,29 @@ public class ServiceIntentController : ControllerBase
         return Ok(new BaseResponse<GetPendingServiceIntentResult>(
             true,
             "Pending service intent retrieved successfully",
+            result));
+    }
+
+    /// <summary>
+    /// Abandon a pending service intent when user decides not to proceed with payment
+    /// </summary>
+    /// <remarks>
+    /// PendingServiceIntentId will be null in the response since the intent is now abandoned.
+    /// </remarks>
+    /// <param name="serviceIntentId">The ID of the service intent to abandon</param>
+    [HttpPost("{serviceIntentId}/abandon")]
+    public async Task<ActionResult<BaseResponse<UserDto>>> AbandonServiceIntent(Guid serviceIntentId)
+    {
+        var command = new AbandonServiceIntentCommand
+        {
+            ServiceIntentId = serviceIntentId
+        };
+
+        var result = await _mediator.Send(command);
+
+        return Ok(new BaseResponse<UserDto>(
+            true,
+            "Service intent abandoned successfully",
             result));
     }
 }
