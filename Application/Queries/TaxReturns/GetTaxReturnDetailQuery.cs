@@ -157,7 +157,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 Id = taxFilingCase.Id,
                 ReferenceNumber = taxFilingCase.InternalReferenceNo,
                 Type = subscription.ServiceType.ToString(),
-                TypeDisplayName = fmtClass?.ClassName ?? subscription.ServiceType.ToString(),
+                TypeDisplayName = fmtClass?.TaxCategoryName ?? subscription.ServiceType.ToString(),
                 SubscriptionStatus = subscription.SubscriptionStatus.ToString(),
                 TaxFilingStatus = taxFilingCase.TaxFilingStatus.ToString(),
                 TaxYear = subscription.TaxYear,
