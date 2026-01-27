@@ -40,6 +40,7 @@ public class GetTaxReturnDetailResult
 public class TaxProfileDetailResult
 {
     public Guid Id { get; set; }
+    public Guid SubscriptionId { get; set; }
     public string ReferenceNumber { get; set; }
     public string Type { get; set; }
     public string TypeDisplayName { get; set; }

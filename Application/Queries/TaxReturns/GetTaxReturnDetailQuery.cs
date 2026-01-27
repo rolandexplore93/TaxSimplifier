@@ -155,6 +155,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             Profile = new TaxProfileDetailResult
             {
                 Id = taxFilingCase.Id,
+                SubscriptionId = subscription.Id,
                 ReferenceNumber = taxFilingCase.InternalReferenceNo,
                 Type = subscription.ServiceType.ToString(),
                 TypeDisplayName = fmtClass?.TaxCategoryName ?? subscription.ServiceType.ToString(),
