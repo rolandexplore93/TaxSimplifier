@@ -10,7 +10,7 @@ using MediatR;
 
 namespace Application.Queries.ServiceIntents;
 
-[Authorize(AuthorizationMethod.Read, AuthorizationResource.ServiceIntents)]
+[Authorize(AuthorizationMethod.Read, AuthorizationResource.ServiceIntents, AllowOwnerAccess = true)]
 public class GetPendingServiceIntentQuery : IRequest<GetPendingServiceIntentResult?>
 {
 }
@@ -101,7 +101,7 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
             SubtotalAmount = subtotalAmount,
             VATAmount = vatAmount,
             TotalAmount = totalAmount,
-            TaxYear = pendingIntent.ExpiresAt?.Year,
+            TaxYear = pendingIntent.CreatedAt.Year,
             CreatedAt = pendingIntent.CreatedAt,
             ExpiresAt = pendingIntent.ExpiresAt
         };

@@ -148,18 +148,20 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        var existingPaymentSession = await _paymentSessionRepository.GetPendingByServiceIntentIdAsync(request.ServiceIntentId);
-        if (existingPaymentSession != null)
-        {
-            _logger.LogInfo("Returning existing payment session for ServiceIntent {ServiceIntentId}", request.ServiceIntentId);
-            return new InitializePaymentResult
-            {
-                PaymentReference = existingPaymentSession.PaymentReference,
-                AuthorizationUrl = $"https://checkout.paystack.com/{existingPaymentSession.ProviderReference}",
-                AccessCode = existingPaymentSession.ProviderReference ?? string.Empty,
-                PaymentSessionId = existingPaymentSession.Id
-            };
-        }
+        // 28/01/26 Ignore this check. PS: If user triggers continue payment on activating their account and the payment got interrupted or cancelled by the user, this status will definitely be on initialized or failed.
+        // They should be allowed to re-initiate payment unless they trigger the abandon service intent call.
+        //var existingPaymentSession = await _paymentSessionRepository.GetPendingByServiceIntentIdAsync(request.ServiceIntentId);
+        //if (existingPaymentSession != null)
+        //{
+        //    _logger.LogInfo("Returning existing payment session for ServiceIntent {ServiceIntentId}", request.ServiceIntentId);
+        //    return new InitializePaymentResult
+        //    {
+        //        PaymentReference = existingPaymentSession.PaymentReference,
+        //        AuthorizationUrl = $"https://checkout.paystack.com/{existingPaymentSession.ProviderReference}",
+        //        AccessCode = existingPaymentSession.ProviderReference ?? string.Empty,
+        //        PaymentSessionId = existingPaymentSession.Id
+        //    };
+        //}
 
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)serviceIntent.SelectedPackage);
         if (fmtClass == null)
@@ -172,7 +174,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         }
 
         // Validate no duplicate tax plan exists BEFORE payment initialization
-        var taxYear = serviceIntent.ExpiresAt?.Year ?? DateTime.UtcNow.Year;
+        var taxYear = serviceIntent.CreatedAt.Year;
         var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
         var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, taxYear, request.TIN, categoryGroup);
 

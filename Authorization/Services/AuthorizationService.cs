@@ -35,8 +35,16 @@ public class AuthorizationService : IAuthorizationService
         }
 
         // Check for owner access if allowed
-        if (allowOwnerAccess && context.ResourceOwnerId.HasValue)
+        if (allowOwnerAccess)
         {
+            // If ResourceOwnerId is not set, assume self-access pattern
+            // (user accessing their own data, handler will filter by userId)
+            if (!context.ResourceOwnerId.HasValue)
+            {
+                return Task.FromResult(AuthorizationResult.Success());
+            }
+
+            // If ResourceOwnerId is set, verify current user is the owner
             if (context.UserId == context.ResourceOwnerId.Value)
             {
                 return Task.FromResult(AuthorizationResult.Success());

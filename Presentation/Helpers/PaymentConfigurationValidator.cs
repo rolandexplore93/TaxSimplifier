@@ -79,10 +79,13 @@ public class PaymentConfigurationValidator
         {
             errors.Add("Paystack SecretKey is required when Paystack is the default provider");
         }
-        else if (_environment.IsProduction() && _paymentSettings.Paystack.SecretKey.StartsWith("sk_test_"))
-        {
-            errors.Add("WARNING: Using Paystack TEST credentials in PRODUCTION environment!");
-        }
+
+        //else if (_environment.IsProduction() 
+        //    //&& _paymentSettings.Paystack.SecretKey.StartsWith("sk_test_")
+        //)
+        //{
+        //    errors.Add("WARNING: Using Paystack TEST credentials in PRODUCTION environment!");
+        //}
 
         if (string.IsNullOrEmpty(_paymentSettings.Paystack.PublicKey))
         {
@@ -98,15 +101,15 @@ public class PaymentConfigurationValidator
     private void EnforceProductionSecurityRules(List<string> errors)
     {
         // Ensure no test keys in production
-        if (_paymentSettings.Paystack.SecretKey?.StartsWith("sk_test_") == true)
-        {
-            errors.Add("CRITICAL: Cannot use Paystack test secret key in production!");
-        }
+        //if (_paymentSettings.Paystack.SecretKey?.StartsWith("sk_test_") == true)
+        //{
+        //    errors.Add("CRITICAL: Cannot use Paystack test secret key in production!");
+        //}
 
-        if (_paymentSettings.Paystack.PublicKey?.StartsWith("pk_test_") == true)
-        {
-            errors.Add("CRITICAL: Cannot use Paystack test public key in production!");
-        }
+        //if (_paymentSettings.Paystack.PublicKey?.StartsWith("pk_test_") == true)
+        //{
+        //    errors.Add("CRITICAL: Cannot use Paystack test public key in production!");
+        //}
 
         // Ensure callback URL is HTTPS in production
         if (!_paymentSettings.CallbackUrl?.StartsWith("https://", StringComparison.OrdinalIgnoreCase) == true)

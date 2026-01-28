@@ -79,8 +79,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        var taxYear = serviceIntent.ExpiresAt?.Year ?? DateTime.UtcNow.Year;
-
+        var taxYear = serviceIntent.CreatedAt.Year;
         var subscription = new Subscription
         {
             Id = UUID.CreateVersion7(),
@@ -214,7 +213,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        // Get or create subscription billing
+        // Get subscription billing
         var subscriptionBilling = await _subscriptionBillingRepository.GetBySubscriptionIdAsync(subscriptionId);
 
         if (subscription.SubscriptionStatus == SubscriptionStatus.FreeTrial || subscription.SubscriptionStatus == SubscriptionStatus.Paused_FreeTrialExpired ||

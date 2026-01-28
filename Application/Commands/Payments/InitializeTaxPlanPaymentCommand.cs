@@ -253,6 +253,12 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         var totalPrice = DomainUtil.GetTotalPrice(fmtClass, request.PlanType!.Value);
         var subtotal = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, request.PlanType!.Value);
 
+        // if tax year is not provided on request, use subscription tax year
+        if (!request.TaxYear.HasValue)
+        {
+            request.TaxYear = subscription.TaxYear;
+        }
+
         // Apply coupon, VAT and create payment session
         // Upgrade: pass subscription status for TaxReturnsPlanUpgrade detection, installment 1 for installment plans
         var installmentNumber = DomainUtil.GetInstallmentNumber(request.PlanType!.Value, 0);
