@@ -14,7 +14,7 @@ public class TransactionRepository : RepositoryCrud<Transaction, Guid>, ITransac
     public async Task<IEnumerable<Transaction>> GetByPaymentSessionIdAsync(Guid paymentSessionId)
     {
         return await _dbSet
-            .AsNoTracking()
+            //.AsNoTracking()
             .Where(x => x.PaymentSessionId == paymentSessionId)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();

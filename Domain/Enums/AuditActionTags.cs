@@ -104,6 +104,7 @@ public static class AuditActionTags
     public const string PAYMENT_FAILED = "PAYMENT_FAILED";
     public const string REFUND_PROCESSED = "REFUND_PROCESSED";
     public const string SUBSCRIPTION_ACTIVATED = "SUBSCRIPTION_ACTIVATED";
+    public const string ADMIN_MANUAL_FULFILLMENT = "ADMIN_MANUAL_FULFILLMENT";
 
     // Referral & Withdrawals
     public const string REFERRAL_WITHDRAWAL_REQUESTED = "REFERRAL_WITHDRAWAL_REQUESTED";

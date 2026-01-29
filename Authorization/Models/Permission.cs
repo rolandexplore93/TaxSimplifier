@@ -104,15 +104,19 @@ public static class RolePermissions
                 new(AuthorizationMethod.Export, AuthorizationResource.AuditLogs),
         
                 // System Administration
-                new(AuthorizationMethod.Read, AuthorizationResource.SystemAdministration),
-                new(AuthorizationMethod.Write, AuthorizationResource.SystemAdministration),
-                new(AuthorizationMethod.Update, AuthorizationResource.SystemAdministration),
+                //new(AuthorizationMethod.Read, AuthorizationResource.SystemAdministration),
+                //new(AuthorizationMethod.Write, AuthorizationResource.SystemAdministration),
+                //new(AuthorizationMethod.Update, AuthorizationResource.SystemAdministration),
     
                 // Waitlists
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Delete, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists)
+                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
+
+                // Payments
+                 new(AuthorizationMethod.Read, AuthorizationResource.Payments),
+                new(AuthorizationMethod.Write, AuthorizationResource.Payments)
             }
         },
 

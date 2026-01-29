@@ -213,20 +213,16 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             // Update PaymentSession and Transaction with SubscriptionId if it was created/returned
             if (subscriptionId.HasValue)
             {
-                // Update PaymentSession with SubscriptionId
                 if (!paymentSession.SubscriptionId.HasValue || paymentSession.SubscriptionId != subscriptionId)
                 {
                     paymentSession.SubscriptionId = subscriptionId;
                     await _paymentSessionRepository.UpdateAsync(paymentSession);
-                    _logger.LogInfo("PaymentSession {PaymentReference} updated with SubscriptionId {SubscriptionId}",
-                        paymentSession.PaymentReference, subscriptionId);
+                    _logger.LogInfo("PaymentSession {PaymentReference} updated with SubscriptionId {SubscriptionId}", paymentSession.PaymentReference, subscriptionId);
                 }
 
-                // Update Transaction with SubscriptionId
                 transaction.SubscriptionId = subscriptionId;
                 await _transactionRepository.UpdateAsync(transaction);
-                _logger.LogInfo("Transaction {TransactionId} updated with SubscriptionId {SubscriptionId}",
-                    transaction.Id, subscriptionId);
+                _logger.LogInfo("Transaction {TransactionId} updated with SubscriptionId {SubscriptionId}", transaction.Id, subscriptionId);
             }
 
             // Finalize coupon usage count on successful payment

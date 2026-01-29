@@ -293,8 +293,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
         }
 
-        _logger.LogInfo("Subscription {SubscriptionId} upgraded successfully. Status: Active, PlanType: {PlanType}, ServiceValue: {ServiceValue}",
-            subscription.Id, planType, serviceValue);
+        _logger.LogInfo("Subscription {SubscriptionId} upgraded successfully. Status: Active, PlanType: {PlanType}, ServiceValue: {ServiceValue}", subscription.Id, planType, serviceValue);
     }
 
     private async Task HandleInstallmentPayment(
@@ -305,8 +304,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
     {
         if (existingBilling == null)
         {
-            _logger.LogWarning("No billing record found for installment payment on subscription {SubscriptionId}",
-                subscription.Id);
+            _logger.LogWarning("No billing record found for installment payment on subscription {SubscriptionId}", subscription.Id);
             return;
         }
 
