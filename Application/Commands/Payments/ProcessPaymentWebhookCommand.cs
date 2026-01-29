@@ -124,13 +124,11 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             if (!wasUpdated)
             {
                 // Another request already processed this payment - return success to stop Paystack retries
-                _logger.LogInfo("PaymentSession {PaymentReference} already processed by another request. Skipping (idempotency).",
-                    paymentSession.PaymentReference);
+                _logger.LogInfo("PaymentSession {PaymentReference} already processed by another request. Skipping (idempotency).", paymentSession.PaymentReference);
                 return true;
             }
 
-            _logger.LogInfo("PaymentSession {PaymentReference} marked as successful. Processing fulfillment...",
-                paymentSession.PaymentReference);
+            _logger.LogInfo("PaymentSession {PaymentReference} marked as successful. Processing fulfillment...", paymentSession.PaymentReference);
 
             // Re-fetch the payment session to get updated values
             paymentSession = await _paymentSessionRepository.GetByIdAsync(paymentSession.Id);

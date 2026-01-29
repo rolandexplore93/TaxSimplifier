@@ -119,15 +119,25 @@ public class IdentityService : IUserIdentityService
 
         if (!user.EmailConfirmed)
         {
-            throw new DomainException(
-                userMessage: "Please confirm your email address to login",
-                logMessage: $"Login blocked: Email not confirmed for {email}",
-                errorCode: "AUTH_EMAIL_NOT_CONFIRMED",
-                statusCode: 403);
+            var hoursSinceCreation = DateTime.UtcNow - user.CreatedAt;
+            if (hoursSinceCreation < TimeSpan.FromHours(24))
+            {
+                throw new DomainException(
+                    userMessage: "Please verify your email address to activate your account. Check your inbox or spam folder for the confirmation email you received when you created your account.",
+                    logMessage: $"Unconfirmed email login attempt: {email}",
+                    errorCode: "AUTH_EMAIL_NOT_CONFIRMED",
+                    statusCode: 401);
+            }
+            else
+            {
+                throw new DomainException(
+                    userMessage: "Your email address has not been verified. Please request a new confirmation email to activate your account.",
+                    logMessage: $"Login blocked: Email not confirmed for {email}",
+                    errorCode: "AUTH_REQUIRES_RESEND_CONFIRMATION_EMAIL",
+                    statusCode: 401);
+            }
         }
-
         var result = await _signInManager.PasswordSignInAsync(user, password, false, lockoutOnFailure: true);
-
         if (result.Succeeded)
         {
             var roles = await _userManager.GetRolesAsync(user);
@@ -150,7 +160,6 @@ public class IdentityService : IUserIdentityService
                 NIN = user.NIN
             };
         }
-
         if (result.RequiresTwoFactor)
         {
             throw new DomainException(
@@ -159,7 +168,6 @@ public class IdentityService : IUserIdentityService
                 errorCode: "AUTH_2FA_REQUIRED",
                 statusCode: 401);
         }
-
         if (result.IsLockedOut)
         {
             throw new DomainException(
