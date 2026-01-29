@@ -35,7 +35,7 @@ public class AdminPaymentController : ControllerBase
     /// Manually trigger payment fulfillment for a successful payment that failed during subscription/billing creation
     /// </summary>
     [HttpPost("manual-fulfillment")]
-    public async Task<ActionResult<BaseResponse<ManualFulfillPaymentResult>>> ManualFulfillPayment(
+    public async Task<ActionResult<BaseResponse<object>>> ManualFulfillPayment(
         [FromBody] ManualFulfillPaymentCommand command)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
@@ -44,9 +44,9 @@ public class AdminPaymentController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<ManualFulfillPaymentResult>(
+        return Ok(new BaseResponse<object>(
             true,
-            "Payment fulfillment completed successfully",
+            $"Payment fulfillment completed for the tax profile associated with {result.PaymentReference}.",
             result));
     }
 }

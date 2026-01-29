@@ -61,6 +61,7 @@ public class Program
 
             builder.Services
                 .Configure<AdminSettings>(builder.Configuration.GetSection("AdminSettings"))
+                .AddDevAuthBypass(builder.Configuration) // Dev-only: bypasses auth when enabled in appsettings
                 .AddMemoryCache()
                 .AddSingleton(new FixedWindowRateLimitOptions
                 {
@@ -239,6 +240,7 @@ public class Program
             //app.UseMiddleware<InputSanitizationMiddleware>();
 
             app.UseAuthentication();
+            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings
             app.UseAuthorization();
 
             app.UseMiddleware<IpAddressMiddleware>();

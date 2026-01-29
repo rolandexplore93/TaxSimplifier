@@ -31,11 +31,7 @@ public class ManualFulfillPaymentCommand : IRequest<ManualFulfillPaymentResult>
 
 public class ManualFulfillPaymentResult
 {
-    public Guid PaymentSessionId { get; set; }
     public string PaymentReference { get; set; } = string.Empty;
-    public Guid? SubscriptionId { get; set; }
-    public string FulfillmentStatus { get; set; } = string.Empty;
-    public string Message { get; set; } = string.Empty;
 }
 
 public class ManualFulfillPaymentCommandValidator : AbstractValidator<ManualFulfillPaymentCommand>
@@ -250,11 +246,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
         _logger.LogInfo("Manual fulfillment completed for PaymentReference: {PaymentReference}. Status: {Status}, SubscriptionId: {SubscriptionId}", request.PaymentReference, fulfillmentStatus, subscriptionId);
         return new ManualFulfillPaymentResult
         {
-            PaymentSessionId = paymentSession.Id,
-            PaymentReference = request.PaymentReference,
-            SubscriptionId = subscriptionId,
-            FulfillmentStatus = fulfillmentStatus,
-            Message = message
+            PaymentReference = request.PaymentReference
         };
     }
 }
