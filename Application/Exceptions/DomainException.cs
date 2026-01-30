@@ -11,7 +11,7 @@ public class DomainException : Exception
         string userMessage,
         string? logMessage = null,
         string? errorCode = null,
-        int statusCode = 0)
+        int statusCode = 400)
         : base(userMessage)
     {
         UserMessage = userMessage;

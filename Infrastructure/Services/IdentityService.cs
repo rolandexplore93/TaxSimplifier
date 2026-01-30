@@ -48,7 +48,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this email already exists",
                 logMessage: $"User registration failed. Email: {request.Email} already exists in the system",
-                errorCode: "USER_EMAIL_EXISTS");
+                errorCode: "USER_EMAIL_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
         }
 
         var existingPhoneUser = _userManager.Users
@@ -59,7 +60,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
                 logMessage: $"User registration failed. Phone: +{request.CountryCode}{request.PhoneNumber} already exists in the system",
-                errorCode: "USER_PHONE_EXISTS");
+                errorCode: "USER_PHONE_EXISTS",
+                statusCode: StatusCodes.ConflictExceptionCode);
         }
 
         var user = new ApplicationIdentityUser
@@ -89,7 +91,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to create your account. Please try again or contact support",
                 logMessage: $"User creation failed for {request.Email}. Identity errors: {errors}",
-                errorCode: "USER_CREATION_FAILED");
+                errorCode: "USER_CREATION_FAILED",
+                statusCode: StatusCodes.InternalServerErrorExceptionCode);
         }
 
         var roleName = request.Role.ToString();
@@ -192,7 +195,8 @@ public class IdentityService : IUserIdentityService
                 throw new DomainException(
                     userMessage: "Email confirmation failed. Invalid confirmation link",
                     logMessage: $"Email confirmation failed: User {userId} not found",
-                    errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED");
+                    errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED",
+                    statusCode: StatusCodes.NotFoundExceptionCode);
             }
 
             if (user.EmailConfirmed)
