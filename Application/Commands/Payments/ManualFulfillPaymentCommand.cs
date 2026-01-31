@@ -20,9 +20,9 @@ public class ManualFulfillPaymentCommand : IRequest<ManualFulfillPaymentResult>
     [Required]
     public Guid UserId { get; set; }
     public string? TIN { get; set; }
-    [Required]
-    [MaxLength(500)]
-    public string AdminNotes { get; set; } = string.Empty;
+    //[Required]
+    //[MaxLength(500)]
+    //public string AdminNotes { get; set; } = string.Empty;
     [JsonIgnore]
     public Guid AdminUserId { get; set; }
     [JsonIgnore]
@@ -46,11 +46,11 @@ public class ManualFulfillPaymentCommandValidator : AbstractValidator<ManualFulf
             .NotEmpty()
             .WithMessage("User ID is required");
 
-        RuleFor(x => x.AdminNotes)
-            .NotEmpty()
-            .WithMessage("Admin notes are required for manual fulfillment")
-            .MaximumLength(500)
-            .WithMessage("Admin notes cannot exceed 500 characters");
+        //RuleFor(x => x.AdminNotes)
+        //    .NotEmpty()
+        //    .WithMessage("Admin notes are required for manual fulfillment")
+        //    .MaximumLength(500)
+        //    .WithMessage("Admin notes cannot exceed 500 characters");
     }
 }
 

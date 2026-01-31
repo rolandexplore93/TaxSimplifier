@@ -1,7 +1,11 @@
+using Application.Commands.Payments;
 using Application.Commands.Referrals;
 using Application.Common.Logging;
 using Application.Queries.Referrals;
+using Application.Services.Identity;
+using Authorization.Behaviors;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.DTO.Common;
 
@@ -9,16 +13,24 @@ namespace Presentation.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
-[Microsoft.AspNetCore.Authorization.Authorize(Roles = "Admin")]
-public class AdminReferralController : ControllerBase
+[Authorize(Roles = "Admin")]
+public class AdminController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILoggerManager _logger;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IUserIpAccessor _userIpAccessor;
 
-    public AdminReferralController(IMediator mediator, ILoggerManager logger)
+    public AdminController(
+        IMediator mediator, 
+        ILoggerManager logger, 
+        ICurrentUserService currentUserService,
+        IUserIpAccessor userIpAccessor)
     {
         _mediator = mediator;
         _logger = logger;
+        _currentUserService = currentUserService;
+        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -78,6 +90,25 @@ public class AdminReferralController : ControllerBase
             _logger.LogError("Admin error updating reward tier {TierId}", ex, tierId);
             return StatusCode(500, new BaseResponse<object>(false, "An error occurred", null));
         }
+    }
+
+    /// <summary>
+    /// Manually trigger payment fulfillment for a successful payment that failed during subscription/billing creation
+    /// </summary>
+    [HttpPost("manual-fulfillment")]
+    public async Task<ActionResult<BaseResponse<object>>> ManualFulfillPayment(
+        [FromBody] ManualFulfillPaymentCommand command)
+    {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        command.AdminUserId = userContext?.UserId ?? Guid.Empty;
+        command.IpAddress = _userIpAccessor.GetUserIp();
+
+        var result = await _mediator.Send(command);
+
+        return Ok(new BaseResponse<object>(
+            true,
+            $"Payment fulfillment completed for the tax profile associated with {result.PaymentReference}.",
+            result));
     }
 
     /// <summary>
