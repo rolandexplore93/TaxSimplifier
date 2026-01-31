@@ -142,9 +142,9 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("AccountNumberLast4")
-                        .HasMaxLength(4)
-                        .HasColumnType("nvarchar(4)");
+                    b.Property<string>("AccountNumber")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("BankName")
                         .IsRequired()
@@ -158,8 +158,10 @@ namespace Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("datetime2");
 
-                    b.Property<long>("FileSizeInBytes")
-                        .HasColumnType("bigint");
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("nvarchar(255)");
 
                     b.Property<string>("FileType")
                         .IsRequired()
@@ -171,31 +173,19 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
 
-                    b.Property<bool>("IsFileDeleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
-
                     b.Property<bool?>("IsReconciled")
                         .HasColumnType("bit");
 
-                    b.Property<int>("Month")
-                        .HasColumnType("int");
-
-                    b.Property<string>("OriginalFileName")
+                    b.Property<string>("Month")
                         .IsRequired()
-                        .HasMaxLength(255)
-                        .HasColumnType("nvarchar(255)");
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
 
                     b.Property<DateTime?>("ReconciledAt")
                         .HasColumnType("datetime2");
 
                     b.Property<Guid?>("ReconciledBy")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("ReconciliationNotes")
-                        .HasMaxLength(1000)
-                        .HasColumnType("nvarchar(1000)");
 
                     b.Property<string>("StorageProvider")
                         .IsRequired()
@@ -238,10 +228,10 @@ namespace Infrastructure.Migrations
                     b.HasIndex("Year", "Month")
                         .HasDatabaseName("IX_BankStatements_Year_Month");
 
-                    b.HasIndex("TaxFilingCaseId", "Year", "Month")
+                    b.HasIndex("TaxFilingCaseId", "AccountNumber", "Year", "Month")
                         .IsUnique()
-                        .HasDatabaseName("IX_BankStatements_TaxFilingCaseId_Year_Month")
-                        .HasFilter("[IsFileDeleted] = 0");
+                        .HasDatabaseName("IX_BankStatements_TaxFilingCaseId_Account_Year_Month")
+                        .HasFilter("[AccountNumber] IS NOT NULL");
 
                     b.ToTable("BankStatements", (string)null);
                 });

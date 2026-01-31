@@ -101,14 +101,14 @@ public class BookkeepingItemResult
 public class BankStatementResult
 {
     public Guid Id { get; set; }
-    public int Month { get; set; }
-    public int Year { get; set; }
-    public string MonthName { get; set; }
-    public string BankName { get; set; }
-    public string AccountNumberLast4 { get; set; }
+    public string FileName { get; set; }
     public string FileUrl { get; set; }
+    public string BankName { get; set; }
+    public string? AccountNumber { get; set; }
+    public string Month { get; set; }
+    public int Year { get; set; }
     public bool? IsReconciled { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public DateTime DateUploaded { get; set; }
 }
 
 public class FeatureLimitResult

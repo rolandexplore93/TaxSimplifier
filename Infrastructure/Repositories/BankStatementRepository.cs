@@ -15,7 +15,7 @@ public class BankStatementRepository : RepositoryCrud<BankStatement, Guid>, IBan
     {
         return await _dbSet
             .AsNoTracking()
-            .Where(x => x.TaxFilingCaseId == taxFilingCaseId && !x.IsFileDeleted)
+            .Where(x => x.TaxFilingCaseId == taxFilingCaseId)
             .OrderByDescending(x => x.Year)
             .ThenByDescending(x => x.Month)
             .ToListAsync();
@@ -25,20 +25,29 @@ public class BankStatementRepository : RepositoryCrud<BankStatement, Guid>, IBan
     {
         return await _dbSet
             .AsNoTracking()
-            .Where(x => x.UserId == userId && !x.IsFileDeleted)
+            .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.Year)
             .ThenByDescending(x => x.Month)
             .ToListAsync();
     }
 
-    public async Task<BankStatement?> GetByTaxFilingCaseAndMonthYearAsync(Guid taxFilingCaseId, int month, int year)
+    public async Task<BankStatement?> GetByTaxFilingCaseAndMonthYearAsync(Guid taxFilingCaseId, string month, int year)
     {
         return await _dbSet
             .AsNoTracking()
             .FirstOrDefaultAsync(x => x.TaxFilingCaseId == taxFilingCaseId
-            && x.Month == month
-            && x.Year == year
-            && !x.IsFileDeleted);
+                && x.Month == month
+                && x.Year == year);
+    }
+
+    public async Task<BankStatement?> GetByTaxFilingCaseAccountAndMonthYearAsync(Guid taxFilingCaseId, string accountNumber, string month, int year)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TaxFilingCaseId == taxFilingCaseId
+                && x.AccountNumber == accountNumber
+                && x.Month == month
+                && x.Year == year);
     }
 
     public async Task<IEnumerable<BankStatement>> GetUnreconciledStatementsAsync(Guid taxFilingCaseId)
@@ -46,8 +55,7 @@ public class BankStatementRepository : RepositoryCrud<BankStatement, Guid>, IBan
         return await _dbSet
             .AsNoTracking()
             .Where(x => x.TaxFilingCaseId == taxFilingCaseId
-            && !x.IsFileDeleted
-            && (!x.IsReconciled.HasValue || x.IsReconciled == false))
+                && (!x.IsReconciled.HasValue || x.IsReconciled == false))
             .OrderBy(x => x.Year)
             .ThenBy(x => x.Month)
             .ToListAsync();
@@ -57,6 +65,6 @@ public class BankStatementRepository : RepositoryCrud<BankStatement, Guid>, IBan
     {
         return await _dbSet
             .AsNoTracking()
-            .CountAsync(x => x.TaxFilingCaseId == taxFilingCaseId && !x.IsFileDeleted);
+            .CountAsync(x => x.TaxFilingCaseId == taxFilingCaseId);
     }
 }

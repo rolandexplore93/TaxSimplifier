@@ -253,48 +253,6 @@ public class BookkeepingController : ControllerBase
             null));
     }
 
-    /// <summary>
-    /// Upload bank statement for reconciliation
-    /// </summary>
-    [HttpPost("bank-statements/upload")]
-    [Consumes("multipart/form-data")]
-    public async Task<ActionResult<BaseResponse<Application.Commands.BankStatements.UploadBankStatementResult>>> UploadBankStatement(
-        [FromForm] UploadBankStatementRequest request)
-    {
-        var command = new Application.Commands.BankStatements.UploadBankStatementCommand
-        {
-            TaxFilingCaseId = request.TaxFilingCaseId,
-            Month = request.Month,
-            Year = request.Year,
-            BankName = request.BankName,
-            AccountNumberLast4 = request.AccountNumberLast4,
-            FileStream = request.File.OpenReadStream(),
-            FileName = request.File.FileName,
-            FileSizeInBytes = request.File.Length,
-            IpAddress = _userIpAccessor.GetUserIp()
-        };
-
-        var result = await _mediator.Send(command);
-
-        return Ok(new BaseResponse<Application.Commands.BankStatements.UploadBankStatementResult>(
-            true,
-            "Bank statement uploaded successfully",
-            result));
-    }
-
-    /// <summary>
-    /// Get all bank statements for a tax filing case
-    /// </summary>
-    [HttpGet("bank-statements/tax-filing-case/{taxFilingCaseId}")]
-    public async Task<ActionResult<BaseResponse<List<BankStatementDto>>>> GetBankStatements(Guid taxFilingCaseId)
-    {
-        // TODO: Create GetBankStatementsByTaxFilingCaseQuery
-        return Ok(new BaseResponse<List<BankStatementDto>>(
-            true,
-            "Bank statements retrieved successfully (Not yet implemented)",
-            new List<BankStatementDto>()));
-    }
-
     private static List<BookkeepingItemInput>? ParseBookkeepingItems(string? itemsJson)
     {
         if (string.IsNullOrWhiteSpace(itemsJson))
@@ -329,27 +287,6 @@ public class BookkeepingController : ControllerBase
             return null;
         }
     }
-}
-
-public class UploadBankStatementRequest
-{
-    public Guid TaxFilingCaseId { get; set; }
-    public int Month { get; set; }
-    public int Year { get; set; }
-    public string BankName { get; set; }
-    public string? AccountNumberLast4 { get; set; }
-    public IFormFile File { get; set; }
-}
-
-public class BankStatementDto
-{
-    public Guid Id { get; set; }
-    public int Month { get; set; }
-    public int Year { get; set; }
-    public string BankName { get; set; }
-    public string FileUrl { get; set; }
-    public bool? IsReconciled { get; set; }
-    public DateTime CreatedAt { get; set; }
 }
 
 public class MarkDeductibleRequest

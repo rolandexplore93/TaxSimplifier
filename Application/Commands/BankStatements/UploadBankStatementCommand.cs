@@ -14,15 +14,14 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.BankStatements;
 
-[Authorize(AuthorizationMethod.Write, AuthorizationResource.Documents)]
-public class UploadBankStatementCommand : IRequest<UploadBankStatementResult>
+[Authorize(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments, AllowOwnerAccess = true)]
+public class UploadBankStatementCommand : IRequest<Unit>
 {
     [Required]
     public Guid TaxFilingCaseId { get; set; }
 
     [Required]
-    [Range(1, 12)]
-    public int Month { get; set; }
+    public Month Month { get; set; }
 
     [Required]
     [Range(2020, 2100)]
@@ -30,27 +29,23 @@ public class UploadBankStatementCommand : IRequest<UploadBankStatementResult>
 
     [Required]
     [MaxLength(100)]
-    public string BankName { get; set; }
+    public string BankName { get; set; } = string.Empty;
 
-    [MaxLength(4)]
-    public string? AccountNumberLast4 { get; set; }
+    [Required]
+    [MaxLength(20)]
+    public string AccountNumber { get; set; } = string.Empty;
 
-    public Stream FileStream { get; set; }
-    public string FileName { get; set; }
-    public long FileSizeInBytes { get; set; }
+    [JsonIgnore]
+    public Stream? FileStream { get; set; }
+
+    [JsonIgnore]
+    public string? FileName { get; set; }
+
+    [JsonIgnore]
+    public long? FileSizeInBytes { get; set; }
 
     [JsonIgnore]
     public string? IpAddress { get; set; }
-}
-
-public class UploadBankStatementResult
-{
-    public Guid Id { get; set; }
-    public int Month { get; set; }
-    public int Year { get; set; }
-    public string BankName { get; set; }
-    public string FileUrl { get; set; }
-    public DateTime CreatedAt { get; set; }
 }
 
 public class UploadBankStatementCommandValidator : AbstractValidator<UploadBankStatementCommand>
@@ -61,19 +56,18 @@ public class UploadBankStatementCommandValidator : AbstractValidator<UploadBankS
             .NotEmpty().WithMessage("Tax filing case ID is required");
 
         RuleFor(x => x.Month)
-            .InclusiveBetween(1, 12).WithMessage("Month must be between 1 and 12");
+            .IsInEnum().WithMessage("Invalid month");
 
         RuleFor(x => x.Year)
-            .InclusiveBetween(2020, DateTime.UtcNow.Year).WithMessage("Year must be between 2020 and current year");
+            .InclusiveBetween(2020, DateTime.UtcNow.Year + 1).WithMessage("Year must be between 2020 and next year");
 
         RuleFor(x => x.BankName)
             .NotEmpty().WithMessage("Bank name is required")
             .MaximumLength(100);
 
-        RuleFor(x => x.AccountNumberLast4)
-            .MaximumLength(4)
-            .Matches(@"^\d{4}$").WithMessage("Account number last 4 must be exactly 4 digits")
-            .When(x => !string.IsNullOrEmpty(x.AccountNumberLast4));
+        RuleFor(x => x.AccountNumber)
+            .NotEmpty().WithMessage("Account number is required")
+            .MaximumLength(20);
 
         RuleFor(x => x.FileStream)
             .NotNull().WithMessage("File is required");
@@ -83,14 +77,16 @@ public class UploadBankStatementCommandValidator : AbstractValidator<UploadBankS
 
         RuleFor(x => x.FileSizeInBytes)
             .GreaterThan(0).WithMessage("File size must be greater than 0")
-            .LessThanOrEqualTo(10485760).WithMessage("File size must not exceed 10MB");
+            .LessThanOrEqualTo(10485760).WithMessage("File size must not exceed 10MB")
+            .When(x => x.FileSizeInBytes.HasValue);
     }
 }
 
-public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankStatementCommand, UploadBankStatementResult>
+public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankStatementCommand, Unit>
 {
     private readonly IBankStatementRepository _bankStatementRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
+    private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly ICloudStorageService _cloudStorageService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
@@ -99,6 +95,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     public UploadBankStatementCommandHandler(
         IBankStatementRepository bankStatementRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
+        ISubscriptionRepository subscriptionRepository,
         ICloudStorageService cloudStorageService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
@@ -106,13 +103,14 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     {
         _bankStatementRepository = bankStatementRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
+        _subscriptionRepository = subscriptionRepository;
         _cloudStorageService = cloudStorageService;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
     }
 
-    public async Task<UploadBankStatementResult> Handle(UploadBankStatementCommand request, CancellationToken cancellationToken)
+    public async Task<Unit> Handle(UploadBankStatementCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
@@ -140,17 +138,39 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
-        // Check if statement already exists for this month/year
-        var existing = await _bankStatementRepository.GetByTaxFilingCaseAndMonthYearAsync(
+        // Check if subscription is on free trial - bank statement upload not allowed
+        var subscription = await _subscriptionRepository.GetByIdAsync(taxFilingCase.SubscriptionId);
+        if (subscription == null)
+        {
+            throw new DomainException(
+                userMessage: "Subscription not found",
+                logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
+                errorCode: "SUBSCRIPTION_NOT_FOUND",
+                statusCode: StatusCodes.NotFoundExceptionCode);
+        }
+
+        if (subscription.PlanType == PlanType.FreeTrial)
+        {
+            throw new DomainException(
+                userMessage: "Bank statement upload is not available on free trial. Please upgrade your plan to upload bank statements.",
+                logMessage: $"User {userId} attempted to upload bank statement on free trial for TaxFilingCase {request.TaxFilingCaseId}",
+                errorCode: "FREE_TRIAL_RESTRICTION",
+                statusCode: StatusCodes.ForbiddenExceptionCode);
+        }
+
+        // Check if statement with same account number already exists for this month/year
+        var monthName = request.Month.ToString();
+        var existing = await _bankStatementRepository.GetByTaxFilingCaseAccountAndMonthYearAsync(
             request.TaxFilingCaseId,
-            request.Month,
+            request.AccountNumber.Trim(),
+            monthName,
             request.Year);
 
         if (existing != null)
         {
             throw new DomainException(
-                userMessage: $"Bank statement for {GetMonthName(request.Month)} {request.Year} already exists",
-                logMessage: $"Duplicate bank statement upload attempt for {request.Month}/{request.Year}",
+                userMessage: $"You have previously uploaded this bank statement for {monthName}. If this statement is wrong, please email us asap.",
+                logMessage: $"Duplicate bank statement upload attempt for Account {request.AccountNumber}, {monthName}/{request.Year}",
                 errorCode: "BANK_STATEMENT_ALREADY_EXISTS",
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
@@ -161,8 +181,8 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             request.TaxFilingCaseId);
 
         var uploadResult = await _cloudStorageService.UploadFileAsync(
-            request.FileStream,
-            request.FileName,
+            request.FileStream!,
+            request.FileName!,
             folderPath);
 
         if (!uploadResult.Success)
@@ -174,33 +194,30 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
-        var fileType = _cloudStorageService.DetermineFileType(request.FileName);
+        var fileType = _cloudStorageService.DetermineFileType(request.FileName!);
 
         var bankStatement = new BankStatement
         {
             Id = UUID.CreateVersion7(),
             UserId = userId,
             TaxFilingCaseId = request.TaxFilingCaseId,
-            Month = request.Month,
+            Month = monthName,
             Year = request.Year,
             BankName = request.BankName.Trim(),
-            AccountNumberLast4 = request.AccountNumberLast4?.Trim(),
+            AccountNumber = request.AccountNumber.Trim(),
             FileUrl = uploadResult.FileUrl,
             FileType = fileType,
-            OriginalFileName = request.FileName,
-            FileSizeInBytes = request.FileSizeInBytes,
+            FileName = request.FileName!,
             CloudinaryPublicId = uploadResult.PublicId,
             StorageProvider = "Cloudinary",
-            IsFileDeleted = false,
-            IsReconciled = null,
+            IsReconciled = false,
             CreatedAt = DateTime.UtcNow,
             UploadedByUserId = userId
         };
 
         await _bankStatementRepository.CreateAsync(bankStatement);
 
-        _logger.LogInfo("Bank statement uploaded: {Id} for {Month}/{Year}",
-            bankStatement.Id, request.Month, request.Year);
+        _logger.LogInfo("Bank statement uploaded: {Id} for {BankName} Account {AccountNumber}, {Month}/{Year}", bankStatement.Id, request.BankName, request.AccountNumber, monthName, request.Year);
 
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.BANK_STATEMENT_UPLOADED,
@@ -210,37 +227,9 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             request.IpAddress,
             null,
             null,
-            request,
+            new { request.TaxFilingCaseId, request.BankName, request.AccountNumber, request.Month, request.Year },
             AuditSeverity.Information);
 
-        return new UploadBankStatementResult
-        {
-            Id = bankStatement.Id,
-            Month = bankStatement.Month,
-            Year = bankStatement.Year,
-            BankName = bankStatement.BankName,
-            FileUrl = bankStatement.FileUrl,
-            CreatedAt = bankStatement.CreatedAt
-        };
-    }
-
-    private string GetMonthName(int month)
-    {
-        return month switch
-        {
-            1 => "January",
-            2 => "February",
-            3 => "March",
-            4 => "April",
-            5 => "May",
-            6 => "June",
-            7 => "July",
-            8 => "August",
-            9 => "September",
-            10 => "October",
-            11 => "November",
-            12 => "December",
-            _ => "Unknown"
-        };
+        return Unit.Value;
     }
 }

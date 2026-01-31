@@ -19,7 +19,8 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
             .IsRequired();
 
         builder.Property(x => x.Month)
-            .IsRequired();
+            .IsRequired()
+            .HasMaxLength(20);
 
         builder.Property(x => x.Year)
             .IsRequired();
@@ -28,8 +29,8 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
             .IsRequired()
             .HasMaxLength(100);
 
-        builder.Property(x => x.AccountNumberLast4)
-            .HasMaxLength(4);
+        builder.Property(x => x.AccountNumber)
+            .HasMaxLength(20);
 
         builder.Property(x => x.FileUrl)
             .IsRequired()
@@ -40,12 +41,9 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
             .HasConversion<string>()
             .HasMaxLength(20);
 
-        builder.Property(x => x.OriginalFileName)
+        builder.Property(x => x.FileName)
             .IsRequired()
             .HasMaxLength(255);
-
-        builder.Property(x => x.FileSizeInBytes)
-            .IsRequired();
 
         builder.Property(x => x.CloudinaryPublicId)
             .HasMaxLength(200);
@@ -55,10 +53,6 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
             .HasMaxLength(50)
             .HasDefaultValue("Cloudinary");
 
-        builder.Property(x => x.IsFileDeleted)
-            .IsRequired()
-            .HasDefaultValue(false);
-
         builder.Property(x => x.IsReconciled)
             .IsRequired(false);
 
@@ -67,9 +61,6 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
 
         builder.Property(x => x.ReconciledAt)
             .IsRequired(false);
-
-        builder.Property(x => x.ReconciliationNotes)
-            .HasMaxLength(1000);
 
         builder.Property(x => x.CreatedAt)
             .IsRequired();
@@ -95,11 +86,11 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
             .HasDatabaseName("IX_BankStatements_ReconciledBy")
             .HasFilter("[ReconciledBy] IS NOT NULL");
 
-        // Composite indexes
-        builder.HasIndex(x => new { x.TaxFilingCaseId, x.Year, x.Month })
-            .HasDatabaseName("IX_BankStatements_TaxFilingCaseId_Year_Month")
-            .IsUnique()
-            .HasFilter("[IsFileDeleted] = 0");
+        // Composite index for unique account number per month/year per tax filing case
+        // Allows multiple bank statements per month (different banks/accounts) but prevents duplicate uploads
+        builder.HasIndex(x => new { x.TaxFilingCaseId, x.AccountNumber, x.Year, x.Month })
+            .HasDatabaseName("IX_BankStatements_TaxFilingCaseId_Account_Year_Month")
+            .IsUnique();
 
         builder.HasIndex(x => new { x.UserId, x.IsReconciled })
             .HasDatabaseName("IX_BankStatements_UserId_IsReconciled");

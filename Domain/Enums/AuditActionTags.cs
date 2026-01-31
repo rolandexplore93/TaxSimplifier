@@ -70,6 +70,7 @@ public static class AuditActionTags
     public const string EXPENSE_ITEM_MARKED_DEDUCTIBLE = "EXPENSE_ITEM_MARKED_DEDUCTIBLE";
 
     public const string BANK_STATEMENT_UPLOADED = "BANK_STATEMENT_UPLOADED";
+    public const string BANK_STATEMENT_DELETED = "BANK_STATEMENT_DELETED";
 
     // Exchange Rate Management (Admin Operations)
     public const string EXCHANGE_RATE_ADDED = "EXCHANGE_RATE_ADDED";
