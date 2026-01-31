@@ -4,7 +4,8 @@ public interface IEmailService
 {
     Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string encryptedUserId, string token);
     Task<bool> SendPasswordResetAsync(string toEmail, string firstName, string token);
+    Task<bool> SendPasswordResetConfirmationAsync(string toEmail, string firstName);
     Task<bool> SendWelcomeEmailAsync(string toEmail, string firstName);
     Task<bool> SendTwoFactorCodeAsync(string toEmail, string firstName, string code);
-    Task<bool> SendEmailAsync(string toEmail, string subject, string htmlContent, string plainTextContent = null);
+    Task<bool> SendEmailAsync(string toEmail, string subject, string htmlContent);
 }

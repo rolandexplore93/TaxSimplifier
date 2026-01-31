@@ -50,11 +50,7 @@ public class ForgotPasswordCommandHandler : IRequestHandler<ForgotPasswordComman
     public async Task<bool> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Password reset requested for email: {Email}", request.Email);
-
         await _userIdentityService.SendPasswordResetEmailAsync(request.Email);
-
-        _loggerManager.LogInfo("Password reset email sent successfully for email: {Email}", request.Email);
-
         return true;
     }
 }

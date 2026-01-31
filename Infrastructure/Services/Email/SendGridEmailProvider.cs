@@ -7,9 +7,6 @@ using SendGrid.Helpers.Mail;
 
 namespace Infrastructure.Services.Email;
 
-/// <summary>
-/// Email provider implementation using SendGrid
-/// </summary>
 public class SendGridEmailProvider : IEmailProvider
 {
     private readonly SendGridClient _sendGridClient;
@@ -25,8 +22,7 @@ public class SendGridEmailProvider : IEmailProvider
 
         if (string.IsNullOrEmpty(_emailSettings.SendGridApiKey))
         {
-            throw new ArgumentNullException(nameof(_emailSettings.SendGridApiKey),
-            "SendGrid API key is required");
+            throw new ArgumentNullException(nameof(_emailSettings.SendGridApiKey), "SendGrid API key is required");
         }
 
         _sendGridClient = new SendGridClient(_emailSettings.SendGridApiKey);
@@ -34,25 +30,22 @@ public class SendGridEmailProvider : IEmailProvider
 
     public async Task<bool> SendEmailAsync(
         string toEmail,
-        string? toName,
         string subject,
-        string htmlContent,
-        string? plainTextContent = null)
+        string htmlContent)
     {
         try
         {
             var from = new EmailAddress(_emailSettings.FromEmail, _emailSettings.FromName);
-            var to = new EmailAddress(toEmail, toName ?? toEmail);
+            var to = new EmailAddress(toEmail);
 
             var msg = MailHelper.CreateSingleEmail(
                 from,
                 to,
                 subject,
-                plainTextContent ?? StripHtml(htmlContent),
+                StripHtml(htmlContent),
                 htmlContent);
 
             var response = await _sendGridClient.SendEmailAsync(msg);
-
             if (response.IsSuccessStatusCode)
             {
                 _logger.LogInfo("Email sent successfully via SendGrid to {Email}: {Subject}", toEmail, subject);
@@ -60,8 +53,7 @@ public class SendGridEmailProvider : IEmailProvider
             }
 
             var responseBody = await response.Body.ReadAsStringAsync();
-            _logger.LogWarning("Failed to send email via SendGrid to {Email}. Status: {Status}, Response: {Response}",
-                    toEmail, response.StatusCode, responseBody);
+            _logger.LogWarning("Failed to send email via SendGrid to {Email}. Status: {Status}, Response: {Response}", toEmail, response.StatusCode, responseBody);
             return false;
         }
         catch (Exception ex)

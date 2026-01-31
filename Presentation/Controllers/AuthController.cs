@@ -155,10 +155,10 @@ public class AuthController : ControllerBase
 
         if (result)
         {
-            return Ok(new BaseResponse<object>(true, "We have sent a password reset link to your email. Thank you.", null));
+            return Ok(new BaseResponse<object>(true, "We have sent a password reset link to your email.", null));
         }
 
-        return BadRequest(new BaseResponse<object>(false, "We are sorry, the requested action cannot be completed due to technical reasons. Please try again later or contact our support team..", null));
+        return BadRequest(new BaseResponse<object>(false, "We are sorry, the requested action cannot be completed at this time. Please contact our support team for assistance.", null));
     }
 
     [HttpPost("reset-password")]

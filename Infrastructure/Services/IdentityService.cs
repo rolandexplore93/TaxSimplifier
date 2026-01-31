@@ -378,6 +378,7 @@ public class IdentityService : IUserIdentityService
                 logMessage: $"Password change failed for user {userId}. Identity errors: {errors}",
                 errorCode: "PASSWORD_CHANGE_FAILED");
         }
+        await _emailService.SendPasswordResetConfirmationAsync(user.Email, user.FirstName);
     }
 
     public async Task<UserDto?> GetUserByIdAsync(Guid userId)

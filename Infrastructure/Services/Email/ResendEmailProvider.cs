@@ -6,9 +6,6 @@ using Resend;
 
 namespace Infrastructure.Services.Email;
 
-/// <summary>
-/// Email provider implementation using Resend
-/// </summary>
 public class ResendEmailProvider : IEmailProvider
 {
     private readonly IResend _resend;
@@ -27,26 +24,18 @@ public class ResendEmailProvider : IEmailProvider
 
     public async Task<bool> SendEmailAsync(
         string toEmail,
-        string? toName,
         string subject,
-        string htmlContent,
-        string? plainTextContent = null)
+        string htmlContent)
     {
         try
         {
             var message = new EmailMessage();
-            message.From = _emailSettings.FromEmail;
+            message.From = $"{_emailSettings.FromName} <{_emailSettings.FromEmail}>";
             message.To.Add(toEmail);
             message.Subject = subject;
             message.HtmlBody = htmlContent;
 
-            if (!string.IsNullOrEmpty(plainTextContent))
-            {
-                message.TextBody = plainTextContent;
-            }
-
             await _resend.EmailSendAsync(message);
-
             _logger.LogInfo("Email sent successfully via Resend to {Email}: {Subject}", toEmail, subject);
             return true;
         }
