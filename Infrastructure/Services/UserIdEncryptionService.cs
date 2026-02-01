@@ -3,20 +3,42 @@ using Microsoft.AspNetCore.DataProtection;
 
 namespace Infrastructure.Services;
 
-/// <summary>
-/// Encrypts and decrypts user IDs for email confirmation links
-/// Uses ASP.NET Core Data Protection API for secure, time-limited encryption
-/// </summary>
 public class UserIdEncryptionService : IUserIdEncryptionService
 {
-    private readonly IDataProtector _protector;
-
     public UserIdEncryptionService(IDataProtectionProvider dataProtectionProvider)
     {
-        // Create a protector specific to email confirmation
-        // This ensures tokens are purpose-limited
-        _protector = dataProtectionProvider.CreateProtector("EmailConfirmation.UserId");
+        // DataProtectionProvider kept for DI compatibility but no longer used
     }
+
+    public string FormatUserId(Guid userId)
+    {
+        return userId.ToString("N").ToUpperInvariant();
+    }
+
+    public Guid UnformatUserId(string formattedUserId)
+    {
+        if (string.IsNullOrWhiteSpace(formattedUserId))
+        {
+            throw new FormatException("User ID cannot be empty");
+        }
+
+        if (Guid.TryParse(formattedUserId, out var userId))
+        {
+            return userId;
+        }
+
+        throw new FormatException("Invalid user ID format. The confirmation link may be corrupted.");
+    }
+
+    #region Legacy Encryption Methods (Commented Out)
+    /*
+    private readonly IDataProtector _protector;
+
+    // Old constructor with encryption
+    // public UserIdEncryptionService(IDataProtectionProvider dataProtectionProvider)
+    // {
+    //     _protector = dataProtectionProvider.CreateProtector("EmailConfirmation.UserId");
+    // }
 
     public string Encrypt(Guid userId)
     {
@@ -59,4 +81,6 @@ public class UserIdEncryptionService : IUserIdEncryptionService
               "Failed to decrypt user ID. This link is invalid.", ex);
         }
     }
+    */
+    #endregion
 }

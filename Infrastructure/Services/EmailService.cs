@@ -24,9 +24,9 @@ public class EmailService : IEmailService
         _logger = logger;
     }
 
-    public async Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string encryptedUserId, string token)
+    public async Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string formattedUserId, string token)
     {
-        var confirmationUrl = $"{_emailSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(encryptedUserId)}&token={Uri.EscapeDataString(token)}";
+        var confirmationUrl = $"{_emailSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(formattedUserId)}&token={Uri.EscapeDataString(token)}";
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },

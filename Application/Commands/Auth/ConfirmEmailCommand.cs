@@ -17,7 +17,7 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
     public string AltToks { get; set; }
 
     [JsonIgnore]
-    public string EncryptedUserId => AltToks;
+    public string UnformattedUserId => AltToks;
 
     [Required]
     public string Token { get; set; }
@@ -83,7 +83,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     public async Task<ConfirmEmailResult> Handle(ConfirmEmailCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Email confirmation attempt");
-        var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.EncryptedUserId, request.Token);
+        var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.UnformattedUserId, request.Token);
 
         // Generate authentication tokens for auto-login
         var accessToken = _tokenService.GenerateAccessToken(

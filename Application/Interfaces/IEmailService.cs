@@ -2,7 +2,7 @@ namespace Application.Interfaces;
 
 public interface IEmailService
 {
-    Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string encryptedUserId, string token);
+    Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string formattedUserId, string token);
     Task<bool> SendPasswordResetAsync(string toEmail, string firstName, string token);
     Task<bool> SendPasswordResetConfirmationAsync(string toEmail, string firstName);
     Task<bool> SendWelcomeEmailAsync(string toEmail, string firstName);

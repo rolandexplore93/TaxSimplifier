@@ -105,8 +105,8 @@ public class IdentityService : IUserIdentityService
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
-        var encryptedUserId = _encryptionService.Encrypt(user.Id);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
+        var formattedUserId = _encryptionService.FormatUserId(user.Id);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, formattedUserId, encodedToken);
 
         return user.Id;
     }
@@ -183,9 +183,21 @@ public class IdentityService : IUserIdentityService
         return null;
     }
 
-    public async Task<UserDto> ConfirmUserEmailAsync(string encryptedUserId, string token)
+    public async Task<UserDto> ConfirmUserEmailAsync(string formattedUserId, string token)
     {
-        var userId = _encryptionService.Decrypt(encryptedUserId);
+        Guid userId;
+        try
+        {
+            userId = _encryptionService.UnformatUserId(formattedUserId);
+        }
+        catch (FormatException)
+        {
+            throw new DomainException(
+                userMessage: "Sorry, we couldn’t confirm your email yet. Please login in again to request a new verification email and activate your account.",
+                logMessage: $"Email confirmation failed: Invalid user ID format: {formattedUserId}",
+                errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED",
+                statusCode: StatusCodes.BadRequestExceptionCode);
+        }
 
         try
         {
@@ -260,11 +272,11 @@ public class IdentityService : IUserIdentityService
                 ReferralCode = user.ReferralCode
             };
         }
-        catch (System.Security.Cryptography.CryptographicException)
+        catch (Exception ex) when (ex is not DomainException)
         {
             throw new DomainException(
                 userMessage: "Email confirmation failed. Invalid confirmation link",
-                logMessage: $"Email confirmation failed: Invalid encryption for user {userId}",
+                logMessage: $"Email confirmation failed for user {userId}: {ex.Message}",
                 errorCode: "AUTH_EMAIL_CONFIRMATION_FAILED");
         }
     }
@@ -315,8 +327,8 @@ public class IdentityService : IUserIdentityService
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
-        var encryptedUserId = _encryptionService.Encrypt(user.Id);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
+        var formattedUserId = _encryptionService.FormatUserId(user.Id);
+        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, formattedUserId, encodedToken);
         user.LastEmailConfirmationSentAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
     }
@@ -547,8 +559,8 @@ public class IdentityService : IUserIdentityService
         {
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
-            var encryptedUserId = _encryptionService.Encrypt(user.Id);
-            await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, encryptedUserId, encodedToken);
+            var formattedUserId = _encryptionService.FormatUserId(user.Id);
+            await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, formattedUserId, encodedToken);
         }
 
         return user.Id;
@@ -611,8 +623,8 @@ public class IdentityService : IUserIdentityService
 
             var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
             var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
-            var encryptedUserId = _encryptionService.Encrypt(user.Id);
-            await _emailService.SendEmailConfirmationAsync(email, user.FirstName, encryptedUserId, encodedToken);
+            var formattedUserId = _encryptionService.FormatUserId(user.Id);
+            await _emailService.SendEmailConfirmationAsync(email, user.FirstName, formattedUserId, encodedToken);
         }
 
         if (!string.IsNullOrWhiteSpace(tin) && tin != user.TIN)
