@@ -275,4 +275,59 @@ public static class DomainUtil
             _ => BillingPlan.PayOnce
         };
     }
+
+    /// <summary>
+    /// Maps SubscriptionStatus enum to a user-friendly display string
+    /// </summary>
+    public static string GetSubscriptionStatusDisplayName(SubscriptionStatus status)
+    {
+        return status switch
+        {
+            SubscriptionStatus.Active => "Active",
+            SubscriptionStatus.FreeTrial => "Free Trial",
+            SubscriptionStatus.Pause => "Paused",
+            SubscriptionStatus.Expired => "Expired",
+            SubscriptionStatus.Paused_FreeTrialExpired => "Free Trial Expired",
+            SubscriptionStatus.Paused_PaymentDue => "Payment Due",
+            SubscriptionStatus.Paused_PlanUpgradeRequired => "Plan Upgrade Required",
+            SubscriptionStatus.Terminated_NoPaymentMade => "Terminated - No Payment",
+            SubscriptionStatus.Terminated_NoUpgradingPaymentMade => "Terminated - No Upgrade Payment",
+            SubscriptionStatus.Terminated => "Terminated",
+            _ => "Unknown"
+        };
+    }
+
+    /// <summary>
+    /// Maps TaxFilingStatus enum to a user-friendly display string
+    /// </summary>
+    public static string GetTaxFilingStatusDisplayName(TaxFilingStatus status)
+    {
+        return status switch
+        {
+            TaxFilingStatus.NotStarted => "Not Started",
+            TaxFilingStatus.BookkeepingOngoing => "Bookkeeping Ongoing",
+            TaxFilingStatus.IncomeExpenseReconciliation => "Income/Expense Reconciliation",
+            TaxFilingStatus.FinancialStatementPreparation => "Financial Statement Preparation",
+            TaxFilingStatus.TaxFilingInprogress => "Tax Filing In Progress",
+            TaxFilingStatus.InvoiceSentToTaxPayer => "Invoice Sent",
+            TaxFilingStatus.InvoicePaidByTaxPayer => "Invoice Paid",
+            TaxFilingStatus.AwaitingTaxClearance => "Awaiting Tax Clearance",
+            TaxFilingStatus.TaxFilingCompleted => "Completed",
+            _ => "Unknown"
+        };
+    }
+
+    /// <summary>
+    /// Maps ClearedForTaxFiling enum to a user-friendly display string
+    /// </summary>
+    public static string GetClearedForTaxFilingDisplayName(ClearedForTaxFiling status)
+    {
+        return status switch
+        {
+            ClearedForTaxFiling.NotCleared => "Not Cleared",
+            ClearedForTaxFiling.OnHold => "On Hold",
+            ClearedForTaxFiling.Cleared => "Cleared",
+            _ => "Unknown"
+        };
+    }
 }

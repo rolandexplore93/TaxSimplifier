@@ -1,7 +1,9 @@
 using Application.Interfaces;
+using Domain.Aggregations;
 using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Persistence;
+using Infrastructure.Persistence.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
@@ -94,6 +96,54 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
                 (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
                 (categoryGroup == TaxCategoryName.CIT_Company && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 6000))
             .AnyAsync();
+    }
+
+    /// <summary>
+    /// Gets paginated tax filing cases with related entities for TEL/Admin view.
+    /// Uses optimized single query with joins to avoid N+1 problems.
+    /// Only returns cases with Active or FreeTrial subscription status.
+    /// </summary>
+    public async Task<(IEnumerable<TaxFilingCaseDetailView> items, int totalCount)> GetTaxFilingCasesPagedAsync(
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = from tfc in _dbContext.Set<TaxFilingCase>().AsNoTracking()
+                    join sub in _dbContext.Set<Subscription>().AsNoTracking() on tfc.SubscriptionId equals sub.Id
+                    join fmt in _dbContext.Set<FMTClass>().AsNoTracking() on tfc.FMTClassId equals fmt.Id
+                    join user in _dbContext.Set<ApplicationIdentityUser>().AsNoTracking() on tfc.UserId equals user.Id
+                    join assignedUser in _dbContext.Set<ApplicationIdentityUser>().AsNoTracking() on tfc.AssignedTo equals assignedUser.Id into assignedJoin
+                    from assigned in assignedJoin.DefaultIfEmpty()
+                    where sub.SubscriptionStatus == SubscriptionStatus.Active ||
+                          sub.SubscriptionStatus == SubscriptionStatus.FreeTrial
+                    orderby tfc.CreatedAt descending
+                    select new TaxFilingCaseDetailView
+                    {
+                        TaxFilingCaseId = tfc.Id,
+                        InternalReferenceNo = tfc.InternalReferenceNo,
+                        UserId = tfc.UserId,
+                        ClientFirstName = user.FirstName ?? string.Empty,
+                        ClientLastName = user.LastName ?? string.Empty,
+                        TaxCategoryName = fmt.TaxCategoryName,
+                        FMTClassName = fmt.ClassName,
+                        TaxYear = tfc.TaxYear,
+                        SubscriptionStatus = sub.SubscriptionStatus,
+                        TaxFilingStatus = tfc.TaxFilingStatus,
+                        ClearedForTaxFiling = tfc.ClearedForTaxFiling,
+                        AssignedToUserId = tfc.AssignedTo,
+                        AssignedToFirstName = assigned != null ? assigned.FirstName : null,
+                        AssignedToLastName = assigned != null ? assigned.LastName : null,
+                        CreatedAt = tfc.CreatedAt
+                    };
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
     }
 
     /// <summary>

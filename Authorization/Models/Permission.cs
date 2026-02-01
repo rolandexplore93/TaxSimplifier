@@ -73,6 +73,11 @@ public static class RolePermissions
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
 
+                // TaxFilingCases
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxFilingCases),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxFilingCases),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxFilingCases),
+
                 // TaxCategory
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxCategory),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxCategory),
@@ -174,19 +179,19 @@ public static class RolePermissions
             {
                 new(AuthorizationMethod.Update, AuthorizationResource.Users),
                 
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles), // Own profile
-                new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles), // Own profile
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles),
 
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns), // Own returns
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns), // Own returns
-                new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns), // Own returns
-                new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns), // Own returns
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns),
 
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments), // Own documents
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments), // Own documents
-                new(AuthorizationMethod.Delete, AuthorizationResource.TaxDocuments), // Own documents
-                new(AuthorizationMethod.Read, AuthorizationResource.Payments), // Own payments
-                new(AuthorizationMethod.Write, AuthorizationResource.Payments) // Own payments
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TaxDocuments),
+                new(AuthorizationMethod.Read, AuthorizationResource.Payments),
+                new(AuthorizationMethod.Write, AuthorizationResource.Payments)
             }
         },
 
@@ -205,7 +210,10 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.Reports),
                 new(AuthorizationMethod.Execute, AuthorizationResource.Reports),
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxExperts),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxExperts)
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxExperts),
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxFilingCases),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxFilingCases),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxFilingCases)
             }
         },
 

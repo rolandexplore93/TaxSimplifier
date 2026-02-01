@@ -1,3 +1,4 @@
+using Domain.Aggregations;
 using Domain.Entities;
 
 namespace Application.Interfaces;
@@ -12,6 +13,10 @@ public interface ITaxFilingCaseRepository : IRepositoryCrud<TaxFilingCase, Guid>
     Task<IEnumerable<TaxFilingCase>> GetAllCasesAsync();
     Task<bool> HasTaxPlanForTinAsync(Guid userId, int taxYear, string tin);
     Task<bool> HasTaxPlanInCategoryAsync(Guid userId, int taxYear, string categoryGroup);
+    Task<(IEnumerable<TaxFilingCaseDetailView> items, int totalCount)> GetTaxFilingCasesPagedAsync(
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Validates if user can create a new tax plan based on category rules:

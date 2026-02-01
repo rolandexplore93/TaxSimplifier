@@ -17,6 +17,7 @@ public enum AuthorizationResource
     TaxCalculations = 13,
     TaxCategory = 14,
     FMTClass = 15,
+    TaxFilingCases = 16,
 
     // Identification
     TIN = 20,
