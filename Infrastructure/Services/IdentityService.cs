@@ -126,7 +126,7 @@ public class IdentityService : IUserIdentityService
             if (hoursSinceCreation < TimeSpan.FromHours(24))
             {
                 throw new DomainException(
-                    userMessage: "Please verify your email address to activate your account. Check your inbox or spam folder for the confirmation email you received when you created your account.",
+                    userMessage: "Please verify your email address and activate your account. Check your inbox and spam folder for the verification email sent to you in the last 24 hours.",
                     logMessage: $"Unconfirmed email login attempt: {email}",
                     errorCode: "AUTH_EMAIL_NOT_CONFIRMED",
                     statusCode: 401);
@@ -134,8 +134,8 @@ public class IdentityService : IUserIdentityService
             else
             {
                 throw new DomainException(
-                    userMessage: "Your email address has not been verified. Please request a new confirmation email to activate your account.",
-                    logMessage: $"Login blocked: Email not confirmed for {email}",
+                    userMessage: "Your email address has not been verified. Please request a new verification email and activate your account.",
+                    logMessage: $"Login denied: Email not confirmed for {email}",
                     errorCode: "AUTH_REQUIRES_RESEND_CONFIRMATION_EMAIL",
                     statusCode: 401);
             }
@@ -289,7 +289,6 @@ public class IdentityService : IUserIdentityService
                 errorCode: "EMAIL_ALREADY_CONFIRMED");
         }
 
-        // Check cooldown period (5 minutes)
         if (user.LastEmailConfirmationSentAt.HasValue)
         {
             var timeSinceLastSent = DateTime.UtcNow - user.LastEmailConfirmationSentAt.Value;
@@ -297,12 +296,16 @@ public class IdentityService : IUserIdentityService
 
             if (timeSinceLastSent < tokenLifespan)
             {
-                var cooldownMinutes = 5;
-                if (timeSinceLastSent.TotalMinutes < cooldownMinutes)
+                var timeLeftOnToken = tokenLifespan - timeSinceLastSent;
+                var cooldownHours = (int)timeLeftOnToken.Hours;
+                var cooldownMinutes = (int)timeLeftOnToken.Minutes;
+                var cooldownTotalMinutes = (int)timeLeftOnToken.TotalMinutes;
+
+                if (cooldownTotalMinutes > 0)
                 {
-                    var minutesRemaining = cooldownMinutes - (int)timeSinceLastSent.TotalMinutes;
                     throw new DomainException(
-                        userMessage: $"A confirmation email was recently sent. Please check your inbox and spam messages or try again in {minutesRemaining} minute{(minutesRemaining != 1 ? "s" : "")}",
+                        userMessage: $"Verification email was recently sent. Please check your inbox and spam messages or try again in { (cooldownHours > 0 ? $"{cooldownHours} hour{(cooldownHours > 1 ? "s" : "")} {(cooldownMinutes > 0 ? $"and {cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}" : "")}"
+                        : $"{cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}") }.",
                         logMessage: $"Email confirmation cooldown active for {email}. Last sent: {user.LastEmailConfirmationSentAt}",
                         errorCode: "EMAIL_CONFIRMATION_COOLDOWN",
                         statusCode: StatusCodes.TooManyRequestsExceptionCode);

@@ -50,6 +50,23 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<TaxFilingCase>> GetByAssignedToAsync(Guid assignedToUserId)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.AssignedTo == assignedToUserId)
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+    }
+
+    public async Task<IEnumerable<TaxFilingCase>> GetAllCasesAsync()
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .OrderByDescending(x => x.CreatedAt)
+            .ToListAsync();
+    }
+
     public async Task<bool> HasTaxPlanForTinAsync(Guid userId, int taxYear, string tin)
     {
         return await _dbSet

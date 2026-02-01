@@ -33,60 +33,63 @@ public class DevAuthBypassMiddleware
     {
         if (_environment.IsProduction())
         {
-            _logger.LogWarning("DevAuthBypassMiddleware attempted to run in Production! Skipping.");
+            _logger.LogWarning("Skipping DevAuthBypassMiddleware in Production.");
+            //await _next(context);
+            //return;
+        }
+        else
+        {
+            if (!_settings.Enabled)
+            {
+                await _next(context);
+                return;
+            }
+            if (context.User.Identity?.IsAuthenticated == true)
+            {
+                await _next(context);
+                return;
+            }
+            if (_settings.UserId == Guid.Empty)
+            {
+                _logger.LogWarning("DevAuthBypass: UserId is not configured. Skipping bypass.");
+                await _next(context);
+                return;
+            }
+
+            var user = await userIdentityService.GetUserByIdAsync(_settings.UserId);
+            if (user == null)
+            {
+                _logger.LogWarning("DevAuthBypass: User {UserId} not found in database. Skipping bypass.", _settings.UserId);
+                await _next(context);
+                return;
+            }
+
+            var claims = new List<Claim>
+            {
+                new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
+                new(ClaimTypes.Email, user.Email),
+                new(ClaimTypes.GivenName, user.FirstName),
+                new(ClaimTypes.Surname, user.LastName),
+                new("uid", user.UserId.ToString())
+            };
+
+            foreach (var role in user.Roles)
+            {
+                claims.Add(new Claim(ClaimTypes.Role, role));
+            }
+
+            var identity = new ClaimsIdentity(claims, "DevBypass");
+            var principal = new ClaimsPrincipal(identity);
+
+            context.User = principal;
+
+            _logger.LogDebug(
+                "DevAuthBypass: Authenticated as {Email} ({UserId}) with roles [{Roles}]",
+                user.Email,
+                user.UserId,
+                string.Join(", ", user.Roles));
+
             await _next(context);
-            return;
         }
-        if (!_settings.Enabled)
-        {
-            await _next(context);
-            return;
-        }
-        if (context.User.Identity?.IsAuthenticated == true)
-        {
-            await _next(context);
-            return;
-        }
-        if (_settings.UserId == Guid.Empty)
-        {
-            _logger.LogWarning("DevAuthBypass: UserId is not configured. Skipping bypass.");
-            await _next(context);
-            return;
-        }
-
-        var user = await userIdentityService.GetUserByIdAsync(_settings.UserId);
-        if (user == null)
-        {
-            _logger.LogWarning("DevAuthBypass: User {UserId} not found in database. Skipping bypass.", _settings.UserId);
-            await _next(context);
-            return;
-        }
-
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, user.UserId.ToString()),
-            new(ClaimTypes.Email, user.Email),
-            new(ClaimTypes.GivenName, user.FirstName),
-            new(ClaimTypes.Surname, user.LastName),
-            new("uid", user.UserId.ToString())
-        };
-
-        foreach (var role in user.Roles)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, role));
-        }
-
-        var identity = new ClaimsIdentity(claims, "DevBypass");
-        var principal = new ClaimsPrincipal(identity);
-
-        context.User = principal;
-
-        _logger.LogDebug(
-            "DevAuthBypass: Authenticated as {Email} ({UserId}) with roles [{Roles}]",
-            user.Email,
-            user.UserId,
-            string.Join(", ", user.Roles));
-
-        await _next(context);
     }
 }

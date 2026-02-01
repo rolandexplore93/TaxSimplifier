@@ -136,7 +136,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
         {
             _logger.LogError(context.Exception, null);
         }
-
+        _logger.LogError("An unexpected error occurred: {Message}", context.Exception.Message);
         string message = "Something went wrong, an unknown error occurred, please try again later.";
 
         var responseBody = new BaseResponse<object>(false, message, null, null, "INTERNAL_SERVER_ERROR");

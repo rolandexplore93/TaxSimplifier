@@ -1,8 +1,11 @@
 ﻿using Application.Commands.Auth;
 using Application.Common.Logging;
+using Application.DTOs.Dashboard;
 using Application.DTOs.User;
 using Application.Queries.Auth;
+using Application.Queries.Dashboard;
 using Application.Services.Identity;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -235,30 +238,6 @@ public class AuthController : ControllerBase
     }
 
     /// <summary>
-    /// Get current authenticated user details
-    /// </summary>
-    [Authorize]
-    [HttpGet("me")]
-    public async Task<ActionResult<BaseResponse<UserDto>>> GetCurrentUser()
-    {
-        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        if (string.IsNullOrEmpty(userId))
-        {
-            return Unauthorized(new BaseResponse<UserDto>(false, "User not authenticated", null));
-        }
-
-        var query = new GetCurrentUserQuery { UserId = Guid.Parse(userId) };
-        var result = await _mediator.Send(query);
-
-        if (result == null)
-        {
-            return NotFound(new BaseResponse<UserDto>(false, "User not found", null));
-        }
-
-        return Ok(new BaseResponse<UserDto>(true, "User details retrieved successfully", result));
-    }
-
-    /// <summary>
     /// Enable two-factor authentication (Get QR code)
     /// </summary>
     [Authorize]
@@ -330,5 +309,71 @@ public class AuthController : ControllerBase
         }
 
         return BadRequest(new BaseResponse<object>(false, "Invalid verification code or 2FA not enabled", null));
+    }
+
+    /// <summary>
+    /// Get current authenticated user details
+    /// </summary>
+    [Authorize]
+    [HttpGet("me")]
+    public async Task<ActionResult<BaseResponse<UserDto>>> GetCurrentUser()
+    {
+        var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        if (string.IsNullOrEmpty(userId))
+        {
+            return Unauthorized(new BaseResponse<UserDto>(false, "User not authenticated", null));
+        }
+
+        var query = new GetCurrentUserQuery { UserId = Guid.Parse(userId) };
+        var result = await _mediator.Send(query);
+
+        if (result == null)
+        {
+            return NotFound(new BaseResponse<UserDto>(false, "User not found", null));
+        }
+
+        return Ok(new BaseResponse<UserDto>(true, "User details retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Get dashboard data based on user's role
+    /// </summary>
+    /// <remarks>
+    /// Returns role-specific dashboard data:
+    /// - TaxPayer: Summary of their own tax filings
+    /// - TaxExpert: Summary of filings assigned to them
+    /// - TaxExpertLead: Personal assignments, overall filing requests, and team performance metrics
+    /// </remarks>
+    [Authorize]
+    [HttpGet("dashboard")]
+    [ProducesResponseType(typeof(BaseResponse<TaxPayerDashboardResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<TaxExpertDashboardResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(BaseResponse<TaxExpertLeadDashboardResult>), StatusCodes.Status200OK)]
+    public async Task<ActionResult<BaseResponse<object>>> GetDashboard()
+    {
+        var roles = User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+
+        // Priority: TaxExpertLead > TaxExpert > TaxPayer
+        // If user has multiple roles, return dashboard for highest priority role
+        if (roles.Contains(UserRole.TaxExpertLead.ToString()))
+        {
+            var result = await _mediator.Send(new GetTaxExpertLeadDashboardQuery());
+            return Ok(new BaseResponse<TaxExpertLeadDashboardResult>(true, "Dashboard retrieved successfully", result));
+        }
+
+        if (roles.Contains(UserRole.TaxExpert.ToString()))
+        {
+            var result = await _mediator.Send(new GetTaxExpertDashboardQuery());
+            return Ok(new BaseResponse<TaxExpertDashboardResult>(true, "Dashboard retrieved successfully", result));
+        }
+
+        if (roles.Contains(UserRole.TaxPayer.ToString()))
+        {
+            var result = await _mediator.Send(new GetTaxPayerDashboardQuery());
+            return Ok(new BaseResponse<TaxPayerDashboardResult>(true, "Dashboard retrieved successfully", result));
+        }
+
+        // For other roles (Admin, Support, Developer, Sales), return a generic message
+        return Ok(new BaseResponse<object>(true, "Dashboard not available for your role", new { DashboardType = "Unsupported" }));
     }
 }
