@@ -5,6 +5,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using AutoMapper;
 using Domain.Entities;
+using Domain.Enums;
 using Infrastructure.Extensions;
 using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
@@ -427,34 +428,34 @@ public class IdentityService : IUserIdentityService
         };
     }
 
-    public async Task<UserDto?> GetUserByEmailAsync(string email)
-    {
-        var user = await _userManager.FindByEmailAsync(email);
-        if (user == null)
-        {
-            return null;
-        }
+    //public async Task<UserDto?> GetUserByEmailAsync(string email)
+    //{
+    //    var user = await _userManager.FindByEmailAsync(email);
+    //    if (user == null)
+    //    {
+    //        return null;
+    //    }
 
-        var roles = await _userManager.GetRolesAsync(user);
+    //    var roles = await _userManager.GetRolesAsync(user);
 
-        return new UserDto
-        {
-            UserId = user.Id,
-            FirstName = user.FirstName,
-            LastName = user.LastName,
-            Email = user.Email,
-            PhoneNumber = user.GetFullPhoneNumberWithPlus(),
-            EmailConfirmed = user.EmailConfirmed,
-            PhoneNumberConfirmed = user.PhoneNumberConfirmed,
-            TwoFactorEnabled = user.TwoFactorEnabled,
-            FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
-            Roles = roles.ToList(),
-            CreatedAt = user.CreatedAt,
-            IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
-            TIN = user.TIN,
-            NIN = user.NIN
-        };
-    }
+    //    return new UserDto
+    //    {
+    //        UserId = user.Id,
+    //        FirstName = user.FirstName,
+    //        LastName = user.LastName,
+    //        Email = user.Email,
+    //        PhoneNumber = user.GetFullPhoneNumberWithPlus(),
+    //        EmailConfirmed = user.EmailConfirmed,
+    //        PhoneNumberConfirmed = user.PhoneNumberConfirmed,
+    //        TwoFactorEnabled = user.TwoFactorEnabled,
+    //        FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
+    //        Roles = roles.ToList(),
+    //        CreatedAt = user.CreatedAt,
+    //        IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
+    //        TIN = user.TIN,
+    //        NIN = user.NIN
+    //    };
+    //}
 
     public async Task<IEnumerable<UserDto>> GetAllUsersAsync()
     {
@@ -488,8 +489,6 @@ public class IdentityService : IUserIdentityService
         return userDtos;
     }
 
-    // ========== USER MANAGEMENT METHODS ==========
-
     public async Task<Guid> CreateUserWithRoleAsync(
         string email,
         string password,
@@ -500,13 +499,23 @@ public class IdentityService : IUserIdentityService
         string role,
         bool skipEmailConfirmation = false)
     {
+        if (!Enum.GetNames(typeof(UserRole)).Contains(role))
+        {
+            throw new DomainException(
+                userMessage: "Invalid role specified for user",
+                logMessage: $"User creation failed. Invalid role: {role}",
+                errorCode: "INVALID_USER_ROLE",
+                statusCode: 400);
+        }
+
         var existingUser = await _userManager.FindByEmailAsync(email);
         if (existingUser != null)
         {
             throw new DomainException(
                 userMessage: "An account with this email already exists",
                 logMessage: $"User creation failed. Email: {email} already exists",
-                errorCode: "USER_EMAIL_EXISTS");
+                errorCode: "USER_EMAIL_EXISTS",
+                statusCode: 409);
         }
 
         var existingPhoneUser = _userManager.Users
@@ -517,7 +526,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
                 logMessage: $"User creation failed. Phone: +{countryCode}{phoneNumber} already exists",
-                errorCode: "USER_PHONE_EXISTS");
+                errorCode: "USER_PHONE_EXISTS",
+                statusCode: 409);
         }
 
         var user = new ApplicationIdentityUser
@@ -541,7 +551,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to create user account. Please try again or contact support",
                 logMessage: $"User creation failed for {email}. Identity errors: {errors}",
-                errorCode: "USER_CREATION_FAILED");
+                errorCode: "USER_CREATION_FAILED",
+                statusCode: 500);
         }
 
         if (!await _roleManager.RoleExistsAsync(role))
@@ -649,7 +660,8 @@ public class IdentityService : IUserIdentityService
                 throw new DomainException(
                     userMessage: "Request update failed. Please try again",
                     logMessage: $"User update failed for {userId}. Identity errors: {errors}",
-                    errorCode: "USER_UPDATE_FAILED");
+                    errorCode: "USER_UPDATE_FAILED",
+                    statusCode: 500);
             }
         }
     }
@@ -677,7 +689,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Failed to deactivate user account. Please try again",
                 logMessage: $"User deactivation failed for {userId}. Identity errors: {errors}",
-                errorCode: "USER_DEACTIVATION_FAILED");
+                errorCode: "USER_DEACTIVATION_FAILED",
+                statusCode: 500);
         }
     }
 
@@ -687,7 +700,7 @@ public class IdentityService : IUserIdentityService
         if (user == null)
         {
             throw new DomainException(
-                userMessage: "Unable to assign role. User account not found",
+                userMessage: "User account not found",
                 logMessage: $"Role assignment attempted for non-existent user: {userId}",
                 errorCode: "USER_NOT_FOUND",
                 statusCode: 404);
@@ -696,7 +709,7 @@ public class IdentityService : IUserIdentityService
         if (!await _roleManager.RoleExistsAsync(roleName))
         {
             throw new DomainException(
-                userMessage: $"Unable to assign role. Role '{roleName}' does not exist",
+                userMessage: $"Role '{roleName}' does not exist",
                 logMessage: $"Role assignment failed. Role '{roleName}' not found",
                 errorCode: "ROLE_NOT_FOUND",
                 statusCode: 404);
@@ -710,7 +723,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Failed to assign role to user. Please try again",
                 logMessage: $"Add user {userId} to role {roleName} failed. Identity errors: {errors}",
-                errorCode: "ROLE_ASSIGNMENT_FAILED");
+                errorCode: "ROLE_ASSIGNMENT_FAILED",
+                statusCode: 500);
         }
     }
 
@@ -720,7 +734,7 @@ public class IdentityService : IUserIdentityService
         if (user == null)
         {
             throw new DomainException(
-                userMessage: "Unable to remove role. User account not found",
+                userMessage: "User account not found",
                 logMessage: $"Role removal attempted for non-existent user: {userId}",
                 errorCode: "USER_NOT_FOUND",
                 statusCode: 404);
@@ -734,7 +748,8 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Failed to remove role from user. Please try again",
                 logMessage: $"Remove user {userId} from role {roleName} failed. Identity errors: {errors}",
-                errorCode: "ROLE_REMOVAL_FAILED");
+                errorCode: "ROLE_REMOVAL_FAILED",
+                statusCode: 500);
         }
     }
 

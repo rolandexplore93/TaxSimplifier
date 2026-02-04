@@ -1,6 +1,9 @@
+using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -8,10 +11,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Roles;
 
-/// <summary>
-/// Command to create a new role
-/// This class now serves as BOTH the DTO and Command (eliminating CreateRoleRequest duplication)
-/// </summary>
 [Authorize(AuthorizationMethod.Write, AuthorizationResource.Roles)]
 public class CreateRoleCommand : IRequest<CreateRoleResult>
 {
@@ -21,8 +20,6 @@ public class CreateRoleCommand : IRequest<CreateRoleResult>
     [RegularExpression("^[a-zA-Z0-9_-]+$", ErrorMessage = "Role name can only contain letters, numbers, hyphens, and underscores")]
     public string Name { get; set; }
 
-    [MaxLength(500)]
-    public string? Description { get; set; }
     [JsonIgnore]
     public string? IpAddress { get; set; }
 }
@@ -49,16 +46,38 @@ public class CreateRoleCommandValidator : AbstractValidator<CreateRoleCommand>
 public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, CreateRoleResult>
 {
     private readonly IRoleManagementService _roleManagementService;
+    private readonly ICurrentUserService _currentUserService;
 
-    public CreateRoleCommandHandler(IRoleManagementService roleManagementService)
+    public CreateRoleCommandHandler(
+        IRoleManagementService roleManagementService,
+        ICurrentUserService currentUserService)
     {
         _roleManagementService = roleManagementService;
+        _currentUserService = currentUserService;
     }
 
     public async Task<CreateRoleResult> Handle(CreateRoleCommand request, CancellationToken cancellationToken)
     {
-        var serviceResult = await _roleManagementService.CreateRoleAsync(request.Name);
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var currentUserId = userContext?.UserId ?? throw new DomainException(
+            userMessage: "User not authenticated",
+            logMessage: "AssignTaxExpert: User ID is null",
+            errorCode: "AUTH_USER_NOT_FOUND",
+            statusCode: StatusCodes.UnauthorizedExceptionCode);
 
+        // Only Admin can perform this operation.
+        var checkRoles = new[] { UserRole.Admin.ToString() };
+        var hasRequiredRole = userContext.Roles?.Any(r => checkRoles.Contains(r)) ?? false;
+        if (!hasRequiredRole)
+        {
+            throw new DomainException(
+                userMessage: "Access Denied! You cannot access this resource.",
+                logMessage: $"AssignTaxExpert: User {currentUserId} attempted assignment without TEL or Admin role",
+                errorCode: "INSUFFICIENT_PERMISSIONS",
+                statusCode: StatusCodes.ForbiddenExceptionCode);
+        }
+
+        var serviceResult = await _roleManagementService.CreateRoleAsync(request.Name);
         return new CreateRoleResult
         {
             RoleId = serviceResult.RoleId,

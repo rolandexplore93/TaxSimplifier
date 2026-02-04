@@ -27,10 +27,10 @@ public class RoleManagementService : IRoleManagementService
 
     public async Task<CreateRoleServiceResult> CreateRoleAsync(string name)
     {
-        if (Enum.TryParse<UserRole>(name, out _))
+        if (!Enum.TryParse<UserRole>(name, out _))
         {
             throw new DomainException(
-                userMessage: "Cannot create this role. This is a reserved system role",
+                userMessage: "You cannot create this role. Please contact support for assistance.",
                 logMessage: $"Attempted to create system role: {name}",
                 errorCode: "ROLE_CREATION_FORBIDDEN",
                 statusCode: 403);
@@ -41,7 +41,8 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: $"Role '{name}' already exists",
                 logMessage: $"Role creation failed. Role '{name}' already exists",
-                errorCode: "ROLE_ALREADY_EXISTS");
+                errorCode: "ROLE_ALREADY_EXISTS",
+                statusCode: 409);
         }
 
         var role = new IdentityRole<Guid>
@@ -59,7 +60,8 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Failed to create role. Please try again",
                 logMessage: $"Role creation failed for '{name}'. Identity errors: {errors}",
-                errorCode: "ROLE_CREATION_FAILED");
+                errorCode: "ROLE_CREATION_FAILED",
+                statusCode: 500);
         }
 
         _logger.LogInfo("Role created: {RoleName}", name);
@@ -98,7 +100,8 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: $"Another role with name '{newName}' already exists",
                 logMessage: $"Role update failed. Name '{newName}' already in use",
-                errorCode: "ROLE_NAME_EXISTS");
+                errorCode: "ROLE_NAME_EXISTS",
+                statusCode: 409);
         }
 
         var oldName = role.Name;
@@ -113,7 +116,8 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Failed to update role. Please try again",
                 logMessage: $"Role update failed for '{oldName}'. Identity errors: {errors}",
-                errorCode: "ROLE_UPDATE_FAILED");
+                errorCode: "ROLE_UPDATE_FAILED",
+                statusCode: 500);
         }
 
         _logger.LogInfo("Role updated: {OldName} to {NewName}", oldName, newName);
@@ -146,7 +150,8 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: $"Cannot delete role. {usersInRole.Count} user(s) are assigned to this role. Remove all users first",
                 logMessage: $"Role deletion failed. Role '{role.Name}' has {usersInRole.Count} users",
-                errorCode: "ROLE_HAS_USERS");
+                errorCode: "ROLE_HAS_USERS",
+                statusCode: 409);
         }
 
         var result = await _roleManager.DeleteAsync(role);

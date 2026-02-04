@@ -23,7 +23,7 @@ public interface IUserIdentityService
     
     // User queries
     Task<UserDto?> GetUserByIdAsync(Guid userId);
-    Task<UserDto?> GetUserByEmailAsync(string email);
+    //Task<UserDto?> GetUserByEmailAsync(string email);
     Task<IEnumerable<UserDto>> GetAllUsersAsync();
     
     // User management operations

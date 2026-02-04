@@ -70,6 +70,11 @@ public class Program
                     ProtectedPaths = RateLimitedEndpoints.All
                 })
                 .AddControllers(options => { options.Filters.Add<ExceptionFilter>(); })
+                .AddJsonOptions(options =>
+                {
+                    // Configure JSON serialization to use string values for enums
+                    options.JsonSerializerOptions.Converters.Add(new System.Text.Json.Serialization.JsonStringEnumConverter());
+                })
                 .ConfigureApiBehaviorOptions(options =>
                 {
                     // DISABLE automatic ModelState validation
@@ -92,6 +97,9 @@ public class Program
                     Version = "v1",
                     Description = "FileMyTax Management API"
                 });
+
+                // Use string values for enums in Swagger UI
+                options.UseInlineDefinitionsForEnums();
 
                 // JWT Bearer authentication configuration for Swagger
                 options.AddSecurityDefinition("Bearer", new Microsoft.OpenApi.Models.OpenApiSecurityScheme

@@ -1,7 +1,10 @@
 using Application.Common.Logging;
+using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -9,10 +12,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Users;
 
-/// <summary>
-/// Command to create a new user with specific role (Admin/Staff operation)
-/// This is different from RegisterUserCommand which creates TaxPayer users only
-/// </summary>
 [Authorize(AuthorizationMethod.Write, AuthorizationResource.Users)]
 public class CreateUserCommand : IRequest<CreateUserResult>
 {
@@ -44,8 +43,12 @@ public class CreateUserCommand : IRequest<CreateUserResult>
     [MaxLength(5)]
     public string? CountryCode { get; set; }
 
+    /// <summary>
+    /// Admin role cannot be assigned through this endpoint.
+    /// </summary>
     [Required(ErrorMessage = "Role is required")]
-    public string Role { get; set; } = string.Empty;
+    [JsonConverter(typeof(JsonStringEnumConverter))]
+    public UserRole Role { get; set; }
 
     /// <summary>
     /// If true, email confirmation is not required (for staff accounts)
@@ -66,14 +69,14 @@ public class CreateUserResult
 
 public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
 {
-    private static readonly string[] AllowedRoles = new[]
+    private static readonly UserRole[] AllowedRoles = new[]
     {
-        "TaxPayer",
-        "TaxExpertLead",
-        "TaxExpert",
-        "Sales",
-        "Developer",
-        "Support"
+        UserRole.TaxPayer,
+        UserRole.TaxExpertLead,
+        UserRole.TaxExpert,
+        UserRole.Sales,
+        UserRole.Developer,
+        UserRole.Support
     };
 
     public CreateUserCommandValidator()
@@ -117,9 +120,10 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .WithMessage("Country code must be 1-4 digits");
 
         RuleFor(x => x.Role)
-            .NotEmpty()
+            .IsInEnum()
+            .WithMessage("Invalid role specified")
             .Must(role => AllowedRoles.Contains(role))
-            .WithMessage($"Role must be one of: {string.Join(", ", AllowedRoles)}. Admin role cannot be assigned through this endpoint.");
+            .WithMessage($"Role must be one of: {string.Join(", ", AllowedRoles.Select(r => r.ToString()))}. Admin role cannot be assigned through this endpoint.");
     }
 }
 
@@ -127,24 +131,41 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly ICurrentUserService _currentUserService;
 
     public CreateUserCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        ICurrentUserService currentUserService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _currentUserService = currentUserService;
     }
 
     public async Task<CreateUserResult> Handle(CreateUserCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Creating user with email: {Email}, Role: {Role}", request.Email, request.Role);
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var currentUserId = userContext?.UserId ?? throw new DomainException(
+            userMessage: "User not authenticated",
+            logMessage: "CreateUser: User ID is null",
+            errorCode: "AUTH_USER_NOT_FOUND",
+            statusCode: StatusCodes.UnauthorizedExceptionCode);
 
-        var existingUser = await _userIdentityService.GetUserByEmailAsync(request.Email);
-        if (existingUser != null)
+        // Only Admin can perform this operation.
+        var checkRoles = new[] { UserRole.Admin.ToString() };
+        var hasRequiredRole = userContext.Roles?.Any(r => checkRoles.Contains(r)) ?? false;
+        if (!hasRequiredRole)
         {
-            throw new InvalidOperationException("A user with this email already exists");
+            throw new DomainException(
+                userMessage: "Access Denied! You cannot access this resource.",
+                logMessage: $"CreateUser: User {currentUserId} attempted user creation without Admin role",
+                errorCode: "INSUFFICIENT_PERMISSIONS",
+                statusCode: StatusCodes.ForbiddenExceptionCode);
         }
+
+        var roleString = request.Role.ToString();
+        _loggerManager.LogInfo("Creating user with email: {Email}, Role: {Role}", request.Email, roleString);
 
         var userId = await _userIdentityService.CreateUserWithRoleAsync(
             request.Email,
@@ -153,7 +174,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             request.LastName,
             request.PhoneNumber,
             request.CountryCode,
-            request.Role,
+            roleString,
             request.SkipEmailConfirmation
         );
 
@@ -163,14 +184,14 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             throw new InvalidOperationException("User created but unable to retrieve created user");
         }
 
-        _loggerManager.LogInfo("User created successfully: {Email} with role {Role}", request.Email, request.Role);
+        _loggerManager.LogInfo("User created successfully: {Email} with role {Role}", request.Email, roleString);
 
         return new CreateUserResult
         {
             UserId = user.UserId,
             Email = user.Email,
             FullName = $"{user.FirstName} {user.LastName}",
-            Role = request.Role,
+            Role = roleString,
             EmailConfirmed = request.SkipEmailConfirmation || user.EmailConfirmed
         };
     }

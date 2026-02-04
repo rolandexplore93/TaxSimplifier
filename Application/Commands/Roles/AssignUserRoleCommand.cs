@@ -70,24 +70,19 @@ public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleComman
 
         try
         {
-            // Get user
             var user = await _userIdentityService.GetUserByIdAsync(request.UserId);
             if (user == null)
             {
                 _loggerManager.LogWarning("User not found: {UserId}", request.UserId);
                 throw new Exception("User not found");
             }
-
-            // Check if user already has this role
             if (user.Roles.Contains(request.RoleName))
             {
                 _loggerManager.LogInfo("User {UserId} already has role {RoleName}", request.UserId, request.RoleName);
                 throw new Exception($"User already has the {request.RoleName} role");
             }
 
-            // Assign role
             await _userIdentityService.AddUserToRoleAsync(request.UserId, request.RoleName);
-
             _loggerManager.LogInfo("Role {RoleName} assigned successfully to user {UserId}", request.RoleName, request.UserId);
 
             return Unit.Value;
