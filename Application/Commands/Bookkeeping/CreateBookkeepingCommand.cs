@@ -347,12 +347,11 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
                         FileUrl = uploadResult.FileUrl,
                         FileType = fileType,
                         BookkeepingId = bookkeeping.Id,
-                        IsFileDeleted = false,
                         UploadedByUserId = userId,
                         OriginalFileName = request.FileName,
                         FileSizeInBytes = request.FileSizeInBytes,
-                        StorageProvider = "Cloudinary",
-                        CloudinaryPublicId = uploadResult.PublicId,
+                        StorageProvider = _cloudStorageService.ProviderName,
+                        CloudPublicId = uploadResult.PublicId,
                         CreatedAt = DateTime.UtcNow
                     };
 

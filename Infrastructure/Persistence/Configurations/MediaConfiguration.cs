@@ -24,10 +24,6 @@ public class MediaConfiguration : IEntityTypeConfiguration<Media>
         builder.Property(x => x.BookkeepingId)
             .IsRequired();
 
-        builder.Property(x => x.IsFileDeleted)
-            .IsRequired()
-            .HasDefaultValue(false);
-
         builder.Property(x => x.CreatedAt)
             .IsRequired();
 
@@ -43,7 +39,7 @@ public class MediaConfiguration : IEntityTypeConfiguration<Media>
         builder.Property(x => x.StorageProvider)
             .HasMaxLength(50);
 
-        builder.Property(x => x.CloudinaryPublicId)
+        builder.Property(x => x.CloudPublicId)
             .HasMaxLength(200);
 
         // Indexes
@@ -53,15 +49,8 @@ public class MediaConfiguration : IEntityTypeConfiguration<Media>
         builder.HasIndex(x => x.UploadedByUserId)
             .HasDatabaseName("IX_Media_UploadedByUserId");
 
-        builder.HasIndex(x => x.IsFileDeleted)
-            .HasDatabaseName("IX_Media_IsFileDeleted");
-
         builder.HasIndex(x => x.CreatedAt)
            .HasDatabaseName("IX_Media_CreatedAt");
-
-        // Composite indexes
-        builder.HasIndex(x => new { x.BookkeepingId, x.IsFileDeleted })
-            .HasDatabaseName("IX_Media_BookkeepingId_IsFileDeleted");
 
         // Ignore navigation properties
         builder.Ignore(x => x.Bookkeeping);

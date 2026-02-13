@@ -11,7 +11,7 @@ namespace Infrastructure.Services;
 public class CloudinaryService : ICloudStorageService
 {
     private readonly Cloudinary _cloudinary;
-    private readonly CloudinarySettings _settings;
+    private readonly CloudStorageSettings _settings;
     private readonly ILoggerManager _logger;
 
     private static readonly HashSet<string> ImageExtensions = new(StringComparer.OrdinalIgnoreCase)
@@ -19,8 +19,10 @@ public class CloudinaryService : ICloudStorageService
         ".jpg", ".jpeg", ".png", ".gif", ".bmp", ".webp", ".tiff", ".svg"
     };
 
+    public string ProviderName => _settings.Provider;
+
     public CloudinaryService(
-        IOptions<CloudinarySettings> settings,
+        IOptions<CloudStorageSettings> settings,
         ILoggerManager logger)
     {
         _settings = settings.Value;
@@ -72,12 +74,12 @@ public class CloudinaryService : ICloudStorageService
 
     public string BuildBookkeepingProofPath(Guid userId, int taxYear, Guid taxFilingCaseId, Guid bookkeepingId)
     {
-        return $"{_settings.Folder}/users/{userId}/{taxYear}/tax/{taxFilingCaseId}/bookkeeping/{bookkeepingId}/proofs";
+        return $"{_settings.Folder}/u861-{userId}/{taxYear}/{taxFilingCaseId}/bk-{bookkeepingId}";
     }
 
     public string BuildBankStatementPath(Guid userId, int taxYear, Guid taxFilingCaseId)
     {
-        return $"{_settings.Folder}/users/{userId}/{taxYear}/tax/{taxFilingCaseId}/bank-statements";
+        return $"{_settings.Folder}/u861-{userId}/{taxYear}/{taxFilingCaseId}/bs";
     }
 
     private async Task<CloudUploadResult> UploadImageAsync(Stream fileStream, string fileName, string folderPath)

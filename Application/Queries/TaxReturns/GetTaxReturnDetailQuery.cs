@@ -198,9 +198,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         string? fileUrl = null;
         if (entry.IsFileUploaded)
         {
-            var media = await _mediaRepository.FirstOrDefaultAsync(
-                m => m.BookkeepingId == entry.Id && !m.IsFileDeleted,
-                cancellationToken);
+            var media = await _mediaRepository.FirstOrDefaultAsync(m => m.BookkeepingId == entry.Id, cancellationToken);
             fileUrl = media?.FileUrl;
         }
 

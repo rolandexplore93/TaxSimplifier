@@ -57,7 +57,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "User not authenticated",
+            userMessage: "Please login to perform this action",
             logMessage: "DeleteBankStatement: User ID is null",
             errorCode: "AUTH_USER_NOT_FOUND",
             statusCode: StatusCodes.UnauthorizedExceptionCode);
@@ -71,32 +71,26 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
                 errorCode: "BANK_STATEMENT_NOT_FOUND",
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
-
-        // Verify ownership
         if (bankStatement.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Unauthorized access to bank statement",
+                userMessage: "Unauthorized access to resource",
                 logMessage: $"User {userId} attempted to delete BankStatement {request.BankStatementId} owned by {bankStatement.UserId}",
                 errorCode: "UNAUTHORIZED_ACCESS",
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
-
-        // Delete from Cloudinary if public ID exists
-        if (!string.IsNullOrEmpty(bankStatement.CloudinaryPublicId))
+        if (!string.IsNullOrEmpty(bankStatement.CloudPublicId))
         {
-            var deleteResult = await _cloudStorageService.DeleteFileAsync(bankStatement.CloudinaryPublicId);
+            var deleteResult = await _cloudStorageService.DeleteFileAsync(bankStatement.CloudPublicId);
             if (!deleteResult)
             {
-                _logger.LogWarning("Failed to delete file from Cloudinary: {PublicId}", bankStatement.CloudinaryPublicId);
-                // Continue with database deletion even if Cloudinary deletion fails
+                // Continue with database deletion even if cloud storage deletion fails
+                _logger.LogWarning("Failed to delete file from cloud storage: {PublicId}", bankStatement.CloudPublicId);
             }
         }
 
         await _bankStatementRepository.DeleteAsync(bankStatement);
-
         _logger.LogInfo("Bank statement deleted: {Id} for {Month}/{Year}", bankStatement.Id, bankStatement.Month, bankStatement.Year);
-
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.BANK_STATEMENT_DELETED,
             userId,

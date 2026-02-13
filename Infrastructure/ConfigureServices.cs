@@ -55,7 +55,7 @@ public static class ConfigureServices
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<AdminSettings>(configuration.GetSection("AdminSettings"));
         services.Configure<PaymentSettings>(configuration.GetSection("PaymentSettings"));
-        services.Configure<CloudinarySettings>(configuration.GetSection("CloudinarySettings"));
+        services.Configure<CloudStorageSettings>(configuration.GetSection("CloudStorageSettings"));
         services.Configure<ReferralSettings>(configuration.GetSection("ReferralSettings"));
 
         // Email Provider Registration

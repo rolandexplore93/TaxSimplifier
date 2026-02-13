@@ -2,15 +2,12 @@ using Domain.Enums;
 
 namespace Domain.Entities;
 
-/// <summary>
-/// Media file (receipt, invoice, document) uploaded by user
-/// </summary>
 public class Media : BaseEntity<Guid>
 {
     public Guid Id { get; set; }
 
     /// <summary>
-    /// URL of the file in cloud storage (Cloudinary, AWS S3)
+    /// URL of the file in cloud storage
     /// </summary>
     public string FileUrl { get; set; }
 
@@ -23,11 +20,6 @@ public class Media : BaseEntity<Guid>
     /// Bookkeeping record this file belongs to
     /// </summary>
     public Guid BookkeepingId { get; set; }
-
-    /// <summary>
-    /// Whether the file has been soft deleted
-    /// </summary>
-    public bool IsFileDeleted { get; set; }
 
     /// <summary>
     /// When the file was uploaded
@@ -50,14 +42,14 @@ public class Media : BaseEntity<Guid>
     public long? FileSizeInBytes { get; set; }
 
     /// <summary>
-    /// Cloud storage provider (Cloudinary, AWS S3, Azure Blob)
+    /// Cloud storage provider (e.g., Cloudinary, DigitalOcean)
     /// </summary>
     public string? StorageProvider { get; set; }
 
     /// <summary>
     /// Public ID from cloud storage provider
     /// </summary>
-    public string? CloudinaryPublicId { get; set; }
+    public string? CloudPublicId { get; set; }
 
     /// <summary>
     /// Navigation property to Bookkeeping

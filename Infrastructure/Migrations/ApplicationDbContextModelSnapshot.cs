@@ -151,7 +151,7 @@ namespace Infrastructure.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
-                    b.Property<string>("CloudinaryPublicId")
+                    b.Property<string>("CloudPublicId")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -665,7 +665,7 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("BookkeepingId")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("CloudinaryPublicId")
+                    b.Property<string>("CloudPublicId")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
@@ -684,11 +684,6 @@ namespace Infrastructure.Migrations
                         .IsRequired()
                         .HasMaxLength(500)
                         .HasColumnType("nvarchar(500)");
-
-                    b.Property<bool>("IsFileDeleted")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("bit")
-                        .HasDefaultValue(false);
 
                     b.Property<string>("OriginalFileName")
                         .HasMaxLength(255)
@@ -709,14 +704,8 @@ namespace Infrastructure.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("IX_Media_CreatedAt");
 
-                    b.HasIndex("IsFileDeleted")
-                        .HasDatabaseName("IX_Media_IsFileDeleted");
-
                     b.HasIndex("UploadedByUserId")
                         .HasDatabaseName("IX_Media_UploadedByUserId");
-
-                    b.HasIndex("BookkeepingId", "IsFileDeleted")
-                        .HasDatabaseName("IX_Media_BookkeepingId_IsFileDeleted");
 
                     b.ToTable("Media", (string)null);
                 });

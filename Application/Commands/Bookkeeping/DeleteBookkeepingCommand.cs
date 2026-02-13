@@ -86,9 +86,9 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
         var mediaFiles = await _mediaRepository.GetByBookkeepingIdAsync(request.Id);
         foreach (var media in mediaFiles)
         {
-            if (!string.IsNullOrEmpty(media.CloudinaryPublicId))
+            if (!string.IsNullOrEmpty(media.CloudPublicId))
             {
-                await _cloudStorageService.DeleteFileAsync(media.CloudinaryPublicId);
+                await _cloudStorageService.DeleteFileAsync(media.CloudPublicId);
             }
         }
 

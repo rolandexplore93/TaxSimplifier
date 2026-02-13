@@ -208,8 +208,8 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             FileUrl = uploadResult.FileUrl,
             FileType = fileType,
             FileName = request.FileName!,
-            CloudinaryPublicId = uploadResult.PublicId,
-            StorageProvider = "Cloudinary",
+            CloudPublicId = uploadResult.PublicId,
+            StorageProvider = _cloudStorageService.ProviderName,
             IsReconciled = false,
             CreatedAt = DateTime.UtcNow,
             UploadedByUserId = userId

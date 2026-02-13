@@ -83,7 +83,7 @@ public class GetMediaByBookkeepingIdQueryHandler : IRequestHandler<GetMediaByBoo
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
-        var mediaFiles = await _mediaRepository.GetActiveFilesByBookkeepingIdAsync(request.BookkeepingId);
+        var mediaFiles = await _mediaRepository.GetByBookkeepingIdAsync(request.BookkeepingId);
 
         var mediaDtos = mediaFiles.Select(m => new MediaDto
         {

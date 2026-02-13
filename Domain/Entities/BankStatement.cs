@@ -14,7 +14,7 @@ public class BankStatement : BaseEntity<Guid>
     public string FileUrl { get; set; }
     public FileType FileType { get; set; }
     public string FileName { get; set; }
-    public string? CloudinaryPublicId { get; set; }
+    public string? CloudPublicId { get; set; }
     public string StorageProvider { get; set; } = "Cloudinary";
     public bool? IsReconciled { get; set; }
     public Guid? ReconciledBy { get; set; }

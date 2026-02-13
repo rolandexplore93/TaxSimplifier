@@ -4,9 +4,10 @@ namespace Application.Interfaces;
 
 public interface ICloudStorageService
 {
+    string ProviderName { get; }
     Task<CloudUploadResult> UploadFileAsync(Stream fileStream, string fileName, string folderPath);
-    Task<bool> DeleteFileAsync(string publicId);
-    Task<string> GetFileUrlAsync(string publicId);
+    Task<bool> DeleteFileAsync(string cloudPublicId);
+    Task<string> GetFileUrlAsync(string cloudPublicId);
     FileType DetermineFileType(string fileName);
     bool ValidateFile(string fileName, long fileSizeInBytes, out string errorMessage);
 

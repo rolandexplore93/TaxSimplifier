@@ -20,19 +20,10 @@ public class MediaRepository : RepositoryCrud<Media, Guid>, IMediaRepository
             .ToListAsync();
     }
 
-    public async Task<Media?> GetByCloudinaryPublicIdAsync(string publicId)
+    public async Task<Media?> GetByCloudPublicIdAsync(string publicId)
     {
         return await _dbSet
             .AsNoTracking()
-            .FirstOrDefaultAsync(x => x.CloudinaryPublicId == publicId);
-    }
-
-    public async Task<IEnumerable<Media>> GetActiveFilesByBookkeepingIdAsync(Guid bookkeepingId)
-    {
-        return await _dbSet
-            .AsNoTracking()
-            .Where(x => x.BookkeepingId == bookkeepingId && !x.IsFileDeleted)
-            .OrderByDescending(x => x.CreatedAt)
-            .ToListAsync();
+            .FirstOrDefaultAsync(x => x.CloudPublicId == publicId);
     }
 }

@@ -187,7 +187,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "User not authenticated",
+            userMessage: "Please login to perform this action",
             logMessage: "UpdateBookkeeping: User ID is null",
             errorCode: "AUTH_USER_NOT_FOUND",
             statusCode: StatusCodes.UnauthorizedExceptionCode);
@@ -201,30 +201,26 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 errorCode: "BOOKKEEPING_NOT_FOUND",
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
-
         if (bookkeeping.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Unauthorized access to bookkeeping record",
-                logMessage: $"User {userId} attempted to update Bookkeeping {request.Id}",
+                userMessage: "Access Denied! You cannot access this resource",
+                logMessage: $"Access Denied! User {userId} attempted to update Bookkeeping {request.Id}",
                 errorCode: "UNAUTHORIZED_ACCESS",
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
-
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
         if (taxFilingCase == null)
         {
             throw new DomainException(
-                userMessage: "Tax filing case not found",
+                userMessage: "Tax return profile not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found",
                 errorCode: "TAX_FILING_CASE_NOT_FOUND",
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        request.BookkeepingType = bookkeeping.BookkeepingType;
-
         var currencyCode = request.Currency.ToUpperInvariant();
-
+        bookkeeping.BookkeepingType = request.BookkeepingType;
         bookkeeping.Category = request.Category.Trim();
         bookkeeping.Description = request.Description?.Trim();
         bookkeeping.NumberOfItems = request.NumberOfItems;
@@ -244,7 +240,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             if (rate == null)
             {
                 throw new DomainException(
-                    userMessage: $"CBN exchange rate for {currencyCode} is not available. Please contact support or try again later.",
+                    userMessage: $"CBN exchange rate for {currencyCode} is yet to be updated for today. Please contact support or try again later.",
                     logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
                     errorCode: "EXCHANGE_RATE_NOT_FOUND",
                     statusCode: StatusCodes.UnprocessableEntityExceptionCode);
@@ -254,9 +250,6 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             bookkeeping.SubtotalAmountNaira = request.SubtotalAmount * rate.CentralRate;
             bookkeeping.VATAmountNaira = request.VATAmount * rate.CentralRate;
             bookkeeping.TotalAmountNaira = request.TotalAmount * rate.CentralRate;
-
-            _logger.LogInfo("Applied CBN rate {CentralRate} for {Currency} on {Date} (rate date: {RateDate})",
-                rate.CentralRate, currencyCode, request.TransactionDate, rate.RateDate);
         }
         else
         {
@@ -302,45 +295,29 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         {
             try
             {
-                // Delete existing file from Cloudinary and mark as deleted in DB
-                var existingMedia = await _mediaRepository.FirstOrDefaultAsync(
-                    m => m.BookkeepingId == bookkeeping.Id && !m.IsFileDeleted,
-                    cancellationToken);
-
+                // Delete existing file from cloud storage and remove from DB
+                var existingMedia = await _mediaRepository.FirstOrDefaultAsync(m => m.BookkeepingId == bookkeeping.Id, cancellationToken);
                 if (existingMedia != null)
                 {
-                    // Delete from Cloudinary
-                    if (!string.IsNullOrEmpty(existingMedia.CloudinaryPublicId))
+                    if (!string.IsNullOrEmpty(existingMedia.CloudPublicId))
                     {
-                        var deleteSuccess = await _cloudStorageService.DeleteFileAsync(existingMedia.CloudinaryPublicId);
+                        var deleteSuccess = await _cloudStorageService.DeleteFileAsync(existingMedia.CloudPublicId);
                         if (deleteSuccess)
                         {
-                            _logger.LogInfo("Deleted old file from Cloudinary: {PublicId}", existingMedia.CloudinaryPublicId);
+                            _logger.LogInfo("Deleted old file from cloud storage: {PublicId}", existingMedia.CloudPublicId);
                         }
                         else
                         {
-                            _logger.LogWarning("Failed to delete old file from Cloudinary: {PublicId}", existingMedia.CloudinaryPublicId);
+                            _logger.LogWarning("Failed to delete old file from cloud storage: {PublicId}", existingMedia.CloudPublicId);
                         }
                     }
-                    existingMedia.IsFileDeleted = true;
-                    await _mediaRepository.UpdateAsync(existingMedia);
-
-                    _logger.LogInfo("Deleted existing media {MediaId} for bookkeeping {BookkeepingId}",
-                        existingMedia.Id, bookkeeping.Id);
+                    await _mediaRepository.DeleteAsync(existingMedia);
+                    _logger.LogInfo("Deleted file {FileId} for bookkeeping {BookkeepingId}", existingMedia.Id, bookkeeping.Id);
                 }
 
                 // Upload new file
-                var folderPath = _cloudStorageService.BuildBookkeepingProofPath(
-                    userId,
-                    taxFilingCase.TaxYear,
-                    bookkeeping.TaxFilingCaseId,
-                    bookkeeping.Id);
-
-                var uploadResult = await _cloudStorageService.UploadFileAsync(
-                    request.FileStream,
-                    request.FileName,
-                    folderPath);
-
+                var folderPath = _cloudStorageService.BuildBookkeepingProofPath(userId, taxFilingCase.TaxYear, bookkeeping.TaxFilingCaseId, bookkeeping.Id);
+                var uploadResult = await _cloudStorageService.UploadFileAsync(request.FileStream, request.FileName, folderPath);
                 if (uploadResult.Success)
                 {
                     fileUrl = uploadResult.FileUrl;
@@ -352,24 +329,21 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                         FileUrl = uploadResult.FileUrl,
                         FileType = fileType,
                         BookkeepingId = bookkeeping.Id,
-                        IsFileDeleted = false,
                         UploadedByUserId = userId,
                         OriginalFileName = request.FileName,
                         FileSizeInBytes = request.FileSizeInBytes,
-                        StorageProvider = "Cloudinary",
-                        CloudinaryPublicId = uploadResult.PublicId,
+                        StorageProvider = _cloudStorageService.ProviderName,
+                        CloudPublicId = uploadResult.PublicId,
                         CreatedAt = DateTime.UtcNow
                     };
 
                     await _mediaRepository.CreateAsync(newMedia);
                     bookkeeping.IsFileUploaded = true;
-
                     _logger.LogInfo("New file uploaded for bookkeeping record: {BookkeepingId}", bookkeeping.Id);
                 }
                 else
                 {
-                    _logger.LogWarning("File upload failed for bookkeeping {BookkeepingId}: {Error}",
-                        bookkeeping.Id, uploadResult.ErrorMessage);
+                    _logger.LogWarning("File upload failed for bookkeeping {BookkeepingId}: {Error}", bookkeeping.Id, uploadResult.ErrorMessage);
                 }
             }
             catch (Exception ex)
@@ -379,15 +353,11 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         }
         else if (bookkeeping.IsFileUploaded)
         {
-            // No new file provided, get existing file URL
-            var media = await _mediaRepository.FirstOrDefaultAsync(
-                m => m.BookkeepingId == bookkeeping.Id && !m.IsFileDeleted,
-                cancellationToken);
+            var media = await _mediaRepository.FirstOrDefaultAsync(m => m.BookkeepingId == bookkeeping.Id, cancellationToken);
             fileUrl = media?.FileUrl;
         }
 
         await _bookkeepingRepository.UpdateAsync(bookkeeping);
-
         _logger.LogInfo("Bookkeeping {Id} record updated.", request.Id);
 
         await _auditService.LogWithPayloadAsync(

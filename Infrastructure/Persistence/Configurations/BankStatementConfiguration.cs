@@ -45,7 +45,7 @@ public class BankStatementConfiguration : IEntityTypeConfiguration<BankStatement
             .IsRequired()
             .HasMaxLength(255);
 
-        builder.Property(x => x.CloudinaryPublicId)
+        builder.Property(x => x.CloudPublicId)
             .HasMaxLength(200);
 
         builder.Property(x => x.StorageProvider)

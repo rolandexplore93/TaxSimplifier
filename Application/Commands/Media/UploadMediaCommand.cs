@@ -98,7 +98,6 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 errorCode: "BOOKKEEPING_NOT_FOUND",
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
-
         if (bookkeeping.UserId != userId)
         {
             throw new DomainException(
@@ -107,7 +106,6 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 errorCode: "UNAUTHORIZED_ACCESS",
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
-
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
         if (taxFilingCase == null)
         {
@@ -118,16 +116,8 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
-        var folderPath = _cloudStorageService.BuildBookkeepingProofPath(
-            userId,
-            taxFilingCase.TaxYear,
-            bookkeeping.TaxFilingCaseId,
-            request.BookkeepingId);
-
-        var uploadResult = await _cloudStorageService.UploadFileAsync(
-            request.FileStream,
-            request.FileName,
-            folderPath);
+        var folderPath = _cloudStorageService.BuildBookkeepingProofPath(userId, taxFilingCase.TaxYear, bookkeeping.TaxFilingCaseId, request.BookkeepingId);
+        var uploadResult = await _cloudStorageService.UploadFileAsync(request.FileStream, request.FileName, folderPath);
 
         if (!uploadResult.Success)
         {
@@ -146,12 +136,11 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             FileUrl = uploadResult.FileUrl,
             FileType = fileType,
             BookkeepingId = request.BookkeepingId,
-            IsFileDeleted = false,
             UploadedByUserId = userId,
             OriginalFileName = request.FileName,
             FileSizeInBytes = request.FileSizeInBytes,
-            StorageProvider = "Cloudinary",
-            CloudinaryPublicId = uploadResult.PublicId,
+            StorageProvider = _cloudStorageService.ProviderName,
+            CloudPublicId = uploadResult.PublicId,
             CreatedAt = DateTime.UtcNow
         };
 

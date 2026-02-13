@@ -46,8 +46,7 @@ public class ExchangeRateService : IExchangeRateService
 
         if (rate == null)
         {
-            _logger.LogInfo("Exact rate not found for {CurrencyCode} on {Date}, falling back to latest available rate", 
-                normalizedCurrencyCode, dateOnly);
+            _logger.LogInfo("Exact rate not found for {CurrencyCode} on {Date}, falling back to latest available rate", normalizedCurrencyCode, dateOnly);
             
             rate = await _exchangeRateRepository.GetLatestRateByCurrencyAsync(normalizedCurrencyCode, cancellationToken);
 
