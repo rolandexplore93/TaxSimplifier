@@ -47,15 +47,17 @@ public class Program
                 options.AddPolicy("AllowFileMyTax", policy =>
                 {
                     policy.WithOrigins(
-                        "https://filemytax.ng",
-                        "https://filemytax-staging.vercel.app", // frontend staging
-                        "https://www.filemytax.ng", // frontend production
-                        "http://localhost:3000" // frontend local
+                        "https://filemytax-staging.vercel.app", // fe staging
+                        "https://filemytax.ng", // fe prod
+                        "http://localhost:3000" // fe local (must be disabled in production due to security implications)
                     )
                     .AllowCredentials()  // Required for HttpOnly cookies
                     .AllowAnyHeader()
                     .AllowAnyMethod()
-                    .SetIsOriginAllowedToAllowWildcardSubdomains();
+                    //.SetIsOriginAllowedToAllowWildcardSubdomains()
+                    .SetPreflightMaxAge(TimeSpan.FromMinutes(20))
+                    //.WithExposedHeaders("X-Total-Count")
+                    ;
                 });
             });
 
@@ -241,7 +243,6 @@ public class Program
             // Add Security Headers (first, before everything)
             //app.UseMiddleware<SecurityHeadersMiddleware>();
 
-            // Enable CORS (must be before Authentication/Authorization)
             app.UseCors("AllowFileMyTax");
 
             // Add Input Sanitization Middleware (before authentication)
