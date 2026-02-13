@@ -208,7 +208,7 @@ public class ReferralController : ControllerBase
         var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userIdClaim))
         {
-            throw new UnauthorizedAccessException("User not authenticated");
+            throw new UnauthorizedAccessException("Please login to perform this action");
         }
 
         return Guid.Parse(userIdClaim);

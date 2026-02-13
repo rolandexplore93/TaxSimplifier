@@ -70,7 +70,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "User not authenticated",
+            userMessage: "Please login to perform this action",
             logMessage: "GetTaxReturnDetail: User ID is null",
             errorCode: "AUTH_USER_NOT_FOUND",
             statusCode: StatusCodes.UnauthorizedExceptionCode);

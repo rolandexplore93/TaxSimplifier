@@ -59,7 +59,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "User not authenticated",
+            userMessage: "Please login to perform this action",
             logMessage: "GetBookkeeping: User ID is null",
             errorCode: "AUTH_USER_NOT_FOUND",
             statusCode: StatusCodes.UnauthorizedExceptionCode);

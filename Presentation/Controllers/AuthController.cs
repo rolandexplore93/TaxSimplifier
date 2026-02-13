@@ -1,4 +1,4 @@
-﻿using Application.Commands.Auth;
+using Application.Commands.Auth;
 using Application.Common.Logging;
 using Application.DTOs.Dashboard;
 using Application.DTOs.User;
@@ -180,7 +180,7 @@ public class AuthController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<object>(false, "Please login to perform this action", null));
         }
 
         command.UserId = Guid.Parse(userId);
@@ -247,7 +247,7 @@ public class AuthController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<Enable2FAResult>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<Enable2FAResult>(false, "Please login to perform this action", null));
         }
 
         var command = new Enable2FACommand { UserId = Guid.Parse(userId) };
@@ -271,7 +271,7 @@ public class AuthController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<object>(false, "Please login to perform this action", null));
         }
 
         command.UserId = Guid.Parse(userId);
@@ -296,7 +296,7 @@ public class AuthController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<object>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<object>(false, "Please login to perform this action", null));
         }
 
         command.UserId = Guid.Parse(userId);
@@ -321,7 +321,7 @@ public class AuthController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<UserDto>(false, "User not authenticated", null));
+            return Unauthorized(new BaseResponse<UserDto>(false, "Please login to perform this action", null));
         }
 
         var query = new GetCurrentUserQuery { UserId = Guid.Parse(userId) };

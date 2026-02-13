@@ -32,7 +32,7 @@ public class TransactionController : ControllerBase
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
-            return Unauthorized(new BaseResponse<GetTransactionsResult>(false, "User not authenticated. Please login.", null));
+            return Unauthorized(new BaseResponse<GetTransactionsResult>(false, "Please login to perform this action", null));
         }
 
         var query = new GetTransactionsQuery { UserId = Guid.Parse(userId) };

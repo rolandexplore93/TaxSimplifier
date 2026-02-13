@@ -147,7 +147,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var currentUserId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "User not authenticated",
+            userMessage: "Please login to perform this action",
             logMessage: "CreateUser: User ID is null",
             errorCode: "AUTH_USER_NOT_FOUND",
             statusCode: StatusCodes.UnauthorizedExceptionCode);

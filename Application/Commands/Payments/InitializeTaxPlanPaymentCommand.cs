@@ -141,7 +141,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         if (userContext == null || userContext.UserId == null || string.IsNullOrWhiteSpace(userContext.Email))
         {
             throw new DomainException(
-                userMessage: "User not authenticated",
+                userMessage: "Please login to perform this action",
                 logMessage: "InitializeTaxPlanPayment: User context or UserId or Email is null",
                 errorCode: "AUTH_USER_NOT_FOUND",
                 statusCode: StatusCodes.UnauthorizedExceptionCode);
