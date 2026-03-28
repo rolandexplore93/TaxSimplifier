@@ -17,7 +17,7 @@ public interface IReferralService
     /// <summary>
     /// Validates a referral code and returns it if valid
     /// </summary>
-    Task<ReferralCode?> ValidateReferralCodeAsync(string code);
+    Task<ReferralCode?> GetValidReferralCodeAsync(string code);
 
     // Bonus Credits
     /// <summary>

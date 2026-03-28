@@ -11,10 +11,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
-/// <summary>
-/// Command to register a new user
-/// This class now serves as BOTH the DTO and Command (eliminating RegisterRequest duplication)
-/// </summary>
 public class RegisterUserCommand : IRequest<RegisterUserResult>
 {
     [Required]
@@ -37,14 +33,14 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     /// Frontend should strip country code before sending
     /// </summary>
     [Required]
-    [MaxLength(20)]
+    [MaxLength(13)]
     public string PhoneNumber { get; set; }
 
     /// <summary>
     /// Numeric country calling code (e.g., "234" for Nigeria, "1" for USA, "44" for UK)
     /// </summary>
     [Required]
-    [MaxLength(5)]
+    [MaxLength(3)]
     public string CountryCode { get; set; }
 
     [Required]
@@ -71,7 +67,7 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     /// <summary>
     /// Optional referral code (8 characters)
     /// </summary>
-    [StringLength(8, MinimumLength = 8, ErrorMessage = "Referral code must be 8 characters")]
+    [StringLength(8, MinimumLength = 8, ErrorMessage = "Invalid referral code")]
     public string? ReferralCode { get; set; }
 
     /// <summary>
@@ -133,16 +129,16 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage("Phone number is required")
             .Matches(@"^\d+$")
             .WithMessage("Phone number must contain only digits (no spaces, dashes, or + prefix)")
-            .MinimumLength(7)
-            .WithMessage("Phone number must be at least 7 digits")
-            .MaximumLength(20)
-            .WithMessage("Phone number must not exceed 20 digits");
+            .MinimumLength(3)
+            .WithMessage("Phone number must be at least 3 digits")
+            .MaximumLength(13)
+            .WithMessage("Phone number must not exceed 13 digits");
 
         RuleFor(x => x.CountryCode)
             .NotEmpty()
             .WithMessage("Country code is required")
-            .Matches(@"^\d{1,4}$")
-            .WithMessage("Country code must be 1-4 digits (e.g., 234 for Nigeria, 1 for USA, 44 for UK)");
+            .Matches(@"^\d{1,3}$")
+            .WithMessage("Country code must be 1-3 digits (e.g., 234 for Nigeria, 1 for USA, 44 for UK)");
 
         RuleFor(x => x.Password)
             .NotEmpty()
@@ -167,10 +163,10 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         RuleFor(x => x.ReferralCode)
             .Length(8)
             .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Referral code must be 8 characters")
-            .Matches(@"^[a-zA-Z0-9]+$")
+            .WithMessage("Invalid Referral code")
+            .Matches(@"^[a-zA-Z0-9]+$") // Referral code can only contain letters and numbers
             .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Referral code can only contain letters and numbers");
+            .WithMessage("Invalid referral code");
 
         RuleFor(x => x.SelectedPackage)
             .GreaterThan(0)
@@ -183,10 +179,10 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage("Invalid plan type");
 
         RuleFor(x => x.TaxYear)
-            .GreaterThanOrEqualTo(2020)
-            .LessThanOrEqualTo(DateTime.UtcNow.Year + 1)
+            .GreaterThanOrEqualTo(2023)
+            .LessThanOrEqualTo(DateTime.UtcNow.Year)
             .When(x => x.FromPath == RegistrationPath.TaxCategory && x.TaxYear.HasValue)
-            .WithMessage("Tax year must be between 2020 and next year");
+            .WithMessage("Tax year must be between 2023 and current year");
 
         RuleFor(x => x.TIN)
             .NotEmpty()
@@ -284,7 +280,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     }
     public async Task<RegisterUserResult> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Starting user registration for email: {Email}", request.Email);
+        _loggerManager.LogInfo("Starting account registration for email: {Email}", request.Email);
 
         if (request.FromPath == RegistrationPath.Unknown)
         {
@@ -296,15 +292,14 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         Guid? referrerId = null;
         if (!string.IsNullOrWhiteSpace(request.ReferralCode))
         {
-            var referralCode = await _referralService.ValidateReferralCodeAsync(request.ReferralCode);
-            if (referralCode == null || !referralCode.IsValid())
+            var referralCode = await _referralService.GetValidReferralCodeAsync(request.ReferralCode);
+            if (referralCode == null)
             {
                 throw new DomainException(
-                    userMessage: "Invalid or expired referral code",
+                    userMessage: "Invalid referral code",
                     logMessage: $"Referral code validation failed. Email: {request.Email}, Code: '{request.ReferralCode}', Reason: Code not found or expired",
-                    errorCode: "REFERRAL_CODE_INVALID");
+                    errorCode: ErrorCodes.InvalidReferralCode.ToString());
             }
-
             referralCodeId = referralCode.Id;
             referrerId = referralCode.UserId;
         }

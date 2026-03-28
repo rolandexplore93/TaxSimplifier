@@ -106,9 +106,10 @@ public class ReferralService : IReferralService
         return await _codeRepository.GetByUserIdAsync(userId);
     }
 
-    public async Task<ReferralCode?> ValidateReferralCodeAsync(string code)
+    public async Task<ReferralCode?> GetValidReferralCodeAsync(string code)
     {
-        return await _codeRepository.GetByCodeAsync(code);
+        var referralCode = await _codeRepository.GetByCodeAsync(code);
+        return referralCode != null && referralCode.IsValid() ? referralCode : null;
     }
 
     private string GenerateUniqueCode()

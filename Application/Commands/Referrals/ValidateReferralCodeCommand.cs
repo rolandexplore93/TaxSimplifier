@@ -49,9 +49,9 @@ public class ValidateReferralCodeCommandHandler : IRequestHandler<ValidateReferr
 
     public async Task<ValidateReferralCodeResult> Handle(ValidateReferralCodeCommand request, CancellationToken cancellationToken)
     {
-        var referralCode = await _referralService.ValidateReferralCodeAsync(request.Code);
+        var referralCode = await _referralService.GetValidReferralCodeAsync(request.Code);
 
-        if (referralCode == null || !referralCode.IsValid())
+        if (referralCode == null)
         {
             return new ValidateReferralCodeResult
             {

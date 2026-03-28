@@ -5,10 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
-/// <summary>
-/// Repository for ReferralCode entity
-/// REFACTORED: Now uses 2-parameter pattern (no separate ReferralCodeDB model)
-/// </summary>
 public class ReferralCodeRepository : RepositoryCrud<ReferralCode, Guid>, IReferralCodeRepository
 {
     public ReferralCodeRepository(ApplicationDbContext context) : base(context)

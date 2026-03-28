@@ -36,14 +36,9 @@ public class AuthController : ControllerBase
         _isDevelopment = env.IsDevelopment();
     }
 
-    /// <summary>
-    /// Register a new user account
-    /// </summary>
     [HttpPost("register")]
     public async Task<ActionResult<BaseResponse<object>>> Register([FromBody] RegisterUserCommand command)
     {
-        _loggerManager.LogInfo("Registration attempt for email: {Email}", command.Email);
-
         command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
 
