@@ -74,7 +74,7 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
                 userMessage: "Coupon code not found",
                 logMessage: $"Coupon code not found - ID: {request.Id}, Code: {request.Code}",
                 errorCode: ErrorCodes.CouponCodeNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (!couponCode.IsActive)
@@ -83,7 +83,7 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
                 userMessage: "Coupon code is already deactivated",
                 logMessage: $"Coupon code {couponCode.Code} is already deactivated",
                 errorCode: ErrorCodes.CouponCodeAlreadyDeactivated,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
 
         couponCode.IsActive = false;

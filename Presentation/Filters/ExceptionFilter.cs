@@ -3,6 +3,7 @@ using Authorization.Behaviors;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Presentation.DTO.Common;
+using StatusCodes = Application.Exceptions.StatusCodes;
 
 namespace Presentation.Filters;
 
@@ -48,10 +49,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
     {
         var exception = (DomainException)context.Exception;
 
-        _logger.LogWarning(
-            "ErrorCode [{ErrorCode}]: {LogMessage}",
-            (int)exception.ErrorCode,
-            exception.LogMessage);
+        _logger.LogWarning("ErrorCode [{ErrorCode}]: {LogMessage}", (int)exception.ErrorCode, exception.LogMessage);
 
         var responseBody = new BaseResponse<object>(
             false,
@@ -87,7 +85,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
 
         context.Result = new ObjectResult(responseBody)
         {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status400BadRequest
+            StatusCode = StatusCodes.BadRequest
         };
         context.ExceptionHandled = true;
     }
@@ -107,7 +105,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
 
         context.Result = new ObjectResult(responseBody)
         {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status403Forbidden
+            StatusCode = StatusCodes.Forbidden
         };
         context.ExceptionHandled = true;
     }
@@ -125,7 +123,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
 
         context.Result = new ObjectResult(responseBody)
         {
-            StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status401Unauthorized
+            StatusCode = StatusCodes.Unauthorized
         };
         context.ExceptionHandled = true;
     }
@@ -140,7 +138,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
         string message = "Something went wrong, an unknown error occurred, please try again later.";
 
         var responseBody = new BaseResponse<object>(false, message, null, null, (int)ErrorCodes.InternalServerError);
-        context.Result = new ObjectResult(responseBody) { StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status500InternalServerError };
+        context.Result = new ObjectResult(responseBody) { StatusCode = StatusCodes.InternalServerError };
         context.ExceptionHandled = true;
     }
 

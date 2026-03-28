@@ -53,7 +53,7 @@ public class SubscriptionService : ISubscriptionService
                 userMessage: "TIN is required to activate a tax return subscription",
                 logMessage: $"Missing TIN for user {userId} creating tax return subscription",
                 errorCode: ErrorCodes.TinRequired,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         if (serviceIntentId.HasValue)
@@ -66,7 +66,7 @@ public class SubscriptionService : ISubscriptionService
             //        userMessage: "You already have a tax plan for this TIN and tax year",
             //        logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
             //        errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-            //        statusCode: StatusCodes.ConflictExceptionCode);
+            //        statusCode: StatusCodes.Conflict);
             //}
 
             // Check if user already has a tax plan in this category (max 1 free trial per category per year)
@@ -78,7 +78,7 @@ public class SubscriptionService : ISubscriptionService
                     userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
                     logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
                     errorCode: ErrorCodes.TaxPlanInCategoryExists,
-                    statusCode: StatusCodes.ConflictExceptionCode);
+                    statusCode: StatusCodes.Conflict);
             }
         }
 
@@ -192,7 +192,7 @@ public class SubscriptionService : ISubscriptionService
     //            userMessage: $"You already have an active subscription for tax year {taxYear}",
     //            logMessage: $"User {userId} already has active subscription for tax year {taxYear}",
     //            errorCode: "SUBSCRIPTION_ALREADY_EXISTS",
-    //            statusCode: StatusCodes.ConflictExceptionCode);
+    //            statusCode: StatusCodes.Conflict);
     //    }
 
     //    var fmtClass = await _fmtClassRepository.GetByIdAsync(fmtClassId);
@@ -202,7 +202,7 @@ public class SubscriptionService : ISubscriptionService
     //            userMessage: "Invalid pricing plan selected",
     //            logMessage: $"FMTClass {fmtClassId} not found",
     //            errorCode: "FMT_CLASS_NOT_FOUND",
-    //            statusCode: StatusCodes.NotFoundExceptionCode);
+    //            statusCode: StatusCodes.NotFound);
     //    }
 
     //    var endDate = new DateTime(taxYear, 12, 31);

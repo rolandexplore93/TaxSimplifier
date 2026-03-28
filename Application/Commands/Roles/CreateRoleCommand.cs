@@ -63,7 +63,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
             userMessage: "Please login to perform this action",
             logMessage: "AssignTaxExpert: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         // Only Admin can perform this operation.
         var checkRoles = new[] { UserRole.Admin.ToString() };
@@ -74,7 +74,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
                 userMessage: "Access Denied! You cannot access this resource.",
                 logMessage: $"AssignTaxExpert: User {currentUserId} attempted assignment without TEL or Admin role",
                 errorCode: ErrorCodes.InsufficientPermissions,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var serviceResult = await _roleManagementService.CreateRoleAsync(request.Name);

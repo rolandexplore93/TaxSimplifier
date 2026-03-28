@@ -73,7 +73,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             userMessage: "Please login to perform this action",
             logMessage: "GetTaxReturnDetail: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
         if (taxFilingCase == null)
@@ -82,7 +82,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.TaxFilingCaseNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (taxFilingCase.UserId != userId)
@@ -91,7 +91,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "Unauthorized access to tax filing case",
                 logMessage: $"User {userId} attempted to access TaxFilingCase {request.TaxFilingCaseId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var subscription = await _subscriptionRepository.GetByIdAsync(taxFilingCase.SubscriptionId);
@@ -101,7 +101,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
                 errorCode: ErrorCodes.SubscriptionNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);

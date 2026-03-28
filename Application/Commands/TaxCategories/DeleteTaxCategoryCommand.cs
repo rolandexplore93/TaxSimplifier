@@ -47,7 +47,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
             userMessage: "Please login to perform this action",
             logMessage: "DeleteTaxCategory: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var taxCategory = await _repository.GetByIdAsync(request.Id);
 
@@ -57,7 +57,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
                 userMessage: "Tax category not found",
                 logMessage: $"DeleteTaxCategory failed: Category {request.Id} not found",
                 errorCode: ErrorCodes.TaxCategoryNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (await _repository.HasAssociatedClassesAsync(request.Id))
@@ -66,7 +66,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
                 userMessage: $"Cannot delete tax category '{taxCategory.CategoryName}' because it has associated pricing classes. Please delete all related classes first",
                 logMessage: $"DeleteTaxCategory failed: Category {request.Id} has associated FMTClasses",
                 errorCode: ErrorCodes.TaxCategoryHasClasses,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var categoryName = taxCategory.CategoryName;

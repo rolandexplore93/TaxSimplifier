@@ -63,7 +63,7 @@ public class GetFMTClassByPackageKeyQueryHandler : IRequestHandler<GetFMTClassBy
                 userMessage: "FMT Class not found for the specified package key",
                 logMessage: $"GetFMTClassByPackageKey: Class with key {request.PackageKey} not found",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         return new GetFMTClassByPackageKeyResult

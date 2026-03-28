@@ -1,26 +1,28 @@
-﻿namespace Application.Exceptions;
+﻿using HttpStatusCodes = Microsoft.AspNetCore.Http.StatusCodes;
+
+namespace Application.Exceptions;
 
 public class StatusCodes
 {
-    public const int UnknownExceptionCode = 0;
-    public const int BadRequestExceptionCode = 400;
-    public const int UnauthorizedExceptionCode = 401;
-    public const int ForbiddenExceptionCode = 403;
-    public const int NotFoundExceptionCode = 404;
-    public const int RequestTimeoutExceptionCode = 408;
-    public const int ConflictExceptionCode = 409;
-    public const int PreconditionFailedExceptionCode = 412;
-    public const int PayloadTooLargeExceptionCode = 413;
-    public const int UnsupportedMediaTypeExceptionCode = 415;
-    public const int RangeNotSatisfiableExceptionCode = 416;
-    public const int ExpectationFailedExceptionCode = 417;
-    public const int ImATeapotExceptionCode = 418;
-    public const int MisdirectedRequestExceptionCode = 421;
-    public const int UnprocessableEntityExceptionCode = 422;
-    public const int TooManyRequestsExceptionCode = 429;
-    public const int UnavailableForLegalReasonsExceptionCode = 451;
-    public const int InternalServerErrorExceptionCode = 500;
-    public const int NotImplementedExceptionCode = 501;
-    public const int ServiceUnavailableExceptionCode = 503;
-    public const int GatewayTimeoutExceptionCode = 504;
+    public const int Unknown = 0;
+    public const int BadRequest = HttpStatusCodes.Status400BadRequest;
+    public const int Unauthorized = HttpStatusCodes.Status401Unauthorized;
+    public const int Forbidden = HttpStatusCodes.Status403Forbidden;
+    public const int NotFound = HttpStatusCodes.Status404NotFound;
+    public const int RequestTimeout = HttpStatusCodes.Status408RequestTimeout;
+    public const int Conflict = HttpStatusCodes.Status409Conflict;
+    public const int PreconditionFailed = HttpStatusCodes.Status412PreconditionFailed;
+    public const int PayloadTooLarge = HttpStatusCodes.Status413PayloadTooLarge;
+    public const int UnsupportedMediaType = HttpStatusCodes.Status415UnsupportedMediaType;
+    public const int RangeNotSatisfiable = HttpStatusCodes.Status416RangeNotSatisfiable;
+    public const int ExpectationFailed = HttpStatusCodes.Status417ExpectationFailed;
+    public const int ImATeapot = HttpStatusCodes.Status418ImATeapot;
+    public const int MisdirectedRequest = HttpStatusCodes.Status421MisdirectedRequest;
+    public const int UnprocessableEntity = HttpStatusCodes.Status422UnprocessableEntity;
+    public const int TooManyRequests = HttpStatusCodes.Status429TooManyRequests;
+    public const int UnavailableForLegalReasons = HttpStatusCodes.Status451UnavailableForLegalReasons;
+    public const int InternalServerError = HttpStatusCodes.Status500InternalServerError;
+    public const int NotImplemented = HttpStatusCodes.Status501NotImplemented;
+    public const int ServiceUnavailable = HttpStatusCodes.Status503ServiceUnavailable;
+    public const int GatewayTimeout = HttpStatusCodes.Status504GatewayTimeout;
 }

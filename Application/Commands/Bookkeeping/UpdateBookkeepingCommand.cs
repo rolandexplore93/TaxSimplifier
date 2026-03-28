@@ -190,7 +190,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             userMessage: "Please login to perform this action",
             logMessage: "UpdateBookkeeping: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.Id);
         if (bookkeeping == null)
@@ -199,7 +199,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.Id} not found",
                 errorCode: ErrorCodes.BookkeepingNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
         if (bookkeeping.UserId != userId)
         {
@@ -207,7 +207,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 userMessage: "Access Denied! You cannot access this resource",
                 logMessage: $"Access Denied! User {userId} attempted to update Bookkeeping {request.Id}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
         if (taxFilingCase == null)
@@ -216,7 +216,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 userMessage: "Tax return profile not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.TaxFilingCaseNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var currencyCode = request.Currency.ToUpperInvariant();
@@ -243,7 +243,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                     userMessage: $"CBN exchange rate for {currencyCode} is yet to be updated for today. Please contact support or try again later.",
                     logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
                     errorCode: ErrorCodes.ExchangeRateNotFound,
-                    statusCode: StatusCodes.UnprocessableEntityExceptionCode);
+                    statusCode: StatusCodes.UnprocessableEntity);
             }
 
             bookkeeping.ConversionRate = rate.CentralRate;

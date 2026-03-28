@@ -59,7 +59,7 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
             userMessage: "Please login to perform this action",
             logMessage: "GetPendingServiceIntent: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var pendingIntent = await _serviceIntentRepository.GetPendingByUserIdAsync(userId);
 

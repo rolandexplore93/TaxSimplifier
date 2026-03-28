@@ -87,7 +87,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             userMessage: "Please login to perform this action",
             logMessage: "UploadMedia: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.BookkeepingId);
         if (bookkeeping == null)
@@ -96,7 +96,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
                 errorCode: ErrorCodes.BookkeepingNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
         if (bookkeeping.UserId != userId)
         {
@@ -104,7 +104,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 userMessage: "Unauthorized access to bookkeeping record",
                 logMessage: $"User {userId} attempted to upload file to Bookkeeping {request.BookkeepingId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
         if (taxFilingCase == null)
@@ -113,7 +113,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found for bookkeeping {request.BookkeepingId}",
                 errorCode: ErrorCodes.TaxFilingCaseNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var folderPath = _cloudStorageService.BuildBookkeepingProofPath(userId, taxFilingCase.TaxYear, bookkeeping.TaxFilingCaseId, request.BookkeepingId);
@@ -125,7 +125,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
                 userMessage: uploadResult.ErrorMessage,
                 logMessage: $"File upload failed: {uploadResult.ErrorMessage}",
                 errorCode: ErrorCodes.FileUploadFailed,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var fileType = _cloudStorageService.DetermineFileType(request.FileName);

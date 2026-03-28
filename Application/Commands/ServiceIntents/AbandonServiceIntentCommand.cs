@@ -54,7 +54,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
             userMessage: "Please login to perform this action",
             logMessage: "AbandonServiceIntent: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var serviceIntent = await _serviceIntentRepository.GetByIdAsync(request.ServiceIntentId);
         if (serviceIntent == null)
@@ -63,7 +63,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
                 userMessage: "Service intent not found",
                 logMessage: $"ServiceIntent {request.ServiceIntentId} not found",
                 errorCode: ErrorCodes.ServiceIntentNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
         if (serviceIntent.UserId != userId)
         {
@@ -71,7 +71,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
                 userMessage: "Unauthorized access to service intent",
                 logMessage: $"User {userId} attempted to abandon ServiceIntent {request.ServiceIntentId} owned by {serviceIntent.UserId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
         if (serviceIntent.Status != ServiceIntentStatus.Pending)
         {
@@ -79,7 +79,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
                 userMessage: "Only pending service intents can be abandoned",
                 logMessage: $"Cannot abandon ServiceIntent {request.ServiceIntentId} with status {serviceIntent.Status}",
                 errorCode: ErrorCodes.InvalidServiceIntentStatus,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
         serviceIntent.Status = ServiceIntentStatus.Abandoned;
         serviceIntent.ExpiresAt = DateTime.UtcNow;

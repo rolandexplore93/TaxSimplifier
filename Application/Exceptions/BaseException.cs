@@ -10,12 +10,12 @@ public class BaseException : Exception
     {
     }
 
-    public BaseException(int code = StatusCodes.UnknownExceptionCode)
+    public BaseException(int code = StatusCodes.Unknown)
     {
         Code = code;
     }
 
-    public BaseException(string? message = null, int code = StatusCodes.UnknownExceptionCode) : base(message)
+    public BaseException(string? message = null, int code = StatusCodes.Unknown) : base(message)
     {
         Code = code;
     }

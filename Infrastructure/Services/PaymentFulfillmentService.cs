@@ -51,7 +51,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 userMessage: "Service intent not found",
                 logMessage: $"ServiceIntent {serviceIntentId} not found during fulfillment",
                 errorCode: ErrorCodes.ServiceIntentNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (serviceIntent.Status == ServiceIntentStatus.Converted)
@@ -66,7 +66,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 userMessage: "Only tax returns service is currently supported",
                 logMessage: $"ServiceType {serviceIntent.ServiceType} fulfillment not implemented",
                 errorCode: ErrorCodes.ServiceTypeNotSupported,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)serviceIntent.SelectedPackage);
@@ -76,7 +76,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 userMessage: "Invalid pricing plan",
                 logMessage: $"FMTClass not found for package {serviceIntent.SelectedPackage}",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var taxYear = serviceIntent.CreatedAt.Year;
@@ -169,7 +169,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 userMessage: "Invalid pricing plan",
                 logMessage: $"FMTClass {fmtClassId} not found during tax plan subscription fulfillment",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (subscriptionId.HasValue)
@@ -200,7 +200,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {subscriptionId} not found during fulfillment",
                 errorCode: ErrorCodes.SubscriptionNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Verify ownership
@@ -210,7 +210,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {subscriptionId} does not belong to user {userId}",
                 errorCode: ErrorCodes.SubscriptionNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Get subscription billing

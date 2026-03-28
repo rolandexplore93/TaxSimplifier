@@ -87,7 +87,7 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
                 userMessage: "Exchange rate not found",
                 logMessage: $"Exchange rate {request.Id} not found for update",
                 errorCode: ErrorCodes.ExchangeRateNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var oldCentralRate = exchangeRate.CentralRate;

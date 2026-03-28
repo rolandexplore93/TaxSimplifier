@@ -56,7 +56,7 @@ public class GetTaxCategoryByIdQueryHandler : IRequestHandler<GetTaxCategoryById
                 userMessage: "Tax category not found",
                 logMessage: $"GetTaxCategoryById: Category {request.Id} not found",
                 errorCode: ErrorCodes.TaxCategoryNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var fmtClasses = await _fmtClassRepository.GetByTaxCategoryIdAsync(request.Id);

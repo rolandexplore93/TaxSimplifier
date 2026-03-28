@@ -153,7 +153,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
             userMessage: "Please login to perform this action",
             logMessage: "UpdateFMTClass: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var fmtClass = await _repository.GetByIdAsync(request.Id);
 
@@ -163,7 +163,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
                 userMessage: "FMT Class not found",
                 logMessage: $"UpdateFMTClass failed: Class {request.Id} not found",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var oldClassName = fmtClass.ClassName;

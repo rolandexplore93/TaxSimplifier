@@ -109,7 +109,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             userMessage: "Please login to perform this action",
             logMessage: "InitializePayment: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var serviceIntent = await _serviceIntentRepository.GetByIdAsync(request.ServiceIntentId);
         if (serviceIntent == null)
@@ -118,7 +118,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: "Service intent not found",
                 logMessage: $"InitializePayment: ServiceIntent {request.ServiceIntentId} not found",
                 errorCode: ErrorCodes.ServiceIntentNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (serviceIntent.UserId != userId)
@@ -127,7 +127,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: "Unauthorized access to service intent",
                 logMessage: $"User {userId} attempted to access ServiceIntent {request.ServiceIntentId} owned by {serviceIntent.UserId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         if (serviceIntent.Status != ServiceIntentStatus.Pending)
@@ -136,7 +136,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: "Service intent has already been processed. Please contact support.",
                 logMessage: $"ServiceIntent {request.ServiceIntentId} status is {serviceIntent.Status}",
                 errorCode: ErrorCodes.ServiceIntentAlreadyProcessed,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         if (serviceIntent.ServiceType != ServiceType.TaxReturns)
@@ -145,7 +145,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: "Payment for this service type is not yet supported",
                 logMessage: $"ServiceType {serviceIntent.ServiceType} payment not implemented",
                 errorCode: ErrorCodes.ServiceTypeNotSupported,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         // 28/01/26 Ignore this check. PS: If user triggers continue payment on activating their account and the payment got interrupted or cancelled by the user, this status will definitely be on initialized or failed.
@@ -170,7 +170,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: "Invalid pricing plan",
                 logMessage: $"FMTClass not found for package key {serviceIntent.SelectedPackage}",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Validate no duplicate tax plan exists BEFORE payment initialization
@@ -184,7 +184,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: validationResult.ErrorMessage!,
                 logMessage: $"Tax plan validation failed for user {userId}: {validationResult.ErrorCode}",
                 errorCode: validationResult.ErrorCode,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
 
         var totalPrice = DomainUtil.GetTotalPrice(fmtClass, serviceIntent.PlanType);
@@ -202,7 +202,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 couponResult.ErrorMessage!,
                 $"Coupon validation failed: {couponResult.ErrorCode}",
                 couponResult.ErrorCode,
-                StatusCodes.BadRequestExceptionCode);
+                StatusCodes.BadRequest);
         }
 
         var breakdown = _paymentCalculationService.CalculatePaymentBreakdown(
@@ -216,7 +216,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
                 userMessage: $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
                 logMessage: $"Payment amount {breakdown.FinalAmount} is below minimum {MinimumAmountNGN}",
                 errorCode: ErrorCodes.PaymentAmountBelowMinimum,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var paymentReference = _paymentCalculationService.GeneratePaymentReference();
@@ -277,7 +277,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             paymentSession.PaymentStatus = PaymentStatus.Failed;
             paymentSession.ErrorMessage = "Failed to initialize with payment provider";
             await _paymentSessionRepository.UpdateAsync(paymentSession);
-            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", ErrorCodes.PaymentInitializationFailed, StatusCodes.InternalServerErrorExceptionCode);
+            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", ErrorCodes.PaymentInitializationFailed, StatusCodes.InternalServerError);
         }
 
         await _auditService.LogAsync(

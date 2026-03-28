@@ -1,4 +1,4 @@
-﻿using Application.Commands.Auth;
+using Application.Commands.Auth;
 using Application.Common.Logging;
 using Application.DTOs.User;
 using Application.Exceptions;
@@ -50,7 +50,7 @@ public class IdentityService : IUserIdentityService
                 userMessage: "An account with this email already exists",
                 logMessage: $"User registration failed. Email: {request.Email} already exists in the system",
                 errorCode: ErrorCodes.UserEmailExists,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
 
         var existingPhoneUser = _userManager.Users
@@ -62,7 +62,7 @@ public class IdentityService : IUserIdentityService
                 userMessage: "An account with this phone number already exists",
                 logMessage: $"User registration failed. Phone: +{request.CountryCode}{request.PhoneNumber} already exists in the system",
                 errorCode: ErrorCodes.UserPhoneExists,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
 
         var user = new ApplicationIdentityUser
@@ -93,7 +93,7 @@ public class IdentityService : IUserIdentityService
                 userMessage: "Unable to create your account. Please try again or contact support",
                 logMessage: $"User creation failed for {request.Email}. Identity errors: {errors}",
                 errorCode: ErrorCodes.UserCreationFailed,
-                statusCode: StatusCodes.InternalServerErrorExceptionCode);
+                statusCode: StatusCodes.InternalServerError);
         }
 
         var roleName = request.Role.ToString();
@@ -194,10 +194,10 @@ public class IdentityService : IUserIdentityService
         catch (FormatException)
         {
             throw new DomainException(
-                userMessage: "Sorry, we couldn’t confirm your email yet. Please login in again to request a new verification email and activate your account.",
+                userMessage: "Sorry, we couldn�t confirm your email yet. Please login in again to request a new verification email and activate your account.",
                 logMessage: $"Email confirmation failed: Invalid user ID format: {formattedUserId}",
                 errorCode: ErrorCodes.AuthEmailConfirmationFailed,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         try
@@ -209,7 +209,7 @@ public class IdentityService : IUserIdentityService
                     userMessage: "Email confirmation failed. Invalid confirmation link",
                     logMessage: $"Email confirmation failed: User {userId} not found",
                     errorCode: ErrorCodes.AuthEmailConfirmationFailed,
-                    statusCode: StatusCodes.NotFoundExceptionCode);
+                    statusCode: StatusCodes.NotFound);
             }
 
             if (user.EmailConfirmed)
@@ -321,7 +321,7 @@ public class IdentityService : IUserIdentityService
                         : $"{cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}") }.",
                         logMessage: $"Email confirmation cooldown active for {email}. Last sent: {user.LastEmailConfirmationSentAt}",
                         errorCode: ErrorCodes.EmailConfirmationCooldown,
-                        statusCode: StatusCodes.TooManyRequestsExceptionCode);
+                        statusCode: StatusCodes.TooManyRequests);
                 }
             }
         }

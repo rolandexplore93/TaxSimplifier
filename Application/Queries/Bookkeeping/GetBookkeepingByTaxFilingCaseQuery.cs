@@ -62,7 +62,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
             userMessage: "Please login to perform this action",
             logMessage: "GetBookkeeping: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
         if (taxFilingCase == null)
@@ -71,7 +71,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.TaxFilingCaseNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (taxFilingCase.UserId != userId)
@@ -80,7 +80,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
                 userMessage: "Unauthorized access to tax filing case",
                 logMessage: $"User {userId} attempted to access TaxFilingCase {request.TaxFilingCaseId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var records = request.FilterByType.HasValue

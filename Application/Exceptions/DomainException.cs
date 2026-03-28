@@ -11,7 +11,7 @@ public class DomainException : Exception
         string userMessage,
         string? logMessage = null,
         ErrorCodes errorCode = ErrorCodes.Unknown,
-        int statusCode = 400)
+        int statusCode = StatusCodes.BadRequest)
         : base(userMessage)
     {
         UserMessage = userMessage;

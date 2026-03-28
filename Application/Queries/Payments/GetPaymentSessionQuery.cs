@@ -66,7 +66,7 @@ public class GetPaymentSessionQueryHandler : IRequestHandler<GetPaymentSessionQu
             userMessage: "Please login to perform this action",
             logMessage: "GetPaymentSession: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var paymentSession = await _repository.GetByIdAsync(request.PaymentSessionId);
         if (paymentSession == null)
@@ -75,7 +75,7 @@ public class GetPaymentSessionQueryHandler : IRequestHandler<GetPaymentSessionQu
                 userMessage: "Payment session not found",
                 logMessage: $"PaymentSession {request.PaymentSessionId} not found",
                 errorCode: ErrorCodes.PaymentSessionNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (paymentSession.UserId != userId)
@@ -84,7 +84,7 @@ public class GetPaymentSessionQueryHandler : IRequestHandler<GetPaymentSessionQu
                 userMessage: "Unauthorized access to payment session",
                 logMessage: $"User {userId} attempted to access PaymentSession {request.PaymentSessionId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         return new GetPaymentSessionResult

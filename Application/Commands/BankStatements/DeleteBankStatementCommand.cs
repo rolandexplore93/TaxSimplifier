@@ -60,7 +60,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
             userMessage: "Please login to perform this action",
             logMessage: "DeleteBankStatement: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var bankStatement = await _bankStatementRepository.GetByIdAsync(request.BankStatementId);
         if (bankStatement == null)
@@ -69,7 +69,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
                 userMessage: "Bank statement not found",
                 logMessage: $"BankStatement {request.BankStatementId} not found",
                 errorCode: ErrorCodes.BankStatementNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
         if (bankStatement.UserId != userId)
         {
@@ -77,7 +77,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
                 userMessage: "Unauthorized access to resource",
                 logMessage: $"User {userId} attempted to delete BankStatement {request.BankStatementId} owned by {bankStatement.UserId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
         if (!string.IsNullOrEmpty(bankStatement.CloudPublicId))
         {

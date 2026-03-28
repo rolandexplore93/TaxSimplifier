@@ -77,7 +77,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             userMessage: "Please login to perform this action",
             logMessage: "AssignTaxExpert: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         // Only TaxExpertLead and Admin can perform this operation.
         var checkRoles = new[] { UserRole.TaxExpertLead.ToString(), UserRole.Admin.ToString() };
@@ -88,7 +88,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
                 userMessage: "Access Denied! You cannot access this resource.",
                 logMessage: $"AssignTaxExpert: User {currentUserId} attempted assignment without TEL or Admin role",
                 errorCode: ErrorCodes.InsufficientPermissions,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -98,7 +98,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
                 userMessage: "Tax filing case not found",
                 logMessage: $"AssignTaxExpert: Tax filing case {request.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.TaxFilingCaseNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Validate the assignee exists and has appropriate role
@@ -109,7 +109,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
                 userMessage: "Tax Expert account does not exist. Contact our Support for assistance.",
                 logMessage: $"AssignTaxExpert: Tax Expert {request.AssigneeUserId} not found",
                 errorCode: ErrorCodes.TaxExpertNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Verify assignee is either TaxExpert or TaxExpertLead
@@ -121,7 +121,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
                 userMessage: "You can only assign a tax filing case to a tax expert or tax expert lead.",
                 logMessage: $"AssignTaxExpert: User {request.AssigneeUserId} does not have TE or TEL role",
                 errorCode: ErrorCodes.InvalidAssigneeRole,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var isReassignment = taxFilingCase.AssignedTo.HasValue;
@@ -134,7 +134,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
                 userMessage: "The tax filing case is already assigned to this tax expert.",
                 logMessage: $"AssignTaxExpert: Attempted reassignment to same user {request.AssigneeUserId}",
                 errorCode: ErrorCodes.TaxFilingCaseAlreadyAssigned,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         taxFilingCase.AssignedTo = request.AssigneeUserId;

@@ -62,7 +62,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
             userMessage: "Please login to perform this action",
             logMessage: "DeleteMedia: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var media = await _mediaRepository.GetByIdAsync(request.Id);
         if (media == null)
@@ -71,7 +71,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
                 userMessage: "File not found.",
                 logMessage: $"File {request.Id} not found",
                 errorCode: ErrorCodes.FileNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
         if (media.UploadedByUserId != userId && !userContext.Roles.Contains("Admin"))
         {
@@ -79,7 +79,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
                 userMessage: "Access Denied! You cannot access this resource",
                 logMessage: $"Access Denied! User {userId} attempted to delete file {request.Id} that was not uploaded by them",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
         if (!string.IsNullOrEmpty(media.CloudPublicId))
         {

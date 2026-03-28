@@ -150,7 +150,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             userMessage: "Please login to perform this action",
             logMessage: "CreateUser: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         // Only Admin can perform this operation.
         var checkRoles = new[] { UserRole.Admin.ToString() };
@@ -161,7 +161,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
                 userMessage: "Access Denied! You cannot access this resource.",
                 logMessage: $"CreateUser: User {currentUserId} attempted user creation without Admin role",
                 errorCode: ErrorCodes.InsufficientPermissions,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var roleString = request.Role.ToString();

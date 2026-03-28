@@ -106,7 +106,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
                 userMessage: "You have reached your daily withdrawal limit. Please try again tomorrow.",
                 logMessage: $"User {request.UserId} exceeded daily withdrawal limit",
                 errorCode: ErrorCodes.DailyWithdrawalLimitExceeded,
-                statusCode: StatusCodes.TooManyRequestsExceptionCode);
+                statusCode: StatusCodes.TooManyRequests);
         }
 
         // Check minimum withdrawal amount
@@ -116,7 +116,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
                 userMessage: $"Minimum withdrawal amount is {_referralSettings.MinimumWithdrawalAmount:N0} NGN",
                 logMessage: $"User {request.UserId} attempted withdrawal below minimum: {request.Amount}",
                 errorCode: ErrorCodes.WithdrawalBelowMinimum,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         // Get referral account and check balance
@@ -127,7 +127,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
                 userMessage: "Referral account not found",
                 logMessage: $"Referral account not found for user {request.UserId}",
                 errorCode: ErrorCodes.ReferralAccountNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (referralAccount.AvailableBalance < request.Amount)
@@ -136,7 +136,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
                 userMessage: $"Insufficient balance. Your available balance is {referralAccount.AvailableBalance:N2} NGN",
                 logMessage: $"User {request.UserId} attempted withdrawal of {request.Amount} with balance {referralAccount.AvailableBalance}",
                 errorCode: ErrorCodes.InsufficientBalance,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         // Find or create bank account

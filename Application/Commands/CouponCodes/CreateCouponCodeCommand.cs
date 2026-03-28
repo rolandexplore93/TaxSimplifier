@@ -118,7 +118,7 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
                 userMessage: "Coupon code already exists",
                 logMessage: $"Coupon code {code} already exists",
                 errorCode: ErrorCodes.CouponCodeExists,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
 
         var couponCode = new CouponCode

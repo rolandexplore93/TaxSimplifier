@@ -117,7 +117,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             userMessage: "Please login to perform this action",
             logMessage: "UploadBankStatement: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
         if (taxFilingCase == null)
@@ -126,7 +126,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.TaxFilingCaseNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (taxFilingCase.UserId != userId)
@@ -135,7 +135,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 userMessage: "Unauthorized access to tax filing case",
                 logMessage: $"User {userId} attempted to access TaxFilingCase {request.TaxFilingCaseId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         // Check if subscription is on free trial - bank statement upload not allowed
@@ -146,7 +146,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
                 errorCode: ErrorCodes.SubscriptionNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (subscription.PlanType == PlanType.FreeTrial)
@@ -155,7 +155,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 userMessage: "Bank statement upload is not available on free trial. Please upgrade your plan to upload bank statements.",
                 logMessage: $"User {userId} attempted to upload bank statement on free trial for TaxFilingCase {request.TaxFilingCaseId}",
                 errorCode: ErrorCodes.FreeTrialRestriction,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         // Check if statement with same account number already exists for this month/year
@@ -172,7 +172,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 userMessage: $"You have previously uploaded this bank statement for {monthName}. If this statement is wrong, please email us asap.",
                 logMessage: $"Duplicate bank statement upload attempt for Account {request.AccountNumber}, {monthName}/{request.Year}",
                 errorCode: ErrorCodes.BankStatementAlreadyExists,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
 
         var folderPath = _cloudStorageService.BuildBankStatementPath(
@@ -191,7 +191,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 userMessage: uploadResult.ErrorMessage,
                 logMessage: $"File upload failed: {uploadResult.ErrorMessage}",
                 errorCode: ErrorCodes.FileUploadFailed,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var fileType = _cloudStorageService.DetermineFileType(request.FileName!);

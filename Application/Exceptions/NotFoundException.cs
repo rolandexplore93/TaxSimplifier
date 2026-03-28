@@ -6,7 +6,7 @@ public class NotFoundException : BaseException
     {
     }
 
-    public NotFoundException(string? message) : base(message, StatusCodes.NotFoundExceptionCode)
+    public NotFoundException(string? message) : base(message, StatusCodes.NotFound)
     {
     }
     public NotFoundException(string name, object key) : this($"Entity \"{name}\" ({key}) was not found.")

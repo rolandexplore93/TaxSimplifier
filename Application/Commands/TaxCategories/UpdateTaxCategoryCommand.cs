@@ -89,7 +89,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
             userMessage: "Please login to perform this action",
             logMessage: "UpdateTaxCategory: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var taxCategory = await _repository.GetByIdAsync(request.Id);
 
@@ -99,7 +99,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
                 userMessage: "Tax category not found",
                 logMessage: $"UpdateTaxCategory failed: Category {request.Id} not found",
                 errorCode: ErrorCodes.TaxCategoryNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Check if new name conflicts with existing category (excluding current one)
@@ -109,7 +109,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
                 userMessage: $"Another tax category with the name '{request.CategoryName}' already exists",
                 logMessage: $"UpdateTaxCategory failed: Duplicate name '{request.CategoryName}' for category {request.Id}",
                 errorCode: ErrorCodes.TaxCategoryNameExists,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var oldName = taxCategory.CategoryName;

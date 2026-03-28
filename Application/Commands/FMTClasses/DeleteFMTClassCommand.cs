@@ -47,7 +47,7 @@ public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassComman
             userMessage: "Please login to perform this action",
             logMessage: "DeleteFMTClass: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var fmtClass = await _repository.GetByIdAsync(request.Id);
 
@@ -57,7 +57,7 @@ public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassComman
                 userMessage: "FMT Class not found",
                 logMessage: $"DeleteFMTClass failed: Class {request.Id} not found",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var className = fmtClass.ClassName;

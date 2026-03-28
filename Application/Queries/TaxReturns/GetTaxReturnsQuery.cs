@@ -47,7 +47,7 @@ public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, Get
             userMessage: "Please login to perform this action",
             logMessage: "GetTaxReturns: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var subscriptions = await _subscriptionRepository.GetUserSubscriptionsAsync(userId);
 

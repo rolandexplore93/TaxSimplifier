@@ -62,7 +62,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
             userMessage: "Please login to perform this action",
             logMessage: "DeleteBookkeeping: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.Id);
         if (bookkeeping == null)
@@ -71,7 +71,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.Id} not found",
                 errorCode: ErrorCodes.BookkeepingNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (bookkeeping.UserId != userId)
@@ -80,7 +80,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
                 userMessage: "Unauthorized access to bookkeeping record",
                 logMessage: $"User {userId} attempted to delete Bookkeeping {request.Id}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var mediaFiles = await _mediaRepository.GetByBookkeepingIdAsync(request.Id);

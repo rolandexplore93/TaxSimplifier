@@ -111,7 +111,7 @@ public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCo
                 userMessage: "Coupon code not found",
                 logMessage: $"Coupon code with ID {request.Id} not found",
                 errorCode: ErrorCodes.CouponCodeNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         couponCode.DiscountType = request.DiscountType;

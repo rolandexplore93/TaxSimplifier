@@ -62,7 +62,7 @@ public class GetMediaByBookkeepingIdQueryHandler : IRequestHandler<GetMediaByBoo
             userMessage: "Please login to perform this action",
             logMessage: "GetMedia: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.BookkeepingId);
         if (bookkeeping == null)
@@ -71,7 +71,7 @@ public class GetMediaByBookkeepingIdQueryHandler : IRequestHandler<GetMediaByBoo
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
                 errorCode: ErrorCodes.BookkeepingNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         if (bookkeeping.UserId != userId)
@@ -80,7 +80,7 @@ public class GetMediaByBookkeepingIdQueryHandler : IRequestHandler<GetMediaByBoo
                 userMessage: "Unauthorized access to bookkeeping record",
                 logMessage: $"User {userId} attempted to access Bookkeeping {request.BookkeepingId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var mediaFiles = await _mediaRepository.GetByBookkeepingIdAsync(request.BookkeepingId);

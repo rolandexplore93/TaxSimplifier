@@ -71,7 +71,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             userMessage: "Please login to perform this action",
             logMessage: "MarkItemAsDeductible: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var allowedRoles = new[] { "Admin", "TaxExpertLead", "TaxExpert" };
         if (!userContext.Roles.Any(r => allowedRoles.Contains(r)))
@@ -80,7 +80,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
                 userMessage: "You do not have permission to do this. Please contact support.",
                 logMessage: $"User {userId} with roles [{string.Join(", ", userContext.Roles)}] attempted to mark item as deductible",
                 errorCode: ErrorCodes.InsufficientPermissions,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var bookkeepingItem = await _bookkeepingItemRepository.GetByIdAsync(request.BookkeepingItemId);
@@ -90,7 +90,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
                 userMessage: "Bookkeeping item not found",
                 logMessage: $"BookkeepingItem {request.BookkeepingItemId} not found",
                 errorCode: ErrorCodes.BookkeepingItemNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(bookkeepingItem.BookkeepingId);
@@ -100,7 +100,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {bookkeepingItem.BookkeepingId} not found for item {request.BookkeepingItemId}",
                 errorCode: ErrorCodes.BookkeepingNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         // Only expense items can be marked as deductible
@@ -110,7 +110,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
                 userMessage: "Only expense items can be marked as deductible",
                 logMessage: $"Attempted to mark item in {bookkeeping.BookkeepingType} record as deductible",
                 errorCode: ErrorCodes.InvalidOperation,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         bookkeepingItem.IsDeductible = request.IsDeductible;

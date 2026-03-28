@@ -93,7 +93,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         userMessage: "Please login to perform this action",
         logMessage: "ActivateTaxPlanFreeTrial: User ID is null",
         errorCode: ErrorCodes.AuthUserNotFound,
-        statusCode: StatusCodes.UnauthorizedExceptionCode);
+        statusCode: StatusCodes.Unauthorized);
 
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync(request.PackageKey);
         if (fmtClass == null)
@@ -102,7 +102,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             userMessage: "Invalid pricing plan",
             logMessage: $"FMTClass not found for package key {request.PackageKey}",
             errorCode: ErrorCodes.FmtClassNotFound,
-            statusCode: StatusCodes.NotFoundExceptionCode);
+            statusCode: StatusCodes.NotFound);
         }
 
         await EnforceFreeTrialEligibilityAsync(userId, request.TaxYear, request.PackageKey, request.TIN);
@@ -121,7 +121,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             userMessage: "Tax filing case creation failed",
             logMessage: $"TaxFilingCase not found for Subscription {subscription.Id}",
             errorCode: ErrorCodes.TaxFilingCaseNotFound,
-            statusCode: StatusCodes.InternalServerErrorExceptionCode);
+            statusCode: StatusCodes.InternalServerError);
         }
 
         await _auditService.LogWithPayloadAsync(
@@ -154,7 +154,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         //        userMessage: "You already have a tax plan for this TIN and tax year",
         //        logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
         //        errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-        //        statusCode: StatusCodes.ConflictExceptionCode);
+        //        statusCode: StatusCodes.Conflict);
         //}
 
         // Check if user already has a tax plan in this category (max 1 free trial per category per year)
@@ -166,7 +166,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
                 userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
                 logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
                 errorCode: ErrorCodes.TaxPlanInCategoryExists,
-                statusCode: StatusCodes.ConflictExceptionCode);
+                statusCode: StatusCodes.Conflict);
         }
     }
 

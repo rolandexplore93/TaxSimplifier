@@ -63,7 +63,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             userMessage: "Please login to perform this action",
             logMessage: "ReconcileBookkeeping: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         // Verify user has appropriate role
         var allowedRoles = new[] { "Admin", "TaxExpertLead", "TaxExpert" };
@@ -73,7 +73,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
                 userMessage: "Only tax experts and administrators can reconcile bookkeeping records",
                 logMessage: $"User {userId} with roles [{string.Join(", ", userContext.Roles)}] attempted to reconcile bookkeeping",
                 errorCode: ErrorCodes.InsufficientPermissions,
-                statusCode: StatusCodes.ForbiddenExceptionCode);
+                statusCode: StatusCodes.Forbidden);
         }
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.BookkeepingId);
@@ -83,7 +83,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
                 errorCode: ErrorCodes.BookkeepingNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         bookkeeping.IsReconciled = request.IsReconciled;

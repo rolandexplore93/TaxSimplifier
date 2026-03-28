@@ -408,7 +408,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 userMessage: "Invalid pricing plan selected",
                 logMessage: $"FMTClass not found for package key {packageKey}",
                 errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
 
         return fmtClass;
     }

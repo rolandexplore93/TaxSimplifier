@@ -63,7 +63,7 @@ public class GetFMTClassByIdQueryHandler : IRequestHandler<GetFMTClassByIdQuery,
                      userMessage: "FMT Class not found",
                            logMessage: $"GetFMTClassById: Class {request.Id} not found",
                  errorCode: ErrorCodes.FmtClassNotFound,
-                  statusCode: StatusCodes.NotFoundExceptionCode);
+                  statusCode: StatusCodes.NotFound);
         }
 
         return new GetFMTClassByIdResult

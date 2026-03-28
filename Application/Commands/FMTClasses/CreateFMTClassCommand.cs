@@ -177,7 +177,7 @@ public class CreateFMTClassCommandHandler : IRequestHandler<CreateFMTClassComman
             userMessage: "Please login to perform this action",
             logMessage: "CreateFMTClass: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
-            statusCode: StatusCodes.UnauthorizedExceptionCode);
+            statusCode: StatusCodes.Unauthorized);
 
         var taxCategory = await _taxCategoryRepository.GetByIdAsync(request.TaxCategoryId);
 
@@ -187,7 +187,7 @@ public class CreateFMTClassCommandHandler : IRequestHandler<CreateFMTClassComman
                 userMessage: "Tax category not found",
                 logMessage: $"CreateFMTClass failed: Tax category {request.TaxCategoryId} not found",
                 errorCode: ErrorCodes.TaxCategoryNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
 
         var fmtClass = new FMTClass

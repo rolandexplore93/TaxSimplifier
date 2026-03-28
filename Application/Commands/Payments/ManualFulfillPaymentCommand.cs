@@ -95,7 +95,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 userMessage: "Payment session not found",
                 logMessage: $"PaymentSession not found for reference: {request.PaymentReference}",
                 errorCode: ErrorCodes.PaymentSessionNotFound,
-                statusCode: StatusCodes.NotFoundExceptionCode);
+                statusCode: StatusCodes.NotFound);
         }
         if (paymentSession.UserId != request.UserId)
         {
@@ -103,7 +103,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 userMessage: "User ID does not match the payment session owner",
                 logMessage: $"UserId mismatch. Provided: {request.UserId}, PaymentSession: {paymentSession.UserId}",
                 errorCode: ErrorCodes.UserIdMismatch,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
         if (paymentSession.PaymentStatus != PaymentStatus.Successful)
         {
@@ -111,7 +111,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 userMessage: $"This payment was not completed by the user. Request receipt from this user and check with ops team to verify with our payment provider.",
                 logMessage: $"Invalid PaymentStatus: {paymentSession.PaymentStatus} for PaymentReference: {request.PaymentReference}",
                 errorCode: ErrorCodes.InvalidPaymentStatus,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         Guid? subscriptionId = paymentSession.SubscriptionId;
@@ -129,7 +129,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                     userMessage: "Referenced subscription not found",
                     logMessage: $"Subscription {subscriptionId} from PaymentSession not found",
                     errorCode: ErrorCodes.SubscriptionNotFound,
-                    statusCode: StatusCodes.NotFoundExceptionCode);
+                    statusCode: StatusCodes.NotFound);
             }
 
             // Get FMTClass for fulfillment
@@ -140,7 +140,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                     userMessage: "FMT Class not found for subscription",
                     logMessage: $"FMTClass {existingSubscription.FMTClassId} not found",
                     errorCode: ErrorCodes.FmtClassNotFound,
-                    statusCode: StatusCodes.NotFoundExceptionCode);
+                    statusCode: StatusCodes.NotFound);
             }
 
             // Trigger fulfillment for existing subscription (handles upgrade/installment)
@@ -187,7 +187,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 userMessage: "Cannot fulfill payment without ServiceIntent or existing Subscription. Please provide additional context.",
                 logMessage: $"PaymentSession {request.PaymentReference} has no ServiceIntentId or SubscriptionId",
                 errorCode: ErrorCodes.InsufficientFulfillmentData,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
         else
         {
@@ -195,7 +195,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 userMessage: "Payment session does not have fulfillment data",
                 logMessage: $"PaymentSession {request.PaymentReference} cannot be fulfilled - no ServiceIntentId or SubscriptionId",
                 errorCode: ErrorCodes.NoFulfillmentData,
-                statusCode: StatusCodes.BadRequestExceptionCode);
+                statusCode: StatusCodes.BadRequest);
         }
 
         var transactions = await _transactionRepository.GetByPaymentSessionIdAsync(paymentSession.Id);
