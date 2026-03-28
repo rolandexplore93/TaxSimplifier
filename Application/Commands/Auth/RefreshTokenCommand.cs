@@ -75,7 +75,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             throw new DomainException(
                 userMessage: "Invalid or expired refresh token. Please login again",
                 logMessage: $"Invalid refresh token attempt from IP: {request.IpAddress}",
-                errorCode: "AUTH_INVALID_REFRESH_TOKEN",
+                errorCode: ErrorCodes.AuthInvalidRefreshToken,
                 statusCode: 401);
         }
 
@@ -86,7 +86,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             throw new DomainException(
                 userMessage: "Invalid or expired refresh token. Please login again",
                 logMessage: $"Refresh token valid but user {existingToken.UserId} not found",
-                errorCode: "AUTH_INVALID_REFRESH_TOKEN",
+                errorCode: ErrorCodes.AuthInvalidRefreshToken,
                 statusCode: 401);
         }
 

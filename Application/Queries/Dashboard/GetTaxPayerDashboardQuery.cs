@@ -30,7 +30,7 @@ public class GetTaxPayerDashboardQueryHandler : IRequestHandler<GetTaxPayerDashb
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "GetTaxPayerDashboard: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var taxFilingCases = await _taxFilingCaseRepository.GetByUserIdAsync(userId);

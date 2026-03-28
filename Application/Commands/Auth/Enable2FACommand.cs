@@ -67,7 +67,7 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
             throw new DomainException(
                 userMessage: "Unable to enable 2FA. User account not found",
                 logMessage: $"2FA enable attempted for non-existent user: {request.UserId}",
-                errorCode: "USER_NOT_FOUND",
+                errorCode: ErrorCodes.UserNotFound,
                 statusCode: 404);
         }
 
@@ -82,7 +82,7 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
                 throw new DomainException(
                     userMessage: "Invalid verification code. Please try again",
                     logMessage: $"Invalid 2FA verification code for user {request.UserId}",
-                    errorCode: "2FA_INVALID_CODE");
+                    errorCode: ErrorCodes.Auth2FAInvalidCode);
             }
 
             await _twoFactorService.EnableTwoFactorAsync(request.UserId, secret);

@@ -86,7 +86,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UploadMedia: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.BookkeepingId);
@@ -95,7 +95,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
-                errorCode: "BOOKKEEPING_NOT_FOUND",
+                errorCode: ErrorCodes.BookkeepingNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
         if (bookkeeping.UserId != userId)
@@ -103,7 +103,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: "Unauthorized access to bookkeeping record",
                 logMessage: $"User {userId} attempted to upload file to Bookkeeping {request.BookkeepingId}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
@@ -112,7 +112,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found for bookkeeping {request.BookkeepingId}",
-                errorCode: "TAX_FILING_CASE_NOT_FOUND",
+                errorCode: ErrorCodes.TaxFilingCaseNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -124,7 +124,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: uploadResult.ErrorMessage,
                 logMessage: $"File upload failed: {uploadResult.ErrorMessage}",
-                errorCode: "FILE_UPLOAD_FAILED",
+                errorCode: ErrorCodes.FileUploadFailed,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 

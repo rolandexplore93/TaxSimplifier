@@ -62,7 +62,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
         var currentUserId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "AssignTaxExpert: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         // Only Admin can perform this operation.
@@ -73,7 +73,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
             throw new DomainException(
                 userMessage: "Access Denied! You cannot access this resource.",
                 logMessage: $"AssignTaxExpert: User {currentUserId} attempted assignment without TEL or Admin role",
-                errorCode: "INSUFFICIENT_PERMISSIONS",
+                errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 

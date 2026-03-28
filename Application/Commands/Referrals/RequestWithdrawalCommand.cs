@@ -105,7 +105,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             throw new DomainException(
                 userMessage: "You have reached your daily withdrawal limit. Please try again tomorrow.",
                 logMessage: $"User {request.UserId} exceeded daily withdrawal limit",
-                errorCode: "DAILY_WITHDRAWAL_LIMIT_EXCEEDED",
+                errorCode: ErrorCodes.DailyWithdrawalLimitExceeded,
                 statusCode: StatusCodes.TooManyRequestsExceptionCode);
         }
 
@@ -115,7 +115,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             throw new DomainException(
                 userMessage: $"Minimum withdrawal amount is {_referralSettings.MinimumWithdrawalAmount:N0} NGN",
                 logMessage: $"User {request.UserId} attempted withdrawal below minimum: {request.Amount}",
-                errorCode: "WITHDRAWAL_BELOW_MINIMUM",
+                errorCode: ErrorCodes.WithdrawalBelowMinimum,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
@@ -126,7 +126,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             throw new DomainException(
                 userMessage: "Referral account not found",
                 logMessage: $"Referral account not found for user {request.UserId}",
-                errorCode: "REFERRAL_ACCOUNT_NOT_FOUND",
+                errorCode: ErrorCodes.ReferralAccountNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -135,7 +135,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             throw new DomainException(
                 userMessage: $"Insufficient balance. Your available balance is {referralAccount.AvailableBalance:N2} NGN",
                 logMessage: $"User {request.UserId} attempted withdrawal of {request.Amount} with balance {referralAccount.AvailableBalance}",
-                errorCode: "INSUFFICIENT_BALANCE",
+                errorCode: ErrorCodes.InsufficientBalance,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 

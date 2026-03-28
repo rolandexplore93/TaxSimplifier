@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Domain.Entities;
 using Domain.Enums;
 
@@ -54,7 +55,7 @@ public class CouponValidationResult
     public bool IsValid { get; set; }
     public string? NormalizedCouponCode { get; set; }
     public decimal DiscountAmount { get; set; }
-    public string? ErrorCode { get; set; }
+    public ErrorCodes ErrorCode { get; set; }
     public string? ErrorMessage { get; set; }
 
     public static CouponValidationResult Success(string? normalizedCode, decimal discountAmount) => new()
@@ -71,7 +72,7 @@ public class CouponValidationResult
         DiscountAmount = 0
     };
 
-    public static CouponValidationResult Failure(string errorCode, string errorMessage) => new()
+    public static CouponValidationResult Failure(ErrorCodes errorCode, string errorMessage) => new()
     {
         IsValid = false,
         ErrorCode = errorCode,

@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Application.Interfaces;
 using Domain.Aggregations;
 using Domain.Entities;
@@ -161,7 +162,7 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             if (hasExistingIndividualPlan)
             {
                 return TaxPlanValidationResult.Fail(
-                    "INDIVIDUAL_TAX_PLAN_EXISTS",
+                    ErrorCodes.IndividualTaxPlanExists,
                     $"You already have an individual tax plan for {taxYear}. You can only have one personal tax filing per year.");
             }
         }
@@ -174,7 +175,7 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             if (hasSameTin)
             {
                 return TaxPlanValidationResult.Fail(
-                    "DUPLICATE_TIN_FOR_YEAR",
+                    ErrorCodes.DuplicateTinForYear,
                     $"You already have a tax plan for TIN {tin} in {taxYear}. Each TIN can only have one tax filing per year.");
             }
         }

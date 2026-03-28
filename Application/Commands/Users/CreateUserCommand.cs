@@ -149,7 +149,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
         var currentUserId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "CreateUser: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         // Only Admin can perform this operation.
@@ -160,7 +160,7 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             throw new DomainException(
                 userMessage: "Access Denied! You cannot access this resource.",
                 logMessage: $"CreateUser: User {currentUserId} attempted user creation without Admin role",
-                errorCode: "INSUFFICIENT_PERMISSIONS",
+                errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 

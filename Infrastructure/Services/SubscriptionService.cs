@@ -52,7 +52,7 @@ public class SubscriptionService : ISubscriptionService
             throw new DomainException(
                 userMessage: "TIN is required to activate a tax return subscription",
                 logMessage: $"Missing TIN for user {userId} creating tax return subscription",
-                errorCode: "TIN_REQUIRED",
+                errorCode: ErrorCodes.TinRequired,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
@@ -77,7 +77,7 @@ public class SubscriptionService : ISubscriptionService
                 throw new DomainException(
                     userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
                     logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
-                    errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                    errorCode: ErrorCodes.TaxPlanInCategoryExists,
                     statusCode: StatusCodes.ConflictExceptionCode);
             }
         }

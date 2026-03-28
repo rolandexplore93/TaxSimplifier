@@ -59,7 +59,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "DeleteBankStatement: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var bankStatement = await _bankStatementRepository.GetByIdAsync(request.BankStatementId);
@@ -68,7 +68,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
             throw new DomainException(
                 userMessage: "Bank statement not found",
                 logMessage: $"BankStatement {request.BankStatementId} not found",
-                errorCode: "BANK_STATEMENT_NOT_FOUND",
+                errorCode: ErrorCodes.BankStatementNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
         if (bankStatement.UserId != userId)
@@ -76,7 +76,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
             throw new DomainException(
                 userMessage: "Unauthorized access to resource",
                 logMessage: $"User {userId} attempted to delete BankStatement {request.BankStatementId} owned by {bankStatement.UserId}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
         if (!string.IsNullOrEmpty(bankStatement.CloudPublicId))

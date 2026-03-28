@@ -30,7 +30,7 @@ public class GetTaxExpertDashboardQueryHandler : IRequestHandler<GetTaxExpertDas
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "GetTaxExpertDashboard: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var assignedCases = await _taxFilingCaseRepository.GetByAssignedToAsync(userId);

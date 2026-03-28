@@ -70,7 +70,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "MarkItemAsDeductible: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var allowedRoles = new[] { "Admin", "TaxExpertLead", "TaxExpert" };
@@ -79,7 +79,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             throw new DomainException(
                 userMessage: "You do not have permission to do this. Please contact support.",
                 logMessage: $"User {userId} with roles [{string.Join(", ", userContext.Roles)}] attempted to mark item as deductible",
-                errorCode: "INSUFFICIENT_PERMISSIONS",
+                errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -89,7 +89,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             throw new DomainException(
                 userMessage: "Bookkeeping item not found",
                 logMessage: $"BookkeepingItem {request.BookkeepingItemId} not found",
-                errorCode: "BOOKKEEPING_ITEM_NOT_FOUND",
+                errorCode: ErrorCodes.BookkeepingItemNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -99,7 +99,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {bookkeepingItem.BookkeepingId} not found for item {request.BookkeepingItemId}",
-                errorCode: "BOOKKEEPING_NOT_FOUND",
+                errorCode: ErrorCodes.BookkeepingNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -109,7 +109,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             throw new DomainException(
                 userMessage: "Only expense items can be marked as deductible",
                 logMessage: $"Attempted to mark item in {bookkeeping.BookkeepingType} record as deductible",
-                errorCode: "INVALID_OPERATION",
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 

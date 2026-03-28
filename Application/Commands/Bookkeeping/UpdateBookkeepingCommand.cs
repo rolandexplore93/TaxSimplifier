@@ -189,7 +189,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UpdateBookkeeping: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.Id);
@@ -198,7 +198,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.Id} not found",
-                errorCode: "BOOKKEEPING_NOT_FOUND",
+                errorCode: ErrorCodes.BookkeepingNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
         if (bookkeeping.UserId != userId)
@@ -206,7 +206,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             throw new DomainException(
                 userMessage: "Access Denied! You cannot access this resource",
                 logMessage: $"Access Denied! User {userId} attempted to update Bookkeeping {request.Id}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(bookkeeping.TaxFilingCaseId);
@@ -215,7 +215,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             throw new DomainException(
                 userMessage: "Tax return profile not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found",
-                errorCode: "TAX_FILING_CASE_NOT_FOUND",
+                errorCode: ErrorCodes.TaxFilingCaseNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -242,7 +242,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 throw new DomainException(
                     userMessage: $"CBN exchange rate for {currencyCode} is yet to be updated for today. Please contact support or try again later.",
                     logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
-                    errorCode: "EXCHANGE_RATE_NOT_FOUND",
+                    errorCode: ErrorCodes.ExchangeRateNotFound,
                     statusCode: StatusCodes.UnprocessableEntityExceptionCode);
             }
 

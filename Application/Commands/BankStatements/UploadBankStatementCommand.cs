@@ -116,7 +116,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UploadBankStatement: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -125,7 +125,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: "TAX_FILING_CASE_NOT_FOUND",
+                errorCode: ErrorCodes.TaxFilingCaseNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -134,7 +134,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: "Unauthorized access to tax filing case",
                 logMessage: $"User {userId} attempted to access TaxFilingCase {request.TaxFilingCaseId}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -145,7 +145,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
-                errorCode: "SUBSCRIPTION_NOT_FOUND",
+                errorCode: ErrorCodes.SubscriptionNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -154,7 +154,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: "Bank statement upload is not available on free trial. Please upgrade your plan to upload bank statements.",
                 logMessage: $"User {userId} attempted to upload bank statement on free trial for TaxFilingCase {request.TaxFilingCaseId}",
-                errorCode: "FREE_TRIAL_RESTRICTION",
+                errorCode: ErrorCodes.FreeTrialRestriction,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -171,7 +171,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: $"You have previously uploaded this bank statement for {monthName}. If this statement is wrong, please email us asap.",
                 logMessage: $"Duplicate bank statement upload attempt for Account {request.AccountNumber}, {monthName}/{request.Year}",
-                errorCode: "BANK_STATEMENT_ALREADY_EXISTS",
+                errorCode: ErrorCodes.BankStatementAlreadyExists,
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
 
@@ -190,7 +190,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: uploadResult.ErrorMessage,
                 logMessage: $"File upload failed: {uploadResult.ErrorMessage}",
-                errorCode: "FILE_UPLOAD_FAILED",
+                errorCode: ErrorCodes.FileUploadFailed,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 

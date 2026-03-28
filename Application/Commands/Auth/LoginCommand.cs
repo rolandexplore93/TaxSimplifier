@@ -105,7 +105,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
             throw new DomainException(
                 userMessage: "Invalid email or password",
                 logMessage: $"Login failed for {request.Email}: Invalid credentials",
-                errorCode: "AUTH_INVALID_CREDENTIALS",
+                errorCode: ErrorCodes.AuthInvalidCredentials,
                 statusCode: 401);
         }
 

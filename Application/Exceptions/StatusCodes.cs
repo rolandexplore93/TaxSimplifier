@@ -24,8 +24,3 @@ public class StatusCodes
     public const int ServiceUnavailableExceptionCode = 503;
     public const int GatewayTimeoutExceptionCode = 504;
 }
-
-public enum ErrorCodes
-{
-    InvalidReferralCode = 5000
-}

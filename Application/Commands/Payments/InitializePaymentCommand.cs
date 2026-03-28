@@ -108,7 +108,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "InitializePayment: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var serviceIntent = await _serviceIntentRepository.GetByIdAsync(request.ServiceIntentId);
@@ -117,7 +117,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: "Service intent not found",
                 logMessage: $"InitializePayment: ServiceIntent {request.ServiceIntentId} not found",
-                errorCode: "SERVICE_INTENT_NOT_FOUND",
+                errorCode: ErrorCodes.ServiceIntentNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -126,7 +126,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: "Unauthorized access to service intent",
                 logMessage: $"User {userId} attempted to access ServiceIntent {request.ServiceIntentId} owned by {serviceIntent.UserId}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -135,7 +135,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: "Service intent has already been processed. Please contact support.",
                 logMessage: $"ServiceIntent {request.ServiceIntentId} status is {serviceIntent.Status}",
-                errorCode: "SERVICE_INTENT_ALREADY_PROCESSED",
+                errorCode: ErrorCodes.ServiceIntentAlreadyProcessed,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
@@ -144,7 +144,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: "Payment for this service type is not yet supported",
                 logMessage: $"ServiceType {serviceIntent.ServiceType} payment not implemented",
-                errorCode: "SERVICE_TYPE_NOT_SUPPORTED",
+                errorCode: ErrorCodes.ServiceTypeNotSupported,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
@@ -169,7 +169,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: "Invalid pricing plan",
                 logMessage: $"FMTClass not found for package key {serviceIntent.SelectedPackage}",
-                errorCode: "FMT_CLASS_NOT_FOUND",
+                errorCode: ErrorCodes.FmtClassNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -183,7 +183,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: validationResult.ErrorMessage!,
                 logMessage: $"Tax plan validation failed for user {userId}: {validationResult.ErrorCode}",
-                errorCode: validationResult.ErrorCode!,
+                errorCode: validationResult.ErrorCode,
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
 
@@ -201,7 +201,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 couponResult.ErrorMessage!,
                 $"Coupon validation failed: {couponResult.ErrorCode}",
-                couponResult.ErrorCode!,
+                couponResult.ErrorCode,
                 StatusCodes.BadRequestExceptionCode);
         }
 
@@ -215,7 +215,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             throw new DomainException(
                 userMessage: $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
                 logMessage: $"Payment amount {breakdown.FinalAmount} is below minimum {MinimumAmountNGN}",
-                errorCode: "PAYMENT_AMOUNT_BELOW_MINIMUM",
+                errorCode: ErrorCodes.PaymentAmountBelowMinimum,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 
@@ -277,7 +277,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             paymentSession.PaymentStatus = PaymentStatus.Failed;
             paymentSession.ErrorMessage = "Failed to initialize with payment provider";
             await _paymentSessionRepository.UpdateAsync(paymentSession);
-            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", "PAYMENT_INITIALIZATION_FAILED", StatusCodes.InternalServerErrorExceptionCode);
+            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", ErrorCodes.PaymentInitializationFailed, StatusCodes.InternalServerErrorExceptionCode);
         }
 
         await _auditService.LogAsync(

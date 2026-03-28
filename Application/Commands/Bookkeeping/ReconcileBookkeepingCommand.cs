@@ -62,7 +62,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "ReconcileBookkeeping: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         // Verify user has appropriate role
@@ -72,7 +72,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             throw new DomainException(
                 userMessage: "Only tax experts and administrators can reconcile bookkeeping records",
                 logMessage: $"User {userId} with roles [{string.Join(", ", userContext.Roles)}] attempted to reconcile bookkeeping",
-                errorCode: "INSUFFICIENT_PERMISSIONS",
+                errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -82,7 +82,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
-                errorCode: "BOOKKEEPING_NOT_FOUND",
+                errorCode: ErrorCodes.BookkeepingNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 

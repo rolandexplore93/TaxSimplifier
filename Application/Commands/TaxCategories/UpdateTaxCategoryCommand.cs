@@ -88,7 +88,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UpdateTaxCategory: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var taxCategory = await _repository.GetByIdAsync(request.Id);
@@ -98,7 +98,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
             throw new DomainException(
                 userMessage: "Tax category not found",
                 logMessage: $"UpdateTaxCategory failed: Category {request.Id} not found",
-                errorCode: "TAX_CATEGORY_NOT_FOUND",
+                errorCode: ErrorCodes.TaxCategoryNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -108,7 +108,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
             throw new DomainException(
                 userMessage: $"Another tax category with the name '{request.CategoryName}' already exists",
                 logMessage: $"UpdateTaxCategory failed: Duplicate name '{request.CategoryName}' for category {request.Id}",
-                errorCode: "TAX_CATEGORY_NAME_EXISTS",
+                errorCode: ErrorCodes.TaxCategoryNameExists,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 

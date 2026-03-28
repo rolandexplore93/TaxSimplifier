@@ -110,7 +110,7 @@ public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCo
             throw new DomainException(
                 userMessage: "Coupon code not found",
                 logMessage: $"Coupon code with ID {request.Id} not found",
-                errorCode: "COUPON_CODE_NOT_FOUND",
+                errorCode: ErrorCodes.CouponCodeNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 

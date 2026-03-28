@@ -6,9 +6,9 @@ public class BaseResponse<T>
     public string? Message { get; set; }
     public T? Data { get; set; }
     public IEnumerable<string>? Errors { get; set; }
-    public string? ErrorCode { get; set; }
+    public int ErrorCode { get; set; }
 
-    public BaseResponse(bool success, string? message, T? data, IEnumerable<string>? errors = null, string? errorCode = null)
+    public BaseResponse(bool success, string? message, T? data, IEnumerable<string>? errors = null, int errorCode = 0)
     {
         Success = success;
         Message = message;

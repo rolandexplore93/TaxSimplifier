@@ -46,7 +46,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "DeleteTaxCategory: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var taxCategory = await _repository.GetByIdAsync(request.Id);
@@ -56,7 +56,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
             throw new DomainException(
                 userMessage: "Tax category not found",
                 logMessage: $"DeleteTaxCategory failed: Category {request.Id} not found",
-                errorCode: "TAX_CATEGORY_NOT_FOUND",
+                errorCode: ErrorCodes.TaxCategoryNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -65,7 +65,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
             throw new DomainException(
                 userMessage: $"Cannot delete tax category '{taxCategory.CategoryName}' because it has associated pricing classes. Please delete all related classes first",
                 logMessage: $"DeleteTaxCategory failed: Category {request.Id} has associated FMTClasses",
-                errorCode: "TAX_CATEGORY_HAS_CLASSES",
+                errorCode: ErrorCodes.TaxCategoryHasClasses,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
 

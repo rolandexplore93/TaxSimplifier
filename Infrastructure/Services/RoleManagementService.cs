@@ -32,7 +32,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "You cannot create this role. Please contact support for assistance.",
                 logMessage: $"Attempted to create system role: {name}",
-                errorCode: "ROLE_CREATION_FORBIDDEN",
+                errorCode: ErrorCodes.RoleCreationForbidden,
                 statusCode: 403);
         }
 
@@ -41,7 +41,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: $"Role '{name}' already exists",
                 logMessage: $"Role creation failed. Role '{name}' already exists",
-                errorCode: "ROLE_ALREADY_EXISTS",
+                errorCode: ErrorCodes.RoleAlreadyExists,
                 statusCode: 409);
         }
 
@@ -60,7 +60,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Failed to create role. Please try again",
                 logMessage: $"Role creation failed for '{name}'. Identity errors: {errors}",
-                errorCode: "ROLE_CREATION_FAILED",
+                errorCode: ErrorCodes.RoleCreationFailed,
                 statusCode: 500);
         }
 
@@ -81,7 +81,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Unable to update role. Role not found",
                 logMessage: $"Role update attempted for non-existent role: {roleId}",
-                errorCode: "ROLE_NOT_FOUND",
+                errorCode: ErrorCodes.RoleNotFound,
                 statusCode: 404);
         }
 
@@ -90,7 +90,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Cannot modify system roles",
                 logMessage: $"Attempted to update system role: {role.Name}",
-                errorCode: "ROLE_UPDATE_FORBIDDEN",
+                errorCode: ErrorCodes.RoleUpdateForbidden,
                 statusCode: 403);
         }
 
@@ -100,7 +100,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: $"Another role with name '{newName}' already exists",
                 logMessage: $"Role update failed. Name '{newName}' already in use",
-                errorCode: "ROLE_NAME_EXISTS",
+                errorCode: ErrorCodes.RoleNameExists,
                 statusCode: 409);
         }
 
@@ -116,7 +116,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Failed to update role. Please try again",
                 logMessage: $"Role update failed for '{oldName}'. Identity errors: {errors}",
-                errorCode: "ROLE_UPDATE_FAILED",
+                errorCode: ErrorCodes.RoleUpdateFailed,
                 statusCode: 500);
         }
 
@@ -131,7 +131,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Unable to delete role. Role not found",
                 logMessage: $"Role deletion attempted for non-existent role: {roleId}",
-                errorCode: "ROLE_NOT_FOUND",
+                errorCode: ErrorCodes.RoleNotFound,
                 statusCode: 404);
         }
 
@@ -140,7 +140,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Cannot delete system roles",
                 logMessage: $"Attempted to delete system role: {role.Name}",
-                errorCode: "ROLE_DELETE_FORBIDDEN",
+                errorCode: ErrorCodes.RoleDeleteForbidden,
                 statusCode: 403);
         }
 
@@ -150,7 +150,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: $"Cannot delete role. {usersInRole.Count} user(s) are assigned to this role. Remove all users first",
                 logMessage: $"Role deletion failed. Role '{role.Name}' has {usersInRole.Count} users",
-                errorCode: "ROLE_HAS_USERS",
+                errorCode: ErrorCodes.RoleHasUsers,
                 statusCode: 409);
         }
 
@@ -162,7 +162,7 @@ public class RoleManagementService : IRoleManagementService
             throw new DomainException(
                 userMessage: "Failed to delete role. Please try again",
                 logMessage: $"Role deletion failed for '{role.Name}'. Identity errors: {errors}",
-                errorCode: "ROLE_DELETE_FAILED");
+                errorCode: ErrorCodes.RoleDeleteFailed);
         }
 
         _logger.LogInfo("Role deleted: {RoleName}", role.Name);

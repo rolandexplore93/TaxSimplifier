@@ -92,7 +92,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         var userId = userContext?.UserId ?? throw new DomainException(
         userMessage: "Please login to perform this action",
         logMessage: "ActivateTaxPlanFreeTrial: User ID is null",
-        errorCode: "AUTH_USER_NOT_FOUND",
+        errorCode: ErrorCodes.AuthUserNotFound,
         statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync(request.PackageKey);
@@ -101,7 +101,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             throw new DomainException(
             userMessage: "Invalid pricing plan",
             logMessage: $"FMTClass not found for package key {request.PackageKey}",
-            errorCode: "FMT_CLASS_NOT_FOUND",
+            errorCode: ErrorCodes.FmtClassNotFound,
             statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -120,7 +120,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             throw new DomainException(
             userMessage: "Tax filing case creation failed",
             logMessage: $"TaxFilingCase not found for Subscription {subscription.Id}",
-            errorCode: "TAX_FILING_CASE_NOT_FOUND",
+            errorCode: ErrorCodes.TaxFilingCaseNotFound,
             statusCode: StatusCodes.InternalServerErrorExceptionCode);
         }
 
@@ -165,7 +165,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             throw new DomainException(
                 userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
                 logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
-                errorCode: "TAX_PLAN_IN_CATEGORY_EXISTS",
+                errorCode: ErrorCodes.TaxPlanInCategoryExists,
                 statusCode: StatusCodes.ConflictExceptionCode);
         }
     }

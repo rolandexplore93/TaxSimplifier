@@ -298,7 +298,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 throw new DomainException(
                     userMessage: "Invalid referral code",
                     logMessage: $"Referral code validation failed. Email: {request.Email}, Code: '{request.ReferralCode}', Reason: Code not found or expired",
-                    errorCode: ErrorCodes.InvalidReferralCode.ToString());
+                    errorCode: ErrorCodes.InvalidReferralCode);
             }
             referralCodeId = referralCode.Id;
             referrerId = referralCode.UserId;
@@ -407,7 +407,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             throw new DomainException(
                 userMessage: "Invalid pricing plan selected",
                 logMessage: $"FMTClass not found for package key {packageKey}",
-                errorCode: "FMT_CLASS_NOT_FOUND",
+                errorCode: ErrorCodes.FmtClassNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
 
         return fmtClass;

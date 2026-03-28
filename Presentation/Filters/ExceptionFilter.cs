@@ -49,8 +49,8 @@ public class ExceptionFilter : ExceptionFilterAttribute
         var exception = (DomainException)context.Exception;
 
         _logger.LogWarning(
-            "Error [{ErrorCode}]: {LogMessage}",
-            exception.ErrorCode ?? "UNKNOWN",
+            "ErrorCode [{ErrorCode}]: {LogMessage}",
+            (int)exception.ErrorCode,
             exception.LogMessage);
 
         var responseBody = new BaseResponse<object>(
@@ -58,7 +58,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
             exception.UserMessage,
             null,
             null,
-            exception.ErrorCode);
+            (int)exception.ErrorCode);
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -83,7 +83,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
             "One or more validation errors occurred.",
             null,
             errors,
-            "VALIDATION_FAILED");
+            (int)ErrorCodes.ValidationFailed);
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -103,7 +103,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
             exception.Message,
             null,
             null,
-            "AUTH_FORBIDDEN");
+            (int)ErrorCodes.AuthForbidden);
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -121,7 +121,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
             "You must be authenticated to access this resource.",
             null,
             null,
-            "AUTH_UNAUTHORIZED");
+            (int)ErrorCodes.AuthUnauthorized);
 
         context.Result = new ObjectResult(responseBody)
         {
@@ -139,7 +139,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
         _logger.LogError("An unexpected error occurred: {Message}", context.Exception.Message);
         string message = "Something went wrong, an unknown error occurred, please try again later.";
 
-        var responseBody = new BaseResponse<object>(false, message, null, null, "INTERNAL_SERVER_ERROR");
+        var responseBody = new BaseResponse<object>(false, message, null, null, (int)ErrorCodes.InternalServerError);
         context.Result = new ObjectResult(responseBody) { StatusCode = Microsoft.AspNetCore.Http.StatusCodes.Status500InternalServerError };
         context.ExceptionHandled = true;
     }

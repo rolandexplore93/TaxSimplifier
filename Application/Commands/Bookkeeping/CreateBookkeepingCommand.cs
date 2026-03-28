@@ -215,7 +215,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "CreateBookkeeping: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -224,7 +224,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: "TAX_FILING_CASE_NOT_FOUND",
+                errorCode: ErrorCodes.TaxFilingCaseNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
 
@@ -233,7 +233,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             throw new DomainException(
                 userMessage: "Unauthorized access to tax filing case",
                 logMessage: $"User {userId} attempted to access TaxFilingCase {request.TaxFilingCaseId}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -272,7 +272,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
                 throw new DomainException(
                     userMessage: $"CBN exchange rate for {currencyCode} is not available. Please contact support or try again later.",
                     logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
-                    errorCode: "EXCHANGE_RATE_NOT_FOUND",
+                    errorCode: ErrorCodes.ExchangeRateNotFound,
                     statusCode: StatusCodes.UnprocessableEntityExceptionCode);
             }
 
@@ -425,7 +425,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             throw new DomainException(
                 userMessage: "You do not have permission to upload bookkeeping records",
                 logMessage: $"User does not have DocumentUpload entitlement for subscription {subscriptionId}",
-                errorCode: "FEATURE_NOT_ENTITLED",
+                errorCode: ErrorCodes.FeatureNotEntitled,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
 
@@ -441,7 +441,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
                 throw new DomainException(
                     userMessage: $"You have reached your {typeName} upload limit of {limitPerType} records for your current plan",
                     logMessage: $"User exceeded {type} upload limit: {currentCount}/{limitPerType}",
-                    errorCode: "UPLOAD_LIMIT_EXCEEDED",
+                    errorCode: ErrorCodes.UploadLimitExceeded,
                     statusCode: StatusCodes.ForbiddenExceptionCode);
             }
         }

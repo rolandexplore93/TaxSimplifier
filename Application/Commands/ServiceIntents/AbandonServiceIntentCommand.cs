@@ -53,7 +53,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "AbandonServiceIntent: User ID is null",
-            errorCode: "AUTH_USER_NOT_FOUND",
+            errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.UnauthorizedExceptionCode);
 
         var serviceIntent = await _serviceIntentRepository.GetByIdAsync(request.ServiceIntentId);
@@ -62,7 +62,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
             throw new DomainException(
                 userMessage: "Service intent not found",
                 logMessage: $"ServiceIntent {request.ServiceIntentId} not found",
-                errorCode: "SERVICE_INTENT_NOT_FOUND",
+                errorCode: ErrorCodes.ServiceIntentNotFound,
                 statusCode: StatusCodes.NotFoundExceptionCode);
         }
         if (serviceIntent.UserId != userId)
@@ -70,7 +70,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
             throw new DomainException(
                 userMessage: "Unauthorized access to service intent",
                 logMessage: $"User {userId} attempted to abandon ServiceIntent {request.ServiceIntentId} owned by {serviceIntent.UserId}",
-                errorCode: "UNAUTHORIZED_ACCESS",
+                errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.ForbiddenExceptionCode);
         }
         if (serviceIntent.Status != ServiceIntentStatus.Pending)
@@ -78,7 +78,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
             throw new DomainException(
                 userMessage: "Only pending service intents can be abandoned",
                 logMessage: $"Cannot abandon ServiceIntent {request.ServiceIntentId} with status {serviceIntent.Status}",
-                errorCode: "INVALID_SERVICE_INTENT_STATUS",
+                errorCode: ErrorCodes.InvalidServiceIntentStatus,
                 statusCode: StatusCodes.BadRequestExceptionCode);
         }
         serviceIntent.Status = ServiceIntentStatus.Abandoned;

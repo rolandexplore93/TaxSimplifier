@@ -1,3 +1,4 @@
+using Application.Exceptions;
 using Domain.Aggregations;
 using Domain.Entities;
 
@@ -38,12 +39,12 @@ public interface ITaxFilingCaseRepository : IRepositoryCrud<TaxFilingCase, Guid>
 public class TaxPlanValidationResult
 {
     public bool IsValid { get; set; }
-    public string? ErrorCode { get; set; }
+    public ErrorCodes ErrorCode { get; set; }
     public string? ErrorMessage { get; set; }
 
     public static TaxPlanValidationResult Success() => new() { IsValid = true };
 
-    public static TaxPlanValidationResult Fail(string errorCode, string errorMessage) => new()
+    public static TaxPlanValidationResult Fail(ErrorCodes errorCode, string errorMessage) => new()
     {
         IsValid = false,
         ErrorCode = errorCode,
