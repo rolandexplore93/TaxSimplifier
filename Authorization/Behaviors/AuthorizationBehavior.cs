@@ -48,10 +48,9 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         if (userContext == null || !userContext.UserId.HasValue)
         {
             _logger.LogWarning("Authorization failed: No authenticated user for {RequestType}", typeof(TRequest).Name);
-            throw new UnauthorizedAccessException("User is not authenticated");
+            throw new UnauthorizedAccessException("Please log in to perform this action");
         }
 
-        // Build authorization context
         var authContext = new AuthorizationContext
         {
             UserId = userContext.UserId.Value,
@@ -78,12 +77,6 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
 
             throw new ForbiddenAccessException(authResult.FailureReason ?? "You do not have permission to perform this operation");
         }
-
-        _logger.LogInformation(
-            "Authorization succeeded for user {UserId} on {RequestType}",
-            userContext.UserId,
-            typeof(TRequest).Name);
-
         // Authorization passed, proceed with handler
         return await next();
     }

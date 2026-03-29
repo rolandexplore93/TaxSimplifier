@@ -74,12 +74,12 @@ public class CloudinaryService : ICloudStorageService
 
     public string BuildBookkeepingProofPath(Guid userId, int taxYear, Guid taxFilingCaseId, Guid bookkeepingId)
     {
-        return $"{_settings.Folder}/u861-{userId}/{taxYear}/{taxFilingCaseId}/bk-{bookkeepingId}";
+        return $"{_settings.Folder}/{userId}/{taxYear}-{taxFilingCaseId}/bk-{bookkeepingId}";
     }
 
     public string BuildBankStatementPath(Guid userId, int taxYear, Guid taxFilingCaseId)
     {
-        return $"{_settings.Folder}/u861-{userId}/{taxYear}/{taxFilingCaseId}/bs";
+        return $"{_settings.Folder}/{userId}/{taxYear}-{taxFilingCaseId}/bs";
     }
 
     private async Task<CloudUploadResult> UploadImageAsync(Stream fileStream, string fileName, string folderPath)
@@ -88,9 +88,10 @@ public class CloudinaryService : ICloudStorageService
         {
             File = new FileDescription(fileName, fileStream),
             Folder = folderPath,
-            UseFilename = true,
+            UseFilename = false,
             UniqueFilename = true,
-            Overwrite = false
+            Overwrite = false,
+            Type = "authenticated"
         };
 
         var uploadResult = await _cloudinary.UploadAsync(uploadParams);
@@ -124,9 +125,10 @@ public class CloudinaryService : ICloudStorageService
         {
             File = new FileDescription(fileName, fileStream),
             Folder = folderPath,
-            UseFilename = true,
+            UseFilename = false,
             UniqueFilename = true,
-            Overwrite = false
+            Overwrite = false,
+            Type = "authenticated"
         };
 
         var uploadResult = await _cloudinary.UploadAsync(uploadParams);
@@ -158,12 +160,41 @@ public class CloudinaryService : ICloudStorageService
     {
         try
         {
-            var deleteParams = new DeletionParams(publicId);
+            // 29/03/26 Try authenticated image deletion first
+            var deleteParams = new DeletionParams(publicId)
+            {
+                ResourceType = ResourceType.Image,
+                Type = "authenticated"
+            };
             var result = await _cloudinary.DestroyAsync(deleteParams);
 
             if (result.Result == "ok")
             {
                 _logger.LogInfo("File deleted from Cloudinary: {PublicId}", publicId);
+                return true;
+            }
+
+            // 29/03/26 Retry as authenticated raw (PDFs, Excel, etc.)
+            deleteParams = new DeletionParams(publicId)
+            {
+                ResourceType = ResourceType.Raw,
+                Type = "authenticated"
+            };
+            result = await _cloudinary.DestroyAsync(deleteParams);
+
+            if (result.Result == "ok")
+            {
+                _logger.LogInfo("Raw file deleted from Cloudinary: {PublicId}", publicId);
+                return true;
+            }
+
+            // 29/03/26 Fallback: try default (public) deletion for legacy files uploaded before authenticated change
+            deleteParams = new DeletionParams(publicId);
+            result = await _cloudinary.DestroyAsync(deleteParams);
+
+            if (result.Result == "ok")
+            {
+                _logger.LogInfo("Legacy file deleted from Cloudinary: {PublicId}", publicId);
                 return true;
             }
 
@@ -177,19 +208,36 @@ public class CloudinaryService : ICloudStorageService
         }
     }
 
-    public async Task<string> GetFileUrlAsync(string publicId)
+    public Task<string> GetFileUrlAsync(string publicId)
     {
         try
         {
-            var getResourceParams = new GetResourceParams(publicId);
-            var result = await _cloudinary.GetResourceAsync(getResourceParams);
+            // Generate a signed URL for authenticated files
+            var url = _cloudinary.Api.UrlImgUp
+                .ResourceType("image")
+                .Type("authenticated")
+                .Secure(true)
+                .Signed(true)
+                .Transform(new Transformation())
+                .BuildUrl(publicId);
 
-            return result.SecureUrl ?? string.Empty;
+            if (!string.IsNullOrEmpty(url))
+                return Task.FromResult(url);
+
+            // Fallback: try as raw resource
+            url = _cloudinary.Api.UrlImgUp
+                .ResourceType("raw")
+                .Type("authenticated")
+                .Secure(true)
+                .Signed(true)
+                .BuildUrl(publicId);
+
+            return Task.FromResult(url ?? string.Empty);
         }
         catch (Exception ex)
         {
             _logger.LogError("Error getting file URL from Cloudinary: {PublicId}", ex, publicId);
-            return string.Empty;
+            return Task.FromResult(string.Empty);
         }
     }
 

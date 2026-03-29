@@ -40,7 +40,7 @@ public class MediaConfiguration : IEntityTypeConfiguration<Media>
             .HasMaxLength(50);
 
         builder.Property(x => x.CloudPublicId)
-            .HasMaxLength(200);
+            .HasMaxLength(500);
 
         // Indexes
         builder.HasIndex(x => x.BookkeepingId)
