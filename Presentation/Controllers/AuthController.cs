@@ -42,7 +42,41 @@ public class AuthController : ControllerBase
         command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
 
-        return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email to confirm your account.", null));
+        return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email for the confirmation link sent to you and activate your account.", null));
+    }
+
+    [HttpPost("confirm-email")]
+    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
+    {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
+        var result = await _mediator.Send(command);
+
+
+        AuthCookieHelper.SetRefreshTokenCookie(
+            Response,
+            result.RefreshToken,
+            result.RefreshTokenExpiration,
+            _isDevelopment);
+
+        var userDtoMinimal = new UserDtoMinimal
+        {
+            AccessToken = result.AccessToken,
+            AccessTokenExpiration = result.AccessTokenExpiration
+        };
+
+        return Ok(new BaseResponse<UserDtoMinimal>(
+            true,
+            "Email confirmed successfully! Redirecting to your dashboard...",
+            userDtoMinimal));
+    }
+
+    [HttpPost("resend-confirmation")]
+    public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
+    {
+        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
+        await _mediator.Send(command);
+
+        return Ok(new BaseResponse<object>(true, "We have sent a new confirmation link to your email address.", null));
     }
 
     [HttpPost("login")]
@@ -181,40 +215,6 @@ public class AuthController : ControllerBase
         command.UserId = Guid.Parse(userId);
         await _mediator.Send(command);
         return Ok(new BaseResponse<object>(true, "Password changed successfully", null));
-    }
-
-    [HttpPost("confirm-email")]
-    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
-    {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
-        var result = await _mediator.Send(command);
-
-
-        AuthCookieHelper.SetRefreshTokenCookie(
-            Response,
-            result.RefreshToken,
-            result.RefreshTokenExpiration,
-            _isDevelopment);
-
-        var userDtoMinimal = new UserDtoMinimal
-        {
-            AccessToken = result.AccessToken,
-            AccessTokenExpiration = result.AccessTokenExpiration
-        };
-
-        return Ok(new BaseResponse<UserDtoMinimal>(
-            true,
-            "Email confirmed successfully! Redirecting to your dashboard...",
-            userDtoMinimal));
-    }
-
-    [HttpPost("resend-confirmation")]
-    public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
-    {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
-        await _mediator.Send(command);
-
-        return Ok(new BaseResponse<object>(true, "We have sent a new confirmation link to your email address.", null));
     }
 
     [HttpPost("verify-token")]

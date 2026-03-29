@@ -96,14 +96,13 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
             userDetails.Email,
             userDetails.Roles);
 
-        // Revoke old token and create new one
-        existingToken.RevokedAt = DateTime.UtcNow;
-        existingToken.RevokedByIp = request.IpAddress;
-
         var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(
              userDetails.UserId,
              request.IpAddress);
 
+        // Revoke old token and create new one
+        existingToken.RevokedAt = DateTime.UtcNow;
+        existingToken.RevokedByIp = request.IpAddress;
         existingToken.ReplacedByToken = newRefreshToken;
         await _refreshTokenRepository.UpdateAsync(existingToken);
 

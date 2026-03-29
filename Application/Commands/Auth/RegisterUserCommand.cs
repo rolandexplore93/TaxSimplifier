@@ -282,10 +282,10 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         _loggerManager.LogInfo("Starting account registration for email: {Email}", request.Email);
 
-        if (request.FromPath == RegistrationPath.Unknown)
-        {
-            request.FromPath = RegistrationPath.Register;
-        }
+        Guid? serviceIntentId = null;
+        FMTClass? fmtClass = new();
+
+        if (request.FromPath == RegistrationPath.Unknown) request.FromPath = RegistrationPath.Register;
 
         // Validate referral code if provided
         Guid? referralCodeId = null;
@@ -305,45 +305,56 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         }
 
         var userId = await _userIdentityService.CreateUserAsync(request, referrerId, request.ReferralCode);
+        _loggerManager.LogInfo("Successful registration: User {Email} initiated registration from {FromPath} path.", request.Email, request.FromPath.ToString());
 
         // Update referral code usage count if user was referred
-        if (referralCodeId.HasValue && referrerId.HasValue)
+        if (referralCodeId.HasValue && referrerId.HasValue && !string.IsNullOrWhiteSpace(request.ReferralCode))
         {
-            try
-            {
-                // The referral info is now stored on the user (ReferredBy, ReferralCode)
-                // Bonus will be credited when user confirms email
-                _loggerManager.LogInfo("User {Email} registration - Referred by: {ReferrerId} with code: {ReferralCode}",
-                    request.Email, referrerId.Value, request.ReferralCode);
-            }
-            catch (Exception ex)
-            {
-                _loggerManager.LogError("Failed to log referral for user {UserId}. [ReferrerId {ReferrerId} - ReferralCode {ReferralCode}]", ex,
-                    userId, referrerId.Value, request.ReferralCode);
-            }
+            // Log this for visibility: referral info has already been stored on user table during account creation (ReferredBy, ReferralCode)
+            // Bonus will be credited when user confirms email
+            _loggerManager.LogInfo("User {Email} referred by Referrer {ReferrerId} and code {ReferralCode}", request.Email, referrerId.Value, request.ReferralCode);
         }
 
-        _loggerManager.LogInfo("User {Email} registration from {FromPath} path is successful ", request.Email, request.FromPath.ToString());
-
-        Guid? serviceIntentId = null;
         if (request.FromPath != RegistrationPath.Register && request.SelectedPackage.HasValue && request.PlanType.HasValue)
         {
             try
             {
-                var fmtClass = await GetFMTClassFromPackageKeyAsync(request.SelectedPackage!.Value);
-                serviceIntentId = await CreateServiceIntentAsync(userId, request);
-                _loggerManager.LogInfo("ServiceIntent created for user {UserId}: {ServiceIntentId}", userId, serviceIntentId);
-
-                if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial &&
-                    request.TaxYear.HasValue && !string.IsNullOrWhiteSpace(request.TIN))
+                if (request.FromPath == RegistrationPath.TaxCategory)
                 {
-                    await ActivateFreeTrialSubscriptionAsync(userId, request, serviceIntentId.Value, fmtClass);
-                    _loggerManager.LogInfo("Free trial subscription activated for user {UserId}", userId);
+                    if (!Enum.IsDefined(typeof(TaxReturnsPackageKey), request.SelectedPackage!.Value))
+                    {
+                        throw new DomainException(
+                            userMessage: "Invalid pricing plan selected",
+                            logMessage: $"Invalid TaxReturnsPackageKey value: {request.SelectedPackage.Value}",
+                            errorCode: ErrorCodes.FmtClassNotFound,
+                            statusCode: StatusCodes.BadRequest);
+                    }
+
+                    fmtClass = await GetFMTClassFromPackageKeyAsync(request.SelectedPackage!.Value, request.Email);
+                }
+
+                serviceIntentId = await CreateServiceIntentAsync(userId, request);
+                _loggerManager.LogInfo("User {UserId}: ServiceIntent {ServiceIntentId} created", userId, serviceIntentId);
+
+                if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial 
+                    && request.TaxYear.HasValue && !string.IsNullOrWhiteSpace(request.TIN)
+                    && fmtClass != null)
+                {
+                    try
+                    {
+                        await _subscriptionService.CreateFreeTrialSubscriptionAsync(userId, fmtClass, request.TaxYear!.Value, request.TIN!,serviceIntentId);
+                        _loggerManager.LogInfo("User {UserId}: free trial subscription activated.", userId);
+                    }
+                    catch (Exception ex)
+                    {
+                        // Fail gracefully without blocking user registration
+                        _loggerManager.LogWarning("User {UserId}: free trial activation failed. {ExceptionMessage}", userId, ex.Message);
+                    }
                 }
             }
             catch (Exception ex)
             {
-                _loggerManager.LogError("Failed to process service intent for user {UserId}", ex, userId);
+                _loggerManager.LogError("Failed to create service intent for user {UserId}", ex, userId);
             }
         }
 
@@ -387,28 +398,24 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         return serviceIntent.Id;
     }
 
-    private async Task ActivateFreeTrialSubscriptionAsync(Guid userId, RegisterUserCommand request, Guid serviceIntentId, FMTClass fmtClass)
-    {
-        var taxYear = request.TaxYear!.Value;
-        var tin = request.TIN!;
-
-        await _subscriptionService.CreateFreeTrialSubscriptionAsync(
-            userId,
-            fmtClass,
-            taxYear,
-            tin,
-            serviceIntentId);
-    }
-
-    private async Task<FMTClass> GetFMTClassFromPackageKeyAsync(int packageKey)
+    private async Task<FMTClass?> GetFMTClassFromPackageKeyAsync(int packageKey, string email)
     {
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)packageKey);
         if (fmtClass == null)
-            throw new DomainException(
-                userMessage: "Invalid pricing plan selected",
-                logMessage: $"FMTClass not found for package key {packageKey}",
-                errorCode: ErrorCodes.FmtClassNotFound,
-                statusCode: StatusCodes.NotFound);
+        {
+            // RO 28/03/2026 Fail gracefully. Throwing exception while user registration is already successful with confirmation email sent to them will cause confusion
+            // TODO: Register operation should stop at account creation and sending of email confirmation to user.
+            // Service intent creation and subscription activation should be a separate flow after email confirmation to avoid confusion and ensure smooth user experience.
+            // This will also allow better error handling and support for retrying service intent creation and subscription activation without affecting the core account registration process
+
+            //throw new DomainException(
+            //    userMessage: "Invalid pricing plan selected",
+            //    logMessage: $"FMTClass not found for package key {packageKey}",
+            //    errorCode: ErrorCodes.FmtClassNotFound,
+            //    statusCode: StatusCodes.NotFound);
+
+            _loggerManager.LogWarning("User {Email}: free trial activation failed. FMTClass not found for package key {PackageKey}", email, packageKey);
+        }
 
         return fmtClass;
     }
