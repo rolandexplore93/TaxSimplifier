@@ -13,14 +13,14 @@ public interface IPaymentFulfillmentService
     /// <param name="paymentSessionId">The payment session ID</param>
     /// <param name="serviceIntentId">The service intent ID</param>
     /// <param name="userId">The user ID</param>
-    /// <param name="tin">Tax Identification Number (required for tax filing case creation)</param>
+    /// <param name="businessName">Business/company name (required for PIT_Business/CIT_Company)</param>
     /// <param name="serviceValue">The service value being fulfilled (per-installment amount before discount)</param>
     /// <returns>The created SubscriptionId, or null if already fulfilled (idempotency)</returns>
     Task<Guid?> FulfillServiceIntentPaymentAsync(
         Guid paymentSessionId,
         Guid serviceIntentId,
         Guid userId,
-        string? tin,
+        string? businessName,
         decimal serviceValue);
 
     /// <summary>
@@ -33,7 +33,7 @@ public interface IPaymentFulfillmentService
     /// <param name="fmtClassId">The FMT class/package ID</param>
     /// <param name="planType">The payment plan type</param>
     /// <param name="taxYear">The tax year</param>
-    /// <param name="tin">Tax Identification Number (required for new subscriptions)</param>
+    /// <param name="businessName">Business/company name (required for new PIT_Business/CIT_Company subscriptions)</param>
     /// <param name="installmentNumber">Current installment number being paid (null for full payment)</param>
     /// <param name="serviceValue">The service value being fulfilled (per-installment amount before discount).
     /// This is what gets tracked in SubscriptionBilling.AmountPaid, not the actual cash paid.</param>
@@ -45,7 +45,7 @@ public interface IPaymentFulfillmentService
         Guid fmtClassId,
         PlanType planType,
         int taxYear,
-        string? tin,
+        string? businessName,
         int? installmentNumber,
         decimal serviceValue);
 }

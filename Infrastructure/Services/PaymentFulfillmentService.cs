@@ -41,7 +41,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         Guid paymentSessionId,
         Guid serviceIntentId,
         Guid userId,
-        string? tin,
+        string? businessName,
         decimal serviceValue)
     {
         var serviceIntent = await _serviceIntentRepository.GetByIdAsync(serviceIntentId);
@@ -68,6 +68,9 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
                 errorCode: ErrorCodes.ServiceTypeNotSupported,
                 statusCode: StatusCodes.BadRequest);
         }
+
+        // Prefer metadata businessName (from payment), fall back to serviceIntent.BusinessName
+        businessName = !string.IsNullOrWhiteSpace(businessName) ? businessName.Trim() : serviceIntent.BusinessName;
 
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)serviceIntent.SelectedPackage);
         if (fmtClass == null)
@@ -108,7 +111,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             TaxYear = taxYear,
             TaxFilingStatus = TaxFilingStatus.NotStarted,
             ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
-            TIN = tin ?? string.Empty,
+            BusinessName = businessName,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -158,7 +161,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         Guid fmtClassId,
         PlanType planType,
         int taxYear,
-        string? tin,
+        string? businessName,
         int? installmentNumber,
         decimal serviceValue)
     {
@@ -180,7 +183,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         else
         {
             // create subscription, billing, and tax filing case
-            var newSubscriptionId = await HandleNewSubscriptionPayment(paymentSessionId, userId, fmtClass, planType, taxYear, tin, installmentNumber, serviceValue);
+            var newSubscriptionId = await HandleNewSubscriptionPayment(paymentSessionId, userId, fmtClass, planType, taxYear, businessName, installmentNumber, serviceValue);
             return newSubscriptionId;
         }
     }
@@ -339,23 +342,28 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         FMTClass fmtClass,
         PlanType planType,
         int taxYear,
-        string? tin,
+        string? businessName,
         int? installmentNumber,
         decimal serviceValue)
     {
         // Safety idempotency check - primary validation should happen BEFORE payment in InitializePaymentCommand
         // This is a fallback in case of race conditions or webhook retries
         var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
-        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, taxYear, tin ?? string.Empty, categoryGroup);
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, taxYear, businessName, categoryGroup);
 
         if (!validationResult.IsValid)
         {
             _logger.LogWarning("Tax plan validation failed during fulfillment for user {UserId}: {ErrorCode}. Skipping (idempotency).",
                 userId, validationResult.ErrorCode);
-            
-            // Try to find existing subscription to return for idempotency
-            var existingCase = await _taxFilingCaseRepository.GetByUserIdAsync(userId);
-            var matchingCase = existingCase.FirstOrDefault(c => c.TaxYear == taxYear && c.TIN == tin);
+
+            // Find existing subscription to return for idempotency. Match by the same uniqueness criteria used in ValidateNewTaxPlanAsync:
+            // - PIT_Individual: one per year, so TaxYear + category is enough
+            // - PIT_Business/CIT_Company: unique by BusinessName per year
+            var existingCases = await _taxFilingCaseRepository.GetByUserIdAsync(userId);
+            var matchingCase = existingCases.FirstOrDefault(c =>
+                c.TaxYear == taxYear &&
+                c.FMTClassId == fmtClass.Id &&
+                (categoryGroup == TaxCategoryName.PIT_Individuals || c.BusinessName == businessName));
             return matchingCase?.SubscriptionId;
         }
 
@@ -388,7 +396,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             TaxYear = taxYear,
             TaxFilingStatus = TaxFilingStatus.NotStarted,
             ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
-            TIN = tin ?? string.Empty,
+            BusinessName = businessName,
             CreatedAt = DateTime.UtcNow
         };
 

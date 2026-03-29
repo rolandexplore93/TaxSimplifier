@@ -25,9 +25,11 @@ public class ActivateTaxPlanFreeTrialCommand : IRequest<ActivateTaxPlanFreeTrial
     [Range(2020, 2100)]
     public int TaxYear { get; set; }
 
-    [Required]
-    [MaxLength(20)]
-    public string TIN { get; set; }
+    /// <summary>
+    /// Business or company name — required for PIT_Business/CIT_Company packages.
+    /// </summary>
+    [MaxLength(200)]
+    public string? BusinessName { get; set; }
 
     [JsonIgnore]
     public string? IpAddress { get; set; }
@@ -49,9 +51,13 @@ public class ActivateTaxPlanFreeTrialCommandValidator : AbstractValidator<Activa
         RuleFor(x => x.TaxYear)
         .InclusiveBetween(2020, 2100).WithMessage("Tax year must be between 2020 and 2100");
 
-        RuleFor(x => x.TIN)
-        .NotEmpty().WithMessage("TIN is required")
-        .Matches(@"^[0-9]{8,20}$").WithMessage("TIN must be 8-20 digits");
+        RuleFor(x => x.BusinessName)
+            .NotEmpty().WithMessage("Business name is required for this tax category")
+            .When(x => (int)x.PackageKey >= 2000);
+
+        RuleFor(x => x.BusinessName)
+            .MaximumLength(200).WithMessage("Business name cannot exceed 200 characters")
+            .When(x => !string.IsNullOrWhiteSpace(x.BusinessName));
     }
 }
 
@@ -89,6 +95,8 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
     public async Task<ActivateTaxPlanFreeTrialResult> Handle(ActivateTaxPlanFreeTrialCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        request.BusinessName = request.BusinessName?.Trim();
+
         var userId = userContext?.UserId ?? throw new DomainException(
         userMessage: "Please login to perform this action",
         logMessage: "ActivateTaxPlanFreeTrial: User ID is null",
@@ -105,14 +113,14 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             statusCode: StatusCodes.NotFound);
         }
 
-        await EnforceFreeTrialEligibilityAsync(userId, request.TaxYear, request.PackageKey, request.TIN);
+        await EnforceFreeTrialEligibilityAsync(userId, request.PackageKey);
         await CreateFreeTrialServiceIntentAsync(userId, request.PackageKey, request.TaxYear);
 
         var subscription = await _subscriptionService.CreateFreeTrialSubscriptionAsync(
         userId,
         fmtClass,
         request.TaxYear,
-        request.TIN);
+        request.BusinessName);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetBySubscriptionIdAsync(subscription.Id);
         if (taxFilingCase == null)
@@ -144,28 +152,17 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         };
     }
 
-    private async Task EnforceFreeTrialEligibilityAsync(Guid userId, int taxYear, TaxReturnsPackageKey requestedPackageKey, string tin)
+    private async Task EnforceFreeTrialEligibilityAsync(Guid userId, TaxReturnsPackageKey requestedPackageKey)
     {
-        // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
-        //var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
-        //if (existingTaxPlan)
-        //{
-        //    throw new DomainException(
-        //        userMessage: "You already have a tax plan for this TIN and tax year",
-        //        logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
-        //        errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-        //        statusCode: StatusCodes.Conflict);
-        //}
-
-        // Check if user already has a tax plan in this category (max 1 free trial per category per year)
+        // Check if user has ever used a free trial in this category (one free trial per category, ever)
         var categoryGroup = DomainUtil.GetTaxCategoryGroup(requestedPackageKey);
-        var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, taxYear, categoryGroup);
-        if (hasExistingInCategory)
+        var hasUsedFreeTrial = await _taxFilingCaseRepository.HasFreeTrialInCategoryAsync(userId, categoryGroup);
+        if (hasUsedFreeTrial)
         {
             throw new DomainException(
-                userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
-                logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
-                errorCode: ErrorCodes.TaxPlanInCategoryExists,
+                userMessage: $"You have already used your free trial for this tax category",
+                logMessage: $"User {userId} attempted to use free trial again in category {categoryGroup}",
+                errorCode: ErrorCodes.FreeTrialAlreadyUsed,
                 statusCode: StatusCodes.Conflict);
         }
     }

@@ -56,6 +56,11 @@ public class ServiceIntent : BaseEntity<Guid>
     public Guid? SubscriptionId { get; set; }
 
     /// <summary>
+    /// Business or company name — required for PIT_Business/CIT_Company packages.
+    /// </summary>
+    public string? BusinessName { get; set; }
+
+    /// <summary>
     /// Navigation property to User
     /// </summary>
     public virtual User? User { get; set; }

@@ -27,9 +27,11 @@ public class SubscriptionController : ControllerBase
     /// <remarks>
     /// For users who want to start a free trial from the dashboard.
     /// Eligibility rules:
-    /// - PIT Individual: 1 free trial per user per tax year
-    /// - PIT Business: 1 free trial per user per tax year (across all businesses)
-    /// - CIT Company: 1 free trial per user per tax year (across all companies)
+    /// - One free trial per user per tax category, ever
+    /// - PIT Individual: 1 free trial lifetime
+    /// - PIT Business: 1 free trial lifetime
+    /// - CIT Company: 1 free trial lifetime
+    /// TIN is no longer required at activation — collected later when user views the tax profile.
     /// </remarks>
     [HttpPost("activate-free-trial")]
     public async Task<ActionResult<BaseResponse<ActivateTaxPlanFreeTrialResult>>> ActivateFreeTrial(

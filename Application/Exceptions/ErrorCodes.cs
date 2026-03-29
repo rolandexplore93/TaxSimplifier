@@ -64,6 +64,8 @@ public enum ErrorCodes
     InvalidAssigneeRole = 4009,
     IndividualTaxPlanExists = 4010,
     DuplicateTinForYear = 4011,
+    DuplicateBusinessNameForYear = 4012,
+    BusinessNameRequired = 4013,
 
     // Payment / Subscription (5000 - 5499)
     InvalidReferralCode = 5000,
@@ -80,6 +82,7 @@ public enum ErrorCodes
     BillingNotFound = 5011,
     BillingStatusInvalid = 5012,
     NoBalanceRemaining = 5013,
+    FreeTrialAlreadyUsed = 5014,
 
     // Referral (5500 - 5999)
     ReferralAccountNotFound = 5500,

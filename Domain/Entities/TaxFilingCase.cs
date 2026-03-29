@@ -55,9 +55,21 @@ public class TaxFilingCase : BaseEntity<Guid>
     public ClearedForTaxFiling ClearedForTaxFiling { get; set; } = ClearedForTaxFiling.NotCleared;
 
     /// <summary>
-    /// Tax Identification Number
+    /// Indicates this case was originally created via a free trial.
+    /// Immutable flag — survives subscription upgrades so we can enforce "one free trial per category, ever".
     /// </summary>
-    public string TIN { get; set; }
+    public bool IsFromFreeTrial { get; set; }
+
+    /// <summary>
+    /// Business or company name — required for PIT_Business/CIT_Company.
+    /// Used for uniqueness check (one plan per BusinessName per user per year).
+    /// </summary>
+    public string? BusinessName { get; set; }
+
+    /// <summary>
+    /// Tax Identification Number (nullable) - To be collected after profile activation
+    /// </summary>
+    public string? TIN { get; set; }
 
     /// <summary>
     /// CAC Registration Number (nullable - for companies)

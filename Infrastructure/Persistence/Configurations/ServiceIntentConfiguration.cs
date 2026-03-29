@@ -45,6 +45,10 @@ public class ServiceIntentConfiguration : IEntityTypeConfiguration<ServiceIntent
         builder.Property(x => x.SubscriptionId)
             .IsRequired(false);
 
+        builder.Property(x => x.BusinessName)
+            .IsRequired(false)
+            .HasMaxLength(200);
+
         // Indexes
         builder.HasIndex(x => x.UserId)
             .HasDatabaseName("IX_ServiceIntents_UserId");

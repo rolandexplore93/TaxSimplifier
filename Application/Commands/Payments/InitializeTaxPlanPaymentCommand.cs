@@ -34,10 +34,10 @@ public class InitializeTaxPlanPaymentCommand : IRequest<InitializePaymentResult>
     public Guid? SubscriptionId { get; set; }
 
     /// <summary>
-    /// TIN is required when activating a new subscription (not required when SubscriptionId is provided)
+    /// Business or company name — required when activating a new PIT_Business/CIT_Company subscription.
     /// </summary>
-    [MaxLength(20)]
-    public string? TIN { get; set; }
+    [MaxLength(200)]
+    public string? BusinessName { get; set; }
 
     //[Required]
     [Range(2020, 2100)]
@@ -81,14 +81,13 @@ public class InitializeTaxPlanPaymentCommandValidator : AbstractValidator<Initia
                 RuleFor(x => x.TaxYear).InclusiveBetween(2020, 2100).WithMessage("Tax year must be between 2020 and 2100");
             });
 
-        RuleFor(x => x.TIN)
-            .NotEmpty()
-            .When(x => !x.SubscriptionId.HasValue)
-            .WithMessage("TIN is required when creating a new subscription")
-            .DependentRules(() =>
-            {
-                RuleFor(x => x.TIN).Matches("^[0-9]{8,20}$").WithMessage("TIN must be 8-20 digits when creating a new subscription");
-            });
+        RuleFor(x => x.BusinessName)
+            .NotEmpty().WithMessage("Business name is required for this tax category")
+            .When(x => !x.SubscriptionId.HasValue && x.PackageKey.HasValue && (int)x.PackageKey >= 2000);
+
+        RuleFor(x => x.BusinessName)
+            .MaximumLength(200).WithMessage("Business name cannot exceed 200 characters")
+            .When(x => !string.IsNullOrWhiteSpace(x.BusinessName));
     }
 }
 
@@ -137,6 +136,8 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
 
     public async Task<InitializePaymentResult> Handle(InitializeTaxPlanPaymentCommand request, CancellationToken cancellationToken)
     {
+        request.BusinessName = request.BusinessName?.Trim();
+
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         if (userContext == null || userContext.UserId == null || string.IsNullOrWhiteSpace(userContext.Email))
         {
@@ -203,22 +204,12 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
 
     private async Task<InitializePaymentResult> HandleNewSubscriptionActivation(InitializeTaxPlanPaymentCommand request, Guid userId, string email)
     {
-        // Validate TIN is provided for new subscriptions
-        if (string.IsNullOrWhiteSpace(request.TIN))
-        {
-            throw new DomainException(
-                userMessage: "TIN is required for new subscriptions",
-                logMessage: "TIN is missing for new subscription activation",
-                errorCode: ErrorCodes.TinRequired,
-                statusCode: StatusCodes.BadRequest);
-        }
-
         // Validate no duplicate tax plan exists BEFORE payment initialization
         // Rules:
         // - PIT_INDIVIDUAL: Max 1 per user per year
-        // - PIT_BUSINESS/CIT_COMPANY: Multiple allowed, but each TIN must be unique
+        // - PIT_BUSINESS/CIT_COMPANY: Multiple allowed, but each BusinessName must be unique per year
         var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)request.PackageKey!);
-        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, (int)request.TaxYear!, request.TIN, categoryGroup);
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, (int)request.TaxYear!, request.BusinessName, categoryGroup);
 
         if (!validationResult.IsValid)
         {
@@ -320,7 +311,6 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             PlanType = subscription.PlanType,
             CouponCode = null,
             TaxYear = subscription.TaxYear,
-            TIN = null,
             IpAddress = null
         }, nextInstallmentAmount, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
     }
@@ -418,7 +408,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
                 { "tax_returns_package_key", request.PackageKey.HasValue ? ((int)request.PackageKey.Value).ToString() : string.Empty },
                 { "plan_type", request.PlanType.HasValue ? ((int)request.PlanType.Value).ToString() : string.Empty },
                 { "tax_year", request.TaxYear.HasValue ? request.TaxYear.Value.ToString() : string.Empty },
-                { "tin", request.TIN ?? string.Empty }
+                { "business_name", request.BusinessName ?? string.Empty }
             });
 
         if (!initializationResponse.Success)

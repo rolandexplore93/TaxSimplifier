@@ -44,8 +44,16 @@ public class TaxFilingCaseConfiguration : IEntityTypeConfiguration<TaxFilingCase
             .HasConversion<string>()
             .HasMaxLength(20);
 
-        builder.Property(x => x.TIN)
+        builder.Property(x => x.IsFromFreeTrial)
             .IsRequired()
+            .HasDefaultValue(false);
+
+        builder.Property(x => x.BusinessName)
+            .IsRequired(false)
+            .HasMaxLength(200);
+
+        builder.Property(x => x.TIN)
+            .IsRequired(false)
             .HasMaxLength(20);
 
         builder.Property(x => x.CACNo)

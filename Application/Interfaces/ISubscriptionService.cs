@@ -9,7 +9,7 @@ public interface ISubscriptionService
         Guid userId,
         FMTClass fmtClass,
         int taxYear,
-        string tin,
+        string? businessName = null,
         Guid? serviceIntentId = null);
 
     //Task<Subscription> CreatePaidSubscriptionAsync(

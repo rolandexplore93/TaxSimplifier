@@ -74,7 +74,7 @@ public class IdentityService : IUserIdentityService
             LastName = request.LastName,
             PhoneNumber = request.PhoneNumber,
             CountryCode = request.CountryCode,
-            TIN = request.TIN,
+            TIN = null,
             EmailConfirmed = false,
             CreatedAt = DateTime.UtcNow,
             FromPath = request.FromPath,

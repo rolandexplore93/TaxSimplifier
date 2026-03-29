@@ -89,10 +89,10 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     public int? TaxYear { get; set; }
 
     /// <summary>
-    /// Tax Identification Number (required for TaxReturns subscription)
+    /// Business or company name — required when SelectedPackage is PIT_Business/CIT_Company.
     /// </summary>
-    [MaxLength(20)]
-    public string? TIN { get; set; }
+    [MaxLength(200)]
+    public string? BusinessName { get; set; }
 }
 
 public class RegisterUserResult
@@ -184,12 +184,15 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .When(x => x.FromPath == RegistrationPath.TaxCategory && x.TaxYear.HasValue)
             .WithMessage("Tax year must be between 2023 and current year");
 
-        RuleFor(x => x.TIN)
-            .NotEmpty()
-            .WithMessage("TIN is required for tax returns subscription")
-            .Matches(@"^[0-9]{8,20}$")
-            .WithMessage("TIN must be 8-20 digits")
-            .When(x => x.FromPath == RegistrationPath.TaxCategory);
+        RuleFor(x => x.BusinessName)
+            .NotEmpty().WithMessage("Business name is required for business/company tax categories")
+            .When(x => x.FromPath == RegistrationPath.TaxCategory
+                        && x.SelectedPackage.HasValue
+                        && x.SelectedPackage.Value >= 2000);
+
+        RuleFor(x => x.BusinessName)
+            .MaximumLength(200).WithMessage("Business name cannot exceed 200 characters")
+            .When(x => !string.IsNullOrWhiteSpace(x.BusinessName));
     }
 
     /// <summary>
@@ -317,6 +320,8 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
 
         if (request.FromPath != RegistrationPath.Register && request.SelectedPackage.HasValue && request.PlanType.HasValue)
         {
+            request.BusinessName = request.BusinessName?.Trim();
+
             try
             {
                 if (request.FromPath == RegistrationPath.TaxCategory)
@@ -337,12 +342,11 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 _loggerManager.LogInfo("User {UserId}: ServiceIntent {ServiceIntentId} created", userId, serviceIntentId);
 
                 if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial 
-                    && request.TaxYear.HasValue && !string.IsNullOrWhiteSpace(request.TIN)
-                    && fmtClass != null)
+                    && request.TaxYear.HasValue && fmtClass != null)
                 {
                     try
                     {
-                        await _subscriptionService.CreateFreeTrialSubscriptionAsync(userId, fmtClass, request.TaxYear!.Value, request.TIN!,serviceIntentId);
+                        await _subscriptionService.CreateFreeTrialSubscriptionAsync(userId, fmtClass, request.TaxYear!.Value, request.BusinessName, serviceIntentId);
                         _loggerManager.LogInfo("User {UserId}: free trial subscription activated.", userId);
                     }
                     catch (Exception ex)
@@ -390,6 +394,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             SelectedPackage = request.SelectedPackage!.Value,
             PlanType = request.PlanType!.Value,
             Status = initialStatus,
+            BusinessName = request.BusinessName,
             ExpiresAt = null,
             CreatedAt = DateTime.UtcNow
         };

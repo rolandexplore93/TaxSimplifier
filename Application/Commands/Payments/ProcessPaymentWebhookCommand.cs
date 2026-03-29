@@ -192,14 +192,15 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             if (paymentSession.ServiceIntentId.HasValue)
             {
                 // ServiceIntent flow (from registration page) - creates new subscription
-                string? tin = null;
-                webhookData.Data.Metadata?.TryGetValue("tin", out tin);
+                string? businessName = null;
+                webhookData.Data.Metadata?.TryGetValue("business_name", out businessName);
+                businessName = businessName?.Trim();
 
                 subscriptionId = await _fulfillmentService.FulfillServiceIntentPaymentAsync(
                     paymentSession.Id,
                     paymentSession.ServiceIntentId.Value,
                     paymentSession.UserId,
-                    tin,
+                    businessName,
                     paymentSession.ExpectedAmount);
             }
             else if (paymentSession.ServiceType == ServiceType.TaxReturns)
@@ -322,7 +323,8 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         // Use SubscriptionId from PaymentSession if available (more reliable)
         subscriptionId ??= paymentSession.SubscriptionId;
 
-        metadata.TryGetValue("tin", out var tin);
+        metadata.TryGetValue("business_name", out var businessName);
+        businessName = businessName?.Trim();
 
         // Call fulfillment service with SERVICE VALUE (ExpectedAmount), not cash paid
         // ExpectedAmount = per-installment service amount before discounts
@@ -336,7 +338,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             fmtClassId,
             paymentSession.PlanType,
             taxYear,
-            tin,
+            businessName,
             paymentSession.InstallmentNumber,
             serviceValue);
 

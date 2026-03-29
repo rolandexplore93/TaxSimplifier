@@ -41,46 +41,24 @@ public class SubscriptionService : ISubscriptionService
         Guid userId,
         FMTClass fmtClass,
         int taxYear,
-        string tin,
+        string? businessName = null,
         Guid? serviceIntentId = null)
     {
         _logger.LogInfo("Creating free trial subscription for user {UserId}, TaxYear {TaxYear}", userId, taxYear);
 
-        // TIN is required for all subscriptions (source of truth for uniqueness)
-        if (string.IsNullOrWhiteSpace(tin))
+        // Check if user has ever used a free trial in this category (one free trial per category, ever)
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
+        var hasUsedFreeTrial = await _taxFilingCaseRepository.HasFreeTrialInCategoryAsync(userId, categoryGroup);
+        if (hasUsedFreeTrial)
         {
             throw new DomainException(
-                userMessage: "TIN is required to activate a tax return subscription",
-                logMessage: $"Missing TIN for user {userId} creating tax return subscription",
-                errorCode: ErrorCodes.TinRequired,
-                statusCode: StatusCodes.BadRequest);
+                userMessage: $"You have already used your free trial for this tax category",
+                logMessage: $"User {userId} attempted to use free trial again in category {categoryGroup}",
+                errorCode: ErrorCodes.FreeTrialAlreadyUsed,
+                statusCode: StatusCodes.Conflict);
         }
 
-        if (serviceIntentId.HasValue)
-        {
-            // Check if a tax plan already exists for this TIN and tax year (prevents duplicates)
-            //var existingTaxPlan = await _taxFilingCaseRepository.HasTaxPlanForTinAsync(userId, taxYear, tin);
-            //if (existingTaxPlan)
-            //{
-            //    throw new DomainException(
-            //        userMessage: "You already have a tax plan for this TIN and tax year",
-            //        logMessage: $"User {userId} attempted to create duplicate tax plan for TIN {tin} in {taxYear}",
-            //        errorCode: "TAX_PLAN_FOR_TIN_EXISTS",
-            //        statusCode: StatusCodes.Conflict);
-            //}
-
-            // Check if user already has a tax plan in this category (max 1 free trial per category per year)
-            var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
-            var hasExistingInCategory = await _taxFilingCaseRepository.HasTaxPlanInCategoryAsync(userId, taxYear, categoryGroup);
-            if (hasExistingInCategory)
-            {
-                throw new DomainException(
-                    userMessage: $"You already have a tax plan in this category for tax year {taxYear}",
-                    logMessage: $"User {userId} attempted to create duplicate tax plan in category {categoryGroup} for {taxYear}",
-                    errorCode: ErrorCodes.TaxPlanInCategoryExists,
-                    statusCode: StatusCodes.Conflict);
-            }
-        }
+        // if (serviceIntentId.HasValue)
 
         // RO 17/01/26 free trial expiring to be determined by features limits and not dates
         // Determine free trial duration: Jan-April => 30 days, otherwise 14 days
@@ -119,7 +97,9 @@ public class SubscriptionService : ISubscriptionService
             TaxYear = taxYear,
             TaxFilingStatus = TaxFilingStatus.BookkeepingOngoing,
             ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
-            TIN = tin,
+            IsFromFreeTrial = true,
+            BusinessName = businessName,
+            TIN = null,
             CreatedAt = DateTime.UtcNow
         };
 

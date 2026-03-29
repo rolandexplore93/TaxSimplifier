@@ -23,9 +23,11 @@ public class InitializePaymentCommand : IRequest<InitializePaymentResult>
     [Required]
     public Guid ServiceIntentId { get; set; }
 
-    [Required]
-    [MaxLength(20)]
-    public string TIN { get; set; }
+    /// <summary>
+    /// Business or company name — required for PIT_Business/CIT_Company packages.
+    /// </summary>
+    [MaxLength(200)]
+    public string? BusinessName { get; set; }
 
     public string? CouponCode { get; set; }
 
@@ -51,9 +53,9 @@ public class InitializePaymentCommandValidator : AbstractValidator<InitializePay
         RuleFor(x => x.ServiceIntentId)
             .NotEmpty().WithMessage("Service intent ID is required");
 
-        RuleFor(x => x.TIN)
-            .NotEmpty().WithMessage("TIN is required")
-            .Matches("^[0-9]{8,20}$").WithMessage("TIN must be 8-20 digits");
+        RuleFor(x => x.BusinessName)
+            .MaximumLength(200).WithMessage("Business name cannot exceed 200 characters")
+            .When(x => !string.IsNullOrWhiteSpace(x.BusinessName));
 
         RuleFor(x => x.CouponCode)
             .MaximumLength(50)
@@ -104,6 +106,8 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
 
     public async Task<InitializePaymentResult> Handle(InitializePaymentCommand request, CancellationToken cancellationToken)
     {
+        request.BusinessName = request.BusinessName?.Trim();
+
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
@@ -176,7 +180,23 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         // Validate no duplicate tax plan exists BEFORE payment initialization
         var taxYear = serviceIntent.CreatedAt.Year;
         var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
-        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, taxYear, request.TIN, categoryGroup);
+
+        // Use request.BusinessName as override, otherwise fall back to serviceIntent.BusinessName
+        var businessName = !string.IsNullOrWhiteSpace(request.BusinessName)
+            ? request.BusinessName
+            : serviceIntent.BusinessName;
+
+        // Business/Company categories require a BusinessName
+        if (categoryGroup != TaxCategoryName.PIT_Individuals && string.IsNullOrWhiteSpace(businessName))
+        {
+            throw new DomainException(
+                userMessage: "Business name is required for this tax category",
+                logMessage: $"InitializePayment: BusinessName missing for category {categoryGroup}, ServiceIntent {request.ServiceIntentId}",
+                errorCode: ErrorCodes.BusinessNameRequired,
+                statusCode: StatusCodes.BadRequest);
+        }
+
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, taxYear, businessName, categoryGroup);
 
         if (!validationResult.IsValid)
         {
@@ -261,7 +281,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             { "service_intent_id", serviceIntent.Id.ToString() },
             { "user_id", userId.ToString() },
             { "payment_session_id", paymentSession.Id.ToString() },
-            { "tin", request.TIN }
+            { "business_name", businessName ?? string.Empty }
         };
 
         var initializationResponse = await provider.InitializePaymentAsync(

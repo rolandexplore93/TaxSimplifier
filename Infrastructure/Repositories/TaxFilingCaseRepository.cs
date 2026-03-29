@@ -70,11 +70,16 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .ToListAsync();
     }
 
-    public async Task<bool> HasTaxPlanForTinAsync(Guid userId, int taxYear, string tin)
+    public async Task<bool> HasTaxPlanForBusinessNameAsync(Guid userId, int taxYear, string businessName, string categoryGroup)
     {
-        return await _dbSet
+        return await _dbContext.Set<TaxFilingCase>()
             .AsNoTracking()
-            .AnyAsync(x => x.UserId == userId && x.TaxYear == taxYear && x.TIN == tin);
+            .Join(_dbContext.Set<FMTClass>(), t => t.FMTClassId, f => f.Id, (t, f) => new { t, f })
+            .Where(x => x.t.UserId == userId && x.t.TaxYear == taxYear && x.t.BusinessName == businessName)
+            .Where(x =>
+                (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
+                (categoryGroup == TaxCategoryName.CIT_Company && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 6000))
+            .AnyAsync();
     }
 
     /// <summary>
@@ -92,6 +97,23 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .AsNoTracking()
             .Join(_dbContext.Set<FMTClass>(), t => t.FMTClassId, f => f.Id, (t, f) => new { t, f })
             .Where(x => x.t.UserId == userId && x.t.TaxYear == taxYear)
+            .Where(x =>
+                (categoryGroup == TaxCategoryName.PIT_Individuals && (int)x.f.TaxReturnsPackageKey >= 1000 && (int)x.f.TaxReturnsPackageKey < 2000) ||
+                (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
+                (categoryGroup == TaxCategoryName.CIT_Company && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 6000))
+            .AnyAsync();
+    }
+
+    /// <summary>
+    /// Checks if user has ever used a free trial in the specified category group (one free trial per category, ever).
+    /// Uses the immutable IsFromFreeTrial flag on TaxFilingCase, which survives subscription upgrades.
+    /// </summary>
+    public async Task<bool> HasFreeTrialInCategoryAsync(Guid userId, string categoryGroup)
+    {
+        return await _dbContext.Set<TaxFilingCase>()
+            .AsNoTracking()
+            .Join(_dbContext.Set<FMTClass>(), t => t.FMTClassId, f => f.Id, (t, f) => new { t, f })
+            .Where(x => x.t.UserId == userId && x.t.IsFromFreeTrial)
             .Where(x =>
                 (categoryGroup == TaxCategoryName.PIT_Individuals && (int)x.f.TaxReturnsPackageKey >= 1000 && (int)x.f.TaxReturnsPackageKey < 2000) ||
                 (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
@@ -150,10 +172,10 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
     /// <summary>
     /// Validates if user can create a new tax plan based on category rules:
     /// - PIT_INDIVIDUAL: Max 1 per user per year (personal tax - only one person)
-    /// - PIT_BUSINESS/CIT_COMPANY: Multiple allowed per year, but each TIN must be unique
-    ///   (user can have multiple businesses/companies but each with different TIN)
+    /// - PIT_BUSINESS/CIT_COMPANY: Multiple allowed per year, but each BusinessName must be unique
+    ///   (user can have multiple businesses/companies but each with different name)
     /// </summary>
-    public async Task<TaxPlanValidationResult> ValidateNewTaxPlanAsync(Guid userId, int taxYear, string tin, string categoryGroup)
+    public async Task<TaxPlanValidationResult> ValidateNewTaxPlanAsync(Guid userId, int taxYear, string? businessName, string categoryGroup)
     {
         // Rule 1: For PIT - INDIVIDUAL category, user can only have ONE per year
         if (categoryGroup == TaxCategoryName.PIT_Individuals)
@@ -167,16 +189,16 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             }
         }
 
-        // Rule 2: For all categories, TIN must be unique per user per year
-        // (Same TIN = same entity, can't file twice for the same entity)
-        if (!string.IsNullOrWhiteSpace(tin))
+        // Rule 2: For PIT_Business/CIT_Company, BusinessName must be unique per user per year
+        if ((categoryGroup == TaxCategoryName.PIT_Business || categoryGroup == TaxCategoryName.CIT_Company)
+            && !string.IsNullOrWhiteSpace(businessName))
         {
-            var hasSameTin = await HasTaxPlanForTinAsync(userId, taxYear, tin);
-            if (hasSameTin)
+            var hasSameBusinessName = await HasTaxPlanForBusinessNameAsync(userId, taxYear, businessName, categoryGroup);
+            if (hasSameBusinessName)
             {
                 return TaxPlanValidationResult.Fail(
-                    ErrorCodes.DuplicateTinForYear,
-                    $"You already have a tax plan for TIN {tin} in {taxYear}. Each TIN can only have one tax filing per year.");
+                    ErrorCodes.DuplicateBusinessNameForYear,
+                    $"You already have a tax plan for '{businessName}' in {taxYear}. Each business/company can only have one tax filing per year.");
             }
         }
 
