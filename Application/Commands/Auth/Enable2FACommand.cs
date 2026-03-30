@@ -23,8 +23,6 @@ public class Enable2FACommand : IRequest<Enable2FAResult>
 
     [StringLength(6, MinimumLength = 6)]
     public string? VerificationCode { get; set; } // Optional: for verification after setup
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class Enable2FAResult

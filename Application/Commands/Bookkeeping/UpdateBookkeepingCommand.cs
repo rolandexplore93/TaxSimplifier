@@ -63,9 +63,6 @@ public class UpdateBookkeepingCommand : IRequest<BookkeepingResult>
     public Stream? FileStream { get; set; }
     public string? FileName { get; set; }
     public long? FileSizeInBytes { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkeepingCommand>
@@ -365,7 +362,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

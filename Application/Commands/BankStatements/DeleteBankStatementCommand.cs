@@ -17,9 +17,6 @@ public class DeleteBankStatementCommand : IRequest<Unit>
 {
     [JsonIgnore]
     public Guid BankStatementId { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class DeleteBankStatementCommandValidator : AbstractValidator<DeleteBankStatementCommand>
@@ -96,7 +93,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

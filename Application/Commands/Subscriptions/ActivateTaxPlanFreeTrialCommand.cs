@@ -30,9 +30,6 @@ public class ActivateTaxPlanFreeTrialCommand : IRequest<ActivateTaxPlanFreeTrial
     /// </summary>
     [MaxLength(200)]
     public string? BusinessName { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ActivateTaxPlanFreeTrialResult
@@ -137,7 +134,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         userId,
         userContext.Email,
         userContext.Roles,
-        request.IpAddress,
+        userContext.IpAddress,
         null,
         taxFilingCase.Id,
         request,

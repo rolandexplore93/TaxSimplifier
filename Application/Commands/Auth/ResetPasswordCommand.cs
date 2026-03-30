@@ -1,5 +1,6 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Authorization.Behaviors;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -29,8 +30,6 @@ public class ResetPasswordCommand : IRequest<Unit>
     [Required]
     [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
     public string ConfirmPassword { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordCommand>
@@ -64,21 +63,26 @@ public class ResetPasswordCommandValidator : AbstractValidator<ResetPasswordComm
 public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
 
     public ResetPasswordCommandHandler(
         IUserIdentityService userIdentityService,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
     }
 
     public async Task<Unit> Handle(ResetPasswordCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+
         _loggerManager.LogInfo("Password reset attempt for email: {Email}", request.Email);
 
         await _userIdentityService.ResetUserPasswordAsync(request.Email, request.Token, request.NewPassword);
@@ -90,7 +94,7 @@ public class ResetPasswordCommandHandler : IRequestHandler<ResetPasswordCommand,
             null,
             request.Email,
             null,
-            request.IpAddress,
+            userContext?.IpAddress,
             null,
             null,
             null,

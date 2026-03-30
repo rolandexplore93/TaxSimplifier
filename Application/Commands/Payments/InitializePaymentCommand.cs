@@ -33,9 +33,6 @@ public class InitializePaymentCommand : IRequest<InitializePaymentResult>
 
     [JsonIgnore]
     public Guid UserId { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class InitializePaymentResult
@@ -305,7 +302,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             $"Payment initiated: {paymentReference}, Amount: {breakdown.FinalAmount} {Currency}",

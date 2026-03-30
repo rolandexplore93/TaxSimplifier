@@ -20,9 +20,6 @@ public class AssignTaxExpertCommand : IRequest<AssignTaxExpertResult>
 
     [Required(ErrorMessage = "Assignee user ID is required")]
     public Guid AssigneeUserId { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class AssignTaxExpertResult
@@ -151,7 +148,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             userId: currentUserId,
             userEmail: currentUser?.Email,
             userRoles: userContext.Roles.ToList(),
-            ipAddress: request.IpAddress,
+            ipAddress: userContext.IpAddress,
             requestPayload: request,
             severity: AuditSeverity.Information);
 

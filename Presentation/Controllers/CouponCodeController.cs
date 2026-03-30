@@ -1,6 +1,5 @@
 using Application.Commands.CouponCodes;
 using Application.Queries.CouponCodes;
-using Application.Services.Identity;
 using Authorization.Behaviors;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -16,16 +15,13 @@ public class CouponCodeController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ICurrentUserService _currentUserService;
-    private readonly IUserIpAccessor _userIpAccessor;
 
     public CouponCodeController(
         IMediator mediator,
-        ICurrentUserService currentUserService,
-        IUserIpAccessor userIpAccessor)
+        ICurrentUserService currentUserService)
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -59,7 +55,6 @@ public class CouponCodeController : ControllerBase
         command.UserId = userContext?.UserId;
         command.UserEmail = userContext?.Email;
         command.Roles = userContext?.Roles;
-        command.IpAddress = _userIpAccessor.GetUserIp();
 
         var result = await _mediator.Send(command);
 
@@ -81,7 +76,6 @@ public class CouponCodeController : ControllerBase
         command.UserId = userContext?.UserId;
         command.UserEmail = userContext?.Email;
         command.Roles = userContext?.Roles;
-        command.IpAddress = _userIpAccessor.GetUserIp();
 
         var result = await _mediator.Send(command);
 
@@ -101,8 +95,7 @@ public class CouponCodeController : ControllerBase
             Id = id,
             UserId = userContext?.UserId,
             UserEmail = userContext?.Email,
-            Roles = userContext?.Roles,
-            IpAddress = _userIpAccessor.GetUserIp()
+            Roles = userContext?.Roles
         };
 
         var result = await _mediator.Send(command);
@@ -123,8 +116,7 @@ public class CouponCodeController : ControllerBase
             Code = code,
             UserId = userContext?.UserId,
             UserEmail = userContext?.Email,
-            Roles = userContext?.Roles,
-            IpAddress = _userIpAccessor.GetUserIp()
+            Roles = userContext?.Roles
         };
 
         var result = await _mediator.Send(command);

@@ -41,7 +41,7 @@ public class IdentityService : IUserIdentityService
         _loggerManager = loggerManager;
     }
 
-    public async Task<Guid> CreateUserAsync(RegisterUserCommand request, Guid? referrerId = null, string? referralCode = null)
+    public async Task<Guid> CreateUserAsync(RegisterUserCommand request, Guid? referrerId = null, string? referralCode = null, string? ipAddress = null)
     {
         var existingUser = await _userManager.FindByEmailAsync(request.Email);
         if (existingUser != null)
@@ -79,7 +79,7 @@ public class IdentityService : IUserIdentityService
             CreatedAt = DateTime.UtcNow,
             FromPath = request.FromPath,
             TermsAgreedAt = DateTime.UtcNow,
-            RegistrationIpAddress = request.IpAddress,
+            RegistrationIpAddress = ipAddress,
             ReferredBy = referrerId,
             ReferralCode = referralCode
         };

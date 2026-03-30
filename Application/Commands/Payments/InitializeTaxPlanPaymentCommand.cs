@@ -42,9 +42,6 @@ public class InitializeTaxPlanPaymentCommand : IRequest<InitializePaymentResult>
     //[Required]
     [Range(2020, 2100)]
     public int? TaxYear { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class InitializeTaxPlanPaymentCommandValidator : AbstractValidator<InitializeTaxPlanPaymentCommand>
@@ -310,8 +307,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             PackageKey = fmtClass.TaxReturnsPackageKey,
             PlanType = subscription.PlanType,
             CouponCode = null,
-            TaxYear = subscription.TaxYear,
-            IpAddress = null
+            TaxYear = subscription.TaxYear
         }, nextInstallmentAmount, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
     }
 

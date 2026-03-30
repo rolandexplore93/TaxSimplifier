@@ -20,9 +20,6 @@ public class UploadMediaCommand : IRequest<UploadMediaResult>
     public Stream FileStream { get; set; }
     public string FileName { get; set; }
     public long FileSizeInBytes { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class UploadMediaResult
@@ -157,7 +154,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

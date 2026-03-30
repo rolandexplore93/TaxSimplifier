@@ -2,6 +2,7 @@ using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Entities;
 using Domain.Enums;
@@ -32,9 +33,6 @@ public class UpdateExchangeRateCommand : IRequest<Unit>
 
     [JsonIgnore]
     public Guid AdminUserId { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class UpdateExchangeRateCommandValidator : AbstractValidator<UpdateExchangeRateCommand>
@@ -63,17 +61,20 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
 {
     private readonly IExchangeRateRepository _exchangeRateRepository;
     private readonly IExchangeRateService _exchangeRateService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
 
     public UpdateExchangeRateCommandHandler(
         IExchangeRateRepository exchangeRateRepository,
         IExchangeRateService exchangeRateService,
+        ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
     {
         _exchangeRateRepository = exchangeRateRepository;
         _exchangeRateService = exchangeRateService;
+        _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
     }
@@ -108,7 +109,7 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
             request.AdminUserId,
             null,
             new List<string> { "Admin" },
-            request.IpAddress,
+            (await _currentUserService.GetCurrentUserContextAsync())?.IpAddress,
             null,
             null,
             request,

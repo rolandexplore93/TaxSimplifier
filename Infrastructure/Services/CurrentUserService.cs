@@ -17,9 +17,20 @@ public class CurrentUserService : ICurrentUserService
     {
         var httpContext = _httpContextAccessor.HttpContext;
 
-        if (httpContext?.User?.Identity?.IsAuthenticated != true)
-        {
+        if (httpContext == null)
             return Task.FromResult<UserContext?>(null);
+
+        var ipAddress = httpContext.Items["UserIP"]?.ToString();
+        var userAgent = httpContext.Request.Headers.UserAgent.ToString();
+
+        if (httpContext.User?.Identity?.IsAuthenticated != true)
+        {
+            var anonymousContext = new UserContext
+            {
+                IpAddress = ipAddress,
+                UserAgent = string.IsNullOrEmpty(userAgent) ? null : userAgent
+            };
+            return Task.FromResult<UserContext?>(anonymousContext);
         }
 
         var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -30,7 +41,9 @@ public class CurrentUserService : ICurrentUserService
         {
             UserId = string.IsNullOrEmpty(userId) ? null : Guid.Parse(userId),
             Email = email,
-            Roles = roles
+            Roles = roles,
+            IpAddress = ipAddress,
+            UserAgent = string.IsNullOrEmpty(userAgent) ? null : userAgent
         };
 
         return Task.FromResult<UserContext?>(userContext);

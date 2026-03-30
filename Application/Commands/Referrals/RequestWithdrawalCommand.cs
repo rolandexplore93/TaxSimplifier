@@ -4,6 +4,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Application.Settings;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Common;
 using Domain.Entities;
@@ -40,9 +41,6 @@ public class RequestWithdrawalCommand : IRequest<WithdrawalResultDto>
 
     [JsonIgnore]
     public Guid UserId { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class RequestWithdrawalCommandValidator : AbstractValidator<RequestWithdrawalCommand>
@@ -76,6 +74,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
     private readonly IReferralAccountRepository _referralAccountRepository;
     private readonly IBankAccountRepository _bankAccountRepository;
     private readonly IReferralWithdrawalRepository _referralWithdrawalRepository;
+    private readonly ICurrentUserService _currentUserService;
     private readonly IAuditService _auditService;
     private readonly ILoggerManager _logger;
     private readonly ReferralSettings _referralSettings;
@@ -84,6 +83,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
         IReferralAccountRepository referralAccountRepository,
         IBankAccountRepository bankAccountRepository,
         IReferralWithdrawalRepository referralWithdrawalRepository,
+        ICurrentUserService currentUserService,
         IAuditService auditService,
         ILoggerManager logger,
         IOptions<ReferralSettings> referralSettings)
@@ -91,6 +91,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
         _referralAccountRepository = referralAccountRepository;
         _bankAccountRepository = bankAccountRepository;
         _referralWithdrawalRepository = referralWithdrawalRepository;
+        _currentUserService = currentUserService;
         _auditService = auditService;
         _logger = logger;
         _referralSettings = referralSettings.Value;
@@ -198,7 +199,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             request.UserId,
             null,
             null,
-            request.IpAddress,
+            (await _currentUserService.GetCurrentUserContextAsync())?.IpAddress,
             null,
             null,
             $"Withdrawal requested: {request.Amount:N2} NGN to {request.BankName} - {request.AccountNumber}, Ref: {referenceNumber}",

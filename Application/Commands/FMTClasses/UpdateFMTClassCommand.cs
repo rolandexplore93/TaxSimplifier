@@ -51,9 +51,6 @@ public class UpdateFMTClassCommand : IRequest<Unit>
 
     [Required]
     public TaxReturnsPackageKey TaxReturnsPackageKey { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class UpdateFMTClassCommandValidator : AbstractValidator<UpdateFMTClassCommand>
@@ -190,7 +187,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

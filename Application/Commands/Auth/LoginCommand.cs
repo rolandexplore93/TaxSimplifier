@@ -2,6 +2,7 @@ using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Settings;
+using Authorization.Behaviors;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
@@ -25,9 +26,6 @@ public class LoginCommand : IRequest<LoginResult>
 
     [Required]
     public string Password { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class LoginResult
@@ -63,6 +61,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ITokenService _tokenService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
     private readonly JwtSettings _jwtSettings;
@@ -70,12 +69,14 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
     public LoginCommandHandler(
         IUserIdentityService userIdentityService,
         ITokenService tokenService,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IAuditService auditService,
         IOptions<JwtSettings> jwtSettings)
     {
         _userIdentityService = userIdentityService;
         _tokenService = tokenService;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
         _jwtSettings = jwtSettings.Value;
@@ -83,10 +84,13 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
     public async Task<LoginResult> Handle(LoginCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Login attempt for email: {Email} from IP: {IpAddress}",
-            request.Email, request.IpAddress);
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var ipAddress = userContext?.IpAddress;
 
-        var userDto = await _userIdentityService.AuthenticateUserAsync(request.Email, request.Password, request.IpAddress);
+        _loggerManager.LogInfo("Login attempt for email: {Email} from IP: {IpAddress}",
+            request.Email, ipAddress);
+
+        var userDto = await _userIdentityService.AuthenticateUserAsync(request.Email, request.Password, ipAddress);
 
         if (userDto == null)
         {
@@ -95,7 +99,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 null,
                 request.Email,
                 null,
-                request.IpAddress,
+                ipAddress,
                 null,
                 null,
                 new { request.Email },
@@ -106,7 +110,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 userMessage: "Invalid email or password",
                 logMessage: $"Login failed for {request.Email}: Invalid credentials",
                 errorCode: ErrorCodes.AuthInvalidCredentials,
-                statusCode: 401);
+                statusCode: StatusCodes.Unauthorized);
         }
 
         var accessToken = _tokenService.GenerateAccessToken(
@@ -116,7 +120,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(
             userDto.UserId,
-            request.IpAddress);
+            ipAddress);
 
         _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
 
@@ -125,7 +129,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 userDto.UserId,
                 request.Email,
                 userDto.Roles.ToList(),
-                request.IpAddress,
+                ipAddress,
                 null,
                 null,
                 new { request.Email },

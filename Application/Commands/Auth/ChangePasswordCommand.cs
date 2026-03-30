@@ -1,6 +1,7 @@
 using Application.Common.Logging;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using FluentValidation;
 using MediatR;
@@ -32,8 +33,6 @@ public class ChangePasswordCommand : IRequest<Unit>
     [Required]
     [Compare(nameof(NewPassword), ErrorMessage = "Passwords do not match")]
     public string ConfirmNewPassword { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCommand>
@@ -64,21 +63,26 @@ public class ChangePasswordCommandValidator : AbstractValidator<ChangePasswordCo
 public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordCommand, Unit>
 {
     private readonly IUserIdentityService _userIdentityService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
 
     public ChangePasswordCommandHandler(
         IUserIdentityService userIdentityService,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
     }
 
     public async Task<Unit> Handle(ChangePasswordCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+
         _loggerManager.LogInfo("Password change attempt for user: {UserId}", request.UserId);
 
         await _userIdentityService.ChangeUserPasswordAsync(request.UserId, request.CurrentPassword, request.NewPassword);
@@ -87,7 +91,7 @@ public class ChangePasswordCommandHandler : IRequestHandler<ChangePasswordComman
             request.UserId,
             null,
             null,
-            request.IpAddress,
+            userContext?.IpAddress,
             null,
             null,
             null,

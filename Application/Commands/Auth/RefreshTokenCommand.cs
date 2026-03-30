@@ -2,6 +2,7 @@ using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Settings;
+using Authorization.Behaviors;
 using FluentValidation;
 using MediatR;
 using Microsoft.Extensions.Options;
@@ -18,9 +19,6 @@ public class RefreshTokenCommand : IRequest<RefreshTokenResult>
 {
     [Required]
     public string RefreshToken { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class RefreshTokenResult
@@ -46,6 +44,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
     private readonly ITokenService _tokenService;
     private readonly IUserIdentityService _userIdentityService;
     private readonly IRefreshTokenRepository _refreshTokenRepository;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly JwtSettings _jwtSettings;
 
@@ -53,19 +52,24 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         ITokenService tokenService,
         IUserIdentityService userIdentityService,
         IRefreshTokenRepository refreshTokenRepository,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IOptions<JwtSettings> jwtSettings)
     {
         _tokenService = tokenService;
         _userIdentityService = userIdentityService;
         _refreshTokenRepository = refreshTokenRepository;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _jwtSettings = jwtSettings.Value;
     }
 
     public async Task<RefreshTokenResult> Handle(RefreshTokenCommand request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Refresh token request from IP: {IpAddress}", request.IpAddress);
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var ipAddress = userContext?.IpAddress;
+
+        _loggerManager.LogInfo("Refresh token request from IP: {IpAddress}", ipAddress);
 
         // Validate refresh token
         var existingToken = await _refreshTokenRepository.GetByTokenAsync(request.RefreshToken);
@@ -74,9 +78,9 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         {
             throw new DomainException(
                 userMessage: "Invalid or expired refresh token. Please login again",
-                logMessage: $"Invalid refresh token attempt from IP: {request.IpAddress}",
+                logMessage: $"Invalid refresh token attempt from IP: {ipAddress}",
                 errorCode: ErrorCodes.AuthInvalidRefreshToken,
-                statusCode: 401);
+                statusCode: StatusCodes.Unauthorized);
         }
 
         // Get user details
@@ -87,7 +91,7 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
                 userMessage: "Invalid or expired refresh token. Please login again",
                 logMessage: $"Refresh token valid but user {existingToken.UserId} not found",
                 errorCode: ErrorCodes.AuthInvalidRefreshToken,
-                statusCode: 401);
+                statusCode: StatusCodes.Unauthorized);
         }
 
         // Generate new tokens
@@ -98,11 +102,11 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
 
         var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(
              userDetails.UserId,
-             request.IpAddress);
+             ipAddress);
 
         // Revoke old token and create new one
         existingToken.RevokedAt = DateTime.UtcNow;
-        existingToken.RevokedByIp = request.IpAddress;
+        existingToken.RevokedByIp = ipAddress;
         existingToken.ReplacedByToken = newRefreshToken;
         await _refreshTokenRepository.UpdateAsync(existingToken);
 

@@ -43,9 +43,6 @@ public class UploadBankStatementCommand : IRequest<Unit>
 
     [JsonIgnore]
     public long? FileSizeInBytes { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class UploadBankStatementCommandValidator : AbstractValidator<UploadBankStatementCommand>
@@ -224,7 +221,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             new { request.TaxFilingCaseId, request.BankName, request.AccountNumber, request.Month, request.Year },

@@ -72,9 +72,6 @@ public class CreateBookkeepingCommand : IRequest<BookkeepingResult>
 
     [JsonIgnore]
     public Guid UserId { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class BookkeepingItemInput
@@ -380,7 +377,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

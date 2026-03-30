@@ -25,9 +25,6 @@ public class CreateTaxCategoryCommand : IRequest<CreateTaxCategoryResult>
 
     [MaxLength(255)]
     public string? Description { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class CreateTaxCategoryResult
@@ -110,7 +107,7 @@ public class CreateTaxCategoryCommandHandler : IRequestHandler<CreateTaxCategory
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

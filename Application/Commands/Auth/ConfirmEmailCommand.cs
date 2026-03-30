@@ -1,6 +1,7 @@
 using Application.Common.Logging;
 using Application.Interfaces;
 using Application.Settings;
+using Authorization.Behaviors;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
@@ -21,8 +22,6 @@ public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 
     [Required]
     public string Token { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ConfirmEmailResult
@@ -60,6 +59,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
     private readonly IUserIdentityService _userIdentityService;
     private readonly IReferralService _referralService;
     private readonly ITokenService _tokenService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
     private readonly JwtSettings _jwtSettings;
@@ -68,6 +68,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         IUserIdentityService userIdentityService,
         IReferralService referralService,
         ITokenService tokenService,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IAuditService auditService,
         IOptions<JwtSettings> jwtSettings)
@@ -75,6 +76,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         _userIdentityService = userIdentityService;
         _referralService = referralService;
         _tokenService = tokenService;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
         _jwtSettings = jwtSettings.Value;
@@ -82,18 +84,15 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
 
     public async Task<ConfirmEmailResult> Handle(ConfirmEmailCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var ipAddress = userContext?.IpAddress;
+
         _loggerManager.LogInfo("Email confirmation attempt");
         var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.UnformattedUserId, request.Token);
 
         // Generate authentication tokens for auto-login
-        var accessToken = _tokenService.GenerateAccessToken(
-            userDto.UserId,
-            userDto.Email,
-            userDto.Roles);
-
-        var refreshToken = await _tokenService.CreateRefreshTokenAsync(
-            userDto.UserId,
-            request.IpAddress ?? "unknown");
+        var accessToken = _tokenService.GenerateAccessToken(userDto.UserId, userDto.Email, userDto.Roles);
+        var refreshToken = await _tokenService.CreateRefreshTokenAsync(userDto.UserId, ipAddress ?? "unknown");
 
         // Generate referral code for the user
         try
@@ -128,7 +127,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
             userDto.UserId,
             userDto.Email,
             userDto.Roles.ToList(),
-            request.IpAddress,
+            ipAddress,
             null,
             null,
             null,

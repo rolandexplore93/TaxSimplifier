@@ -148,20 +148,16 @@ public class ForbiddenAccessException : Exception
     }
 }
 
-/// <summary>
-/// Service to get current authenticated user information
-/// </summary>
 public interface ICurrentUserService
 {
     Task<UserContext?> GetCurrentUserContextAsync();
 }
 
-/// <summary>
-/// Current user context
-/// </summary>
 public class UserContext
 {
     public Guid? UserId { get; set; }
     public string? Email { get; set; }
     public List<string> Roles { get; set; } = new();
+    public string? IpAddress { get; set; }
+    public string? UserAgent { get; set; }
 }

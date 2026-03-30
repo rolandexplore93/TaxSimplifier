@@ -1,5 +1,6 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Authorization.Behaviors;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
@@ -19,8 +20,6 @@ public class ResendEmailConfirmationCommand : IRequest<bool>
     [EmailAddress]
     [MaxLength(255)]
     public string Email { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ResendEmailConfirmationCommandValidator : AbstractValidator<ResendEmailConfirmationCommand>
@@ -36,21 +35,26 @@ public class ResendEmailConfirmationCommandValidator : AbstractValidator<ResendE
 public class ResendEmailConfirmationCommandHandler : IRequestHandler<ResendEmailConfirmationCommand, bool>
 {
     private readonly IUserIdentityService _userIdentityService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
 
     public ResendEmailConfirmationCommandHandler(
         IUserIdentityService userIdentityService,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
     }
 
     public async Task<bool> Handle(ResendEmailConfirmationCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+
         _loggerManager.LogInfo("Resend email confirmation requested for: {Email}", request.Email);
 
         await _userIdentityService.SendEmailConfirmationAsync(request.Email);
@@ -61,7 +65,7 @@ public class ResendEmailConfirmationCommandHandler : IRequestHandler<ResendEmail
             null,
             request.Email,
             null,
-            request.IpAddress,
+            userContext?.IpAddress,
             null,
             null,
             null,

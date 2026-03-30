@@ -16,9 +16,6 @@ namespace Application.Commands.Media;
 public class DeleteMediaCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class DeleteMediaCommandValidator : AbstractValidator<DeleteMediaCommand>
@@ -111,7 +108,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             new { request.Id, media.OriginalFileName },

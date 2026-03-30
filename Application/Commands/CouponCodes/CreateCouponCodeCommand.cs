@@ -1,6 +1,7 @@
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Common;
 using Domain.Entities;
@@ -49,9 +50,6 @@ public class CreateCouponCodeCommand : IRequest<CouponCodeResult>
 
     [JsonIgnore]
     public List<string>? Roles { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class CreateCouponCodeCommandValidator : AbstractValidator<CreateCouponCodeCommand>
@@ -97,18 +95,23 @@ public class CreateCouponCodeCommandValidator : AbstractValidator<CreateCouponCo
 public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCommand, CouponCodeResult>
 {
     private readonly ICouponCodeRepository _couponCodeRepository;
+    private readonly ICurrentUserService _currentUserService;
     private readonly IAuditService _auditService;
 
     public CreateCouponCodeCommandHandler(
         ICouponCodeRepository couponCodeRepository,
+        ICurrentUserService currentUserService,
         IAuditService auditService)
     {
         _couponCodeRepository = couponCodeRepository;
+        _currentUserService = currentUserService;
         _auditService = auditService;
     }
 
     public async Task<CouponCodeResult> Handle(CreateCouponCodeCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+
         var code = request.Code.ToUpperInvariant();
 
         var codeExists = await _couponCodeRepository.CodeExistsAsync(code, cancellationToken);
@@ -144,7 +147,7 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
             request.UserId,
             request.UserEmail,
             request.Roles,
-            request.IpAddress,
+            userContext?.IpAddress,
             null,
             null,
             request,

@@ -1,6 +1,7 @@
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Entities;
 using Domain.Enums;
@@ -27,9 +28,6 @@ public class DeactivateCouponCodeCommand : IRequest<CouponCodeResult>
 
     [JsonIgnore]
     public List<string>? Roles { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class DeactivateCouponCodeCommandValidator : AbstractValidator<DeactivateCouponCodeCommand>
@@ -45,18 +43,23 @@ public class DeactivateCouponCodeCommandValidator : AbstractValidator<Deactivate
 public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCouponCodeCommand, CouponCodeResult>
 {
     private readonly ICouponCodeRepository _couponCodeRepository;
+    private readonly ICurrentUserService _currentUserService;
     private readonly IAuditService _auditService;
 
     public DeactivateCouponCodeCommandHandler(
         ICouponCodeRepository couponCodeRepository,
+        ICurrentUserService currentUserService,
         IAuditService auditService)
     {
         _couponCodeRepository = couponCodeRepository;
+        _currentUserService = currentUserService;
         _auditService = auditService;
     }
 
     public async Task<CouponCodeResult> Handle(DeactivateCouponCodeCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+
         CouponCode? couponCode = null;
 
         if (request.Id.HasValue)
@@ -96,7 +99,7 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
             request.UserId,
             request.UserEmail,
             request.Roles,
-            request.IpAddress,
+            userContext?.IpAddress,
             null,
             null,
             new { couponCode.Id, couponCode.Code },

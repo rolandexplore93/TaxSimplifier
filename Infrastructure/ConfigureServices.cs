@@ -1,6 +1,5 @@
 ﻿using Application.Common.Logging;
 using Application.Interfaces;
-using Application.Services.Identity;
 using Application.Settings;
 using Infrastructure.Identity;
 using Infrastructure.Logging;
@@ -195,7 +194,6 @@ public static class ConfigureServices
         services.AddScoped<IAuditLogRepository, AuditLogRepository>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserRepository, UserRepository>();
-        services.AddScoped<IUserIpAccessor, UserIpAccessor>();
 
         // Referral System Repositories
         services.AddScoped<IReferralCodeRepository, ReferralCodeRepository>();

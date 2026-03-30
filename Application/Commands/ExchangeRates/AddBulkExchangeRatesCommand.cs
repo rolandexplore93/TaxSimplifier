@@ -1,6 +1,7 @@
 using Application.Common.Logging;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Entities;
 using Domain.Enums;
@@ -20,9 +21,6 @@ public class AddBulkExchangeRatesCommand : IRequest<AddBulkExchangeRatesResult>
 
     [JsonIgnore]
     public List<string>? Roles { get; set; } = new();
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class AddBulkExchangeRatesResult
@@ -58,17 +56,20 @@ public class AddBulkExchangeRatesCommandHandler : IRequestHandler<AddBulkExchang
 {
     private readonly IExchangeRateRepository _exchangeRateRepository;
     private readonly IExchangeRateService _exchangeRateService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
 
     public AddBulkExchangeRatesCommandHandler(
         IExchangeRateRepository exchangeRateRepository,
         IExchangeRateService exchangeRateService,
+        ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
     {
         _exchangeRateRepository = exchangeRateRepository;
         _exchangeRateService = exchangeRateService;
+        _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
     }
@@ -132,7 +133,7 @@ public class AddBulkExchangeRatesCommandHandler : IRequestHandler<AddBulkExchang
             request.UserId,
             null,
             request.Roles,
-            request.IpAddress,
+            (await _currentUserService.GetCurrentUserContextAsync())?.IpAddress,
             null,
             null,
             exchangeRatesToInsert,

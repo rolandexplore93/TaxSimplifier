@@ -23,9 +23,6 @@ public class ReconcileBookkeepingCommand : IRequest<Unit>
     public Guid BookkeepingId { get; set; }
 
     public bool IsReconciled { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ReconcileBookkeepingCommandValidator : AbstractValidator<ReconcileBookkeepingCommand>
@@ -101,7 +98,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

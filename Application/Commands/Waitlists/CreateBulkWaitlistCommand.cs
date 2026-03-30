@@ -1,5 +1,5 @@
 using Application.Interfaces;
-using Application.Services.Identity;
+using Authorization.Behaviors;
 using Authorization.Attributes;
 using Authorization.Models;
 using Domain.Entities;
@@ -21,8 +21,6 @@ public class CreateBulkWaitlistCommand : IRequest<CreateBulkWaitlistResult>
     [MinLength(1, ErrorMessage = "At least one waitlist entry is required")]
     [MaxLength(1000, ErrorMessage = "Cannot process more than 1000 entries at once")]
     public List<WaitlistEntry> Entries { get; set; } = new();
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class WaitlistEntry
@@ -75,12 +73,12 @@ public class WaitlistEntryValidator : AbstractValidator<WaitlistEntry>
 public class CreateBulkWaitlistCommandHandler : IRequestHandler<CreateBulkWaitlistCommand, CreateBulkWaitlistResult>
 {
     private readonly IWaitlistRepository _waitlistRepository;
-    private readonly IUserIpAccessor _userIpAccessor;
+    private readonly ICurrentUserService _currentUserService;
 
-    public CreateBulkWaitlistCommandHandler(IWaitlistRepository waitlistRepository, IUserIpAccessor userIpAccessor)
+    public CreateBulkWaitlistCommandHandler(IWaitlistRepository waitlistRepository, ICurrentUserService currentUserService)
     {
         _waitlistRepository = waitlistRepository;
-        _userIpAccessor = userIpAccessor;
+        _currentUserService = currentUserService;
     }
 
     public async Task<CreateBulkWaitlistResult> Handle(CreateBulkWaitlistCommand request, CancellationToken cancellationToken)
@@ -92,7 +90,8 @@ public class CreateBulkWaitlistCommandHandler : IRequestHandler<CreateBulkWaitli
 
         var waitlists = new List<Waitlist>();
         var duplicateEmails = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var ipAddress = _userIpAccessor.GetUserIp();
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var ipAddress = userContext?.IpAddress;
 
         foreach (var entry in request.Entries)
         {

@@ -1,6 +1,7 @@
 using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
+using Authorization.Behaviors;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
@@ -60,9 +61,6 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
 
     [JsonIgnore]
     public UserRole Role { get; set; } = UserRole.TaxPayer;
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 
     /// <summary>
     /// Optional referral code (8 characters)
@@ -240,6 +238,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly IReferralService _referralService;
+    private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
     private readonly IServiceIntentRepository _serviceIntentRepository;
@@ -249,6 +248,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     public RegisterUserCommandHandler(
         IUserIdentityService userIdentityService,
         IReferralService referralService,
+        ICurrentUserService currentUserService,
         ILoggerManager loggerManager,
         IAuditService auditService,
         IServiceIntentRepository serviceIntentRepository,
@@ -257,6 +257,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         _userIdentityService = userIdentityService;
         _referralService = referralService;
+        _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
         _serviceIntentRepository = serviceIntentRepository;
@@ -277,12 +278,13 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             ConfirmPassword = "[REDACTED]",
             request.AgreeTermsAndConditions,
             request.FromPath,
-            request.Role,
-            request.IpAddress
+            request.Role
         };
     }
     public async Task<RegisterUserResult> Handle(RegisterUserCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
+
         _loggerManager.LogInfo("Starting account registration for email: {Email}", request.Email);
 
         Guid? serviceIntentId = null;
@@ -307,7 +309,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             referrerId = referralCode.UserId;
         }
 
-        var userId = await _userIdentityService.CreateUserAsync(request, referrerId, request.ReferralCode);
+        var userId = await _userIdentityService.CreateUserAsync(request, referrerId, request.ReferralCode, userContext?.IpAddress);
         _loggerManager.LogInfo("Successful registration: User {Email} initiated registration from {FromPath} path.", request.Email, request.FromPath.ToString());
 
         // Update referral code usage count if user was referred
@@ -367,7 +369,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             userId,
             request.Email,
             new List<string> { request.Role.ToString() },
-            request.IpAddress,
+            userContext?.IpAddress,
             null,
             null,
             request,

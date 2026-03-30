@@ -1,7 +1,6 @@
 using Application.Commands.ExchangeRates;
 using Application.Common.Logging;
 using Application.Queries.ExchangeRates;
-using Application.Services.Identity;
 using Authorization.Behaviors;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -18,18 +17,15 @@ public class ExchangeRateController : ControllerBase
     private readonly IMediator _mediator;
     private readonly ILoggerManager _logger;
     private readonly ICurrentUserService _currentUserService;
-    private readonly IUserIpAccessor _userIpAccessor;
 
     public ExchangeRateController(
         IMediator mediator,
         ILoggerManager logger,
-        ICurrentUserService currentUserService,
-        IUserIpAccessor userIpAccessor)
+        ICurrentUserService currentUserService)
     {
         _mediator = mediator;
         _logger = logger;
         _currentUserService = currentUserService;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -44,7 +40,6 @@ public class ExchangeRateController : ControllerBase
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         command.UserId = userContext?.UserId;
         command.Roles = userContext?.Roles;
-        command.IpAddress = _userIpAccessor.GetUserIp();
 
         var result = await _mediator.Send(command);
 
@@ -68,7 +63,6 @@ public class ExchangeRateController : ControllerBase
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         command.UserId = userContext?.UserId;
         command.Roles = userContext?.Roles;
-        command.IpAddress = _userIpAccessor.GetUserIp();
 
         var result = await _mediator.Send(command, cancellationToken);
         return Ok(new BaseResponse<AddBulkExchangeRatesResult>(true, "Exchange rates added successfully", result));
@@ -87,7 +81,6 @@ public class ExchangeRateController : ControllerBase
 
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         command.AdminUserId = userContext?.UserId ?? Guid.Empty;
-        command.IpAddress = _userIpAccessor.GetUserIp();
 
         await _mediator.Send(command);
 

@@ -1,5 +1,4 @@
 using Application.Commands.BankStatements;
-using Application.Services.Identity;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -14,12 +13,10 @@ namespace Presentation.Controllers;
 public class BankStatementController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IUserIpAccessor _userIpAccessor;
 
-    public BankStatementController(IMediator mediator, IUserIpAccessor userIpAccessor)
+    public BankStatementController(IMediator mediator)
     {
         _mediator = mediator;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -39,8 +36,7 @@ public class BankStatementController : ControllerBase
             AccountNumber = request.AccountNumber,
             FileStream = request.File?.OpenReadStream(),
             FileName = request.File?.FileName,
-            FileSizeInBytes = request.File?.Length,
-            IpAddress = _userIpAccessor.GetUserIp()
+            FileSizeInBytes = request.File?.Length
         };
 
         await _mediator.Send(command);
@@ -57,8 +53,7 @@ public class BankStatementController : ControllerBase
     {
         var command = new DeleteBankStatementCommand
         {
-            BankStatementId = bankStatementId,
-            IpAddress = _userIpAccessor.GetUserIp()
+            BankStatementId = bankStatementId
         };
 
         await _mediator.Send(command);

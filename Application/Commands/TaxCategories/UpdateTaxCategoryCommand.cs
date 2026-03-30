@@ -27,9 +27,6 @@ public class UpdateTaxCategoryCommand : IRequest<UpdateTaxCategoryResult>
 
     [MaxLength(255)]
     public string? Description { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class UpdateTaxCategoryResult
@@ -135,7 +132,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

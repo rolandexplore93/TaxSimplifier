@@ -52,9 +52,6 @@ public class CreateFMTClassCommand : IRequest<CreateFMTClassResult>
 
     [Required]
     public TaxReturnsPackageKey TaxReturnsPackageKey { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class CreateFMTClassResult
@@ -231,7 +228,7 @@ public class CreateFMTClassCommandHandler : IRequestHandler<CreateFMTClassComman
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

@@ -1,6 +1,5 @@
 using Application.Commands.FMTClasses;
 using Application.Queries.FMTClasses;
-using Application.Services.Identity;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -15,12 +14,10 @@ namespace Presentation.Controllers;
 public class FMTClassesController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IUserIpAccessor _userIpAccessor;
 
-    public FMTClassesController(IMediator mediator, IUserIpAccessor userIpAccessor)
+    public FMTClassesController(IMediator mediator)
     {
         _mediator = mediator;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -114,7 +111,6 @@ public class FMTClassesController : ControllerBase
     public async Task<ActionResult<BaseResponse<CreateFMTClassResult>>> Create(
         [FromBody] CreateFMTClassCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
 
         return CreatedAtAction(
@@ -140,7 +136,6 @@ public class FMTClassesController : ControllerBase
         [FromBody] UpdateFMTClassCommand command)
     {
         command.Id = id;
-        command.IpAddress = _userIpAccessor.GetUserIp();
         await _mediator.Send(command);
 
         return Ok(new BaseResponse<object>(
@@ -160,8 +155,7 @@ public class FMTClassesController : ControllerBase
     {
         var command = new DeleteFMTClassCommand
         {
-            Id = id,
-            IpAddress = _userIpAccessor.GetUserIp()
+            Id = id
         };
         await _mediator.Send(command);
 

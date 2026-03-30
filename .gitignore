@@ -366,3 +366,4 @@ FodyWeavers.xsd
 /Presentation/appsettings.Development.json
 /Presentation/appsettings.Production.json
 /Presentation/appsettings.json
+.github/instructions.md

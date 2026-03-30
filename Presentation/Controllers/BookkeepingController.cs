@@ -3,7 +3,6 @@ using Application.Commands.Media;
 using Application.DTOs.TaxReturn;
 using Application.Queries.Bookkeeping;
 using Application.Queries.Media;
-using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -19,12 +18,10 @@ namespace Presentation.Controllers;
 public class BookkeepingController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IUserIpAccessor _userIpAccessor;
 
-    public BookkeepingController(IMediator mediator, IUserIpAccessor userIpAccessor)
+    public BookkeepingController(IMediator mediator)
     {
         _mediator = mediator;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -76,8 +73,7 @@ public class BookkeepingController : ControllerBase
             Items = items,
             FileStream = request.File?.OpenReadStream(),
             FileName = request.File?.FileName,
-            FileSizeInBytes = request.File?.Length,
-            IpAddress = _userIpAccessor.GetUserIp()
+            FileSizeInBytes = request.File?.Length
         };
 
         var result = await _mediator.Send(command);
@@ -117,8 +113,7 @@ public class BookkeepingController : ControllerBase
             Items = items,
             FileStream = request.File?.OpenReadStream(),
             FileName = request.File?.FileName,
-            FileSizeInBytes = request.File?.Length,
-            IpAddress = _userIpAccessor.GetUserIp()
+            FileSizeInBytes = request.File?.Length
         };
 
         var result = await _mediator.Send(command);
@@ -137,8 +132,7 @@ public class BookkeepingController : ControllerBase
     {
         var command = new DeleteBookkeepingCommand
         {
-            Id = id,
-            IpAddress = _userIpAccessor.GetUserIp()
+            Id = id
         };
         await _mediator.Send(command);
 
@@ -160,8 +154,7 @@ public class BookkeepingController : ControllerBase
             BookkeepingId = bookkeepingId,
             FileStream = cmd.File.OpenReadStream(),
             FileName = cmd.File.FileName,
-            FileSizeInBytes = cmd.File.Length,
-            IpAddress = _userIpAccessor.GetUserIp()
+            FileSizeInBytes = cmd.File.Length
         };
 
         var result = await _mediator.Send(command);
@@ -201,8 +194,7 @@ public class BookkeepingController : ControllerBase
     {
         var command = new DeleteMediaCommand
         {
-            Id = fileId,
-            IpAddress = _userIpAccessor.GetUserIp()
+            Id = fileId
         };
         await _mediator.Send(command);
 
@@ -221,7 +213,6 @@ public class BookkeepingController : ControllerBase
         [FromBody] MarkItemAsDeductibleCommand command)
     {
         command.BookkeepingItemId = bookkeepingItemId;
-        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<MarkItemAsDeductibleResult>(
@@ -241,8 +232,7 @@ public class BookkeepingController : ControllerBase
         var command = new ReconcileBookkeepingCommand
         {
             BookkeepingId = bookkeepingId,
-            IsReconciled = request.IsReconciled,
-            IpAddress = _userIpAccessor.GetUserIp()
+            IsReconciled = request.IsReconciled
         };
 
         await _mediator.Send(command);

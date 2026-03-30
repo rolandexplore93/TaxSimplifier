@@ -16,9 +16,6 @@ namespace Application.Commands.Bookkeeping;
 public class DeleteBookkeepingCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class DeleteBookkeepingCommandValidator : AbstractValidator<DeleteBookkeepingCommand>
@@ -101,7 +98,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

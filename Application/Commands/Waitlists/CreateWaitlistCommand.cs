@@ -1,5 +1,5 @@
 ﻿using Application.Interfaces;
-using Application.Services.Identity;
+using Authorization.Behaviors;
 using Domain.Entities;
 using FluentValidation;
 using MediatR;
@@ -8,11 +8,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Waitlists;
 
-/// <summary>
-/// Command to join the waitlist
-/// This class now serves as BOTH the DTO and Command (eliminating CreateWaitlistRequest duplication)
-/// </summary>
-// Public endpoint - no authorization required (anyone can join waitlist)
 public class CreateWaitlistCommand : IRequest<bool>
 {
     [Required]
@@ -22,8 +17,6 @@ public class CreateWaitlistCommand : IRequest<bool>
 
     [JsonIgnore]
     public DateTime CreatedOn { get; set; } = DateTime.Now;
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class CreateWaitlistCommandValidator : AbstractValidator<CreateWaitlistCommand>
@@ -40,21 +33,21 @@ public class CreateWaitlistCommandValidator : AbstractValidator<CreateWaitlistCo
 public class CreateWaitlistCommandHandler : IRequestHandler<CreateWaitlistCommand, bool>
 {
     private readonly IWaitlistRepository _waitlistRepository;
-    private readonly IUserIpAccessor _userIpAccessor;
+    private readonly ICurrentUserService _currentUserService;
 
-    public CreateWaitlistCommandHandler(IWaitlistRepository waitlistRepository, IUserIpAccessor userIpAccessor)
+    public CreateWaitlistCommandHandler(IWaitlistRepository waitlistRepository, ICurrentUserService currentUserService)
     {
         _waitlistRepository = waitlistRepository;
-        _userIpAccessor = userIpAccessor;
+        _currentUserService = currentUserService;
     }
     public async Task<bool> Handle(CreateWaitlistCommand request, CancellationToken cancellationToken)
     {
-        var ipAddress = _userIpAccessor.GetUserIp();
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
 
         var waitlist = new Waitlist
         {
             Email = request.Email,
-            IPAddress = ipAddress,
+            IPAddress = userContext?.IpAddress,
             CreatedOn = request.CreatedOn
         };
         await _waitlistRepository.CreateAsync(waitlist);

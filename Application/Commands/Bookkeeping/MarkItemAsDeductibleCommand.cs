@@ -17,11 +17,7 @@ public class MarkItemAsDeductibleCommand : IRequest<MarkItemAsDeductibleResult>
 {
     [JsonIgnore]
     public Guid BookkeepingItemId { get; set; }
-
     public bool IsDeductible { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class MarkItemAsDeductibleResult
@@ -134,7 +130,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

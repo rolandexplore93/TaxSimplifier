@@ -16,9 +16,6 @@ namespace Application.Commands.FMTClasses;
 public class DeleteFMTClassCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassCommand, Unit>
@@ -73,7 +70,7 @@ public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassComman
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

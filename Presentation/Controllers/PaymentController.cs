@@ -1,6 +1,5 @@
 using Application.Commands.Payments;
 using Application.Queries.Payments;
-using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -15,16 +14,13 @@ public class PaymentController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly IConfiguration _configuration;
-    private readonly IUserIpAccessor _userIpAccessor;
 
     public PaymentController(
         IMediator mediator,
-        IConfiguration configuration,
-        IUserIpAccessor userIpAccessor)
+        IConfiguration configuration)
     {
         _mediator = mediator;
         _configuration = configuration;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -37,7 +33,6 @@ public class PaymentController : ControllerBase
     [HttpPost("initialize")]
     public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializePayment([FromBody] InitializePaymentCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<InitializePaymentResult>(
@@ -56,7 +51,6 @@ public class PaymentController : ControllerBase
     [HttpPost("initialize-tax-plan")]
     public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializeTaxPlanPayment([FromBody] InitializeTaxPlanPaymentCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<InitializePaymentResult>(

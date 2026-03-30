@@ -16,12 +16,9 @@ namespace Application.Commands.TaxCategories;
 public class DeleteTaxCategoryCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }
-
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
-public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategoryCommand, Unit>
+public class DeleteTaxCategoryCommandHandler
 {
     private readonly ITaxCategoryRepository _repository;
     private readonly IAuditService _auditService;
@@ -80,7 +77,7 @@ public class DeleteTaxCategoryCommandHandler : IRequestHandler<DeleteTaxCategory
             userId,
             userContext.Email,
             userContext.Roles,
-            request.IpAddress,
+            userContext.IpAddress,
             null,
             null,
             request,

@@ -2,7 +2,6 @@ using Application.Commands.Payments;
 using Application.Commands.Referrals;
 using Application.Common.Logging;
 using Application.Queries.Referrals;
-using Application.Services.Identity;
 using Authorization.Behaviors;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -19,18 +18,15 @@ public class AdminController : ControllerBase
     private readonly IMediator _mediator;
     private readonly ILoggerManager _logger;
     private readonly ICurrentUserService _currentUserService;
-    private readonly IUserIpAccessor _userIpAccessor;
 
     public AdminController(
         IMediator mediator, 
         ILoggerManager logger, 
-        ICurrentUserService currentUserService,
-        IUserIpAccessor userIpAccessor)
+        ICurrentUserService currentUserService)
     {
         _mediator = mediator;
         _logger = logger;
         _currentUserService = currentUserService;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -101,7 +97,6 @@ public class AdminController : ControllerBase
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         command.AdminUserId = userContext?.UserId ?? Guid.Empty;
-        command.IpAddress = _userIpAccessor.GetUserIp();
 
         var result = await _mediator.Send(command);
 

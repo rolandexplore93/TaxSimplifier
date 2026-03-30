@@ -1,5 +1,4 @@
 using Application.Commands.Subscriptions;
-using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,12 +12,10 @@ namespace Presentation.Controllers;
 public class SubscriptionController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IUserIpAccessor _userIpAccessor;
 
-    public SubscriptionController(IMediator mediator, IUserIpAccessor userIpAccessor)
+    public SubscriptionController(IMediator mediator)
     {
         _mediator = mediator;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -37,7 +34,6 @@ public class SubscriptionController : ControllerBase
     public async Task<ActionResult<BaseResponse<ActivateTaxPlanFreeTrialResult>>> ActivateFreeTrial(
         [FromBody] ActivateTaxPlanFreeTrialCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         return Ok(new BaseResponse<ActivateTaxPlanFreeTrialResult>(

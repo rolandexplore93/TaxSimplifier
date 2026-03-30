@@ -2,6 +2,7 @@ using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Entities;
 using Domain.Enums;
@@ -25,8 +26,6 @@ public class ManualFulfillPaymentCommand : IRequest<ManualFulfillPaymentResult>
     //public string AdminNotes { get; set; } = string.Empty;
     [JsonIgnore]
     public Guid AdminUserId { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ManualFulfillPaymentResult
@@ -61,6 +60,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly IPaymentFulfillmentService _fulfillmentService;
     private readonly ICouponCodeRepository _couponCodeRepository;
+    private readonly ICurrentUserService _currentUserService;
     private readonly IAuditService _auditService;
     private readonly ILoggerManager _logger;
     private readonly ITransactionRepository _transactionRepository;
@@ -71,6 +71,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
         IFMTClassRepository fmtClassRepository,
         IPaymentFulfillmentService fulfillmentService,
         ICouponCodeRepository couponCodeRepository,
+        ICurrentUserService currentUserService,
         IAuditService auditService,
         ILoggerManager logger,
         ITransactionRepository transactionRepository)
@@ -80,6 +81,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
         _fmtClassRepository = fmtClassRepository;
         _fulfillmentService = fulfillmentService;
         _couponCodeRepository = couponCodeRepository;
+        _currentUserService = currentUserService;
         _auditService = auditService;
         _logger = logger;
         _transactionRepository = transactionRepository;
@@ -237,7 +239,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
             request.AdminUserId,
             null,
             null,
-            request.IpAddress,
+            (await _currentUserService.GetCurrentUserContextAsync())?.IpAddress,
             null,
             null,
             request,

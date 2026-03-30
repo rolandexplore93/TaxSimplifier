@@ -4,7 +4,6 @@ using Application.DTOs.Dashboard;
 using Application.DTOs.User;
 using Application.Queries.Auth;
 using Application.Queries.Dashboard;
-using Application.Services.Identity;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -20,18 +19,15 @@ namespace Presentation.Controllers;
 public class AuthController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IUserIpAccessor _userIpAccessor;
     private readonly ILoggerManager _loggerManager;
     private readonly bool _isDevelopment;
 
     public AuthController(
         IMediator mediator,
-        IUserIpAccessor userIpAccessor,
         ILoggerManager loggerManager,
         Microsoft.Extensions.Hosting.IHostEnvironment env)
     {
         _mediator = mediator;
-        _userIpAccessor = userIpAccessor;
         _loggerManager = loggerManager;
         _isDevelopment = env.IsDevelopment();
     }
@@ -39,7 +35,6 @@ public class AuthController : ControllerBase
     [HttpPost("register")]
     public async Task<ActionResult<BaseResponse<object>>> Register([FromBody] RegisterUserCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
 
         return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email for the confirmation link sent to you and activate your account.", null));
@@ -48,7 +43,6 @@ public class AuthController : ControllerBase
     [HttpPost("confirm-email")]
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
 
@@ -73,7 +67,6 @@ public class AuthController : ControllerBase
     [HttpPost("resend-confirmation")]
     public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
 
         return Ok(new BaseResponse<object>(true, "We have sent a new confirmation link to your email address.", null));
@@ -83,9 +76,6 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> Login([FromBody] LoginCommand command)
     {
         _loggerManager.LogInfo("Login attempt for email: {Email}", command.Email);
-
-        var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
-        command.IpAddress = ipAddress;
 
         var result = await _mediator.Send(command);
 
@@ -110,7 +100,6 @@ public class AuthController : ControllerBase
     [HttpPost("refresh-token")]
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> RefreshToken()
     {
-        var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
 
         if (string.IsNullOrEmpty(refreshToken))
@@ -123,8 +112,7 @@ public class AuthController : ControllerBase
 
         var command = new RefreshTokenCommand
         {
-            RefreshToken = refreshToken,
-            IpAddress = ipAddress
+            RefreshToken = refreshToken
         };
 
         var result = await _mediator.Send(command);
@@ -151,7 +139,6 @@ public class AuthController : ControllerBase
     [HttpPost("logout")]
     public async Task<ActionResult<BaseResponse<object>>> Logout()
     {
-        var ipAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
 
         if (string.IsNullOrEmpty(refreshToken))
@@ -161,8 +148,7 @@ public class AuthController : ControllerBase
 
         var command = new LogoutCommand
         {
-            RefreshToken = refreshToken,
-            IpAddress = ipAddress
+            RefreshToken = refreshToken
         };
 
         var result = await _mediator.Send(command);
@@ -182,7 +168,6 @@ public class AuthController : ControllerBase
     [HttpPost("forgot-password")]
     public async Task<ActionResult<BaseResponse<object>>> ForgotPassword([FromBody] ForgotPasswordCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         if (result)
@@ -196,7 +181,6 @@ public class AuthController : ControllerBase
     [HttpPost("reset-password")]
     public async Task<ActionResult<BaseResponse<object>>> ResetPassword([FromBody] ResetPasswordCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         await _mediator.Send(command);
         return Ok(new BaseResponse<object>(true, "Password reset successful. You can now login with your new password.", null));
     }
@@ -205,7 +189,6 @@ public class AuthController : ControllerBase
     [HttpPost("change-password")]
     public async Task<ActionResult<BaseResponse<object>>> ChangePassword([FromBody] ChangePasswordCommand command)
     {
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (string.IsNullOrEmpty(userId))
         {
@@ -246,7 +229,6 @@ public class AuthController : ControllerBase
         }
 
         var command = new Enable2FACommand { UserId = Guid.Parse(userId) };
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         string message = result.RequiresVerification
@@ -270,7 +252,6 @@ public class AuthController : ControllerBase
         }
 
         command.UserId = Guid.Parse(userId);
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         if (result)
@@ -295,7 +276,6 @@ public class AuthController : ControllerBase
         }
 
         command.UserId = Guid.Parse(userId);
-        command.IpAddress = _userIpAccessor.GetUserIp() ?? "unknown";
         var result = await _mediator.Send(command);
 
         if (result)

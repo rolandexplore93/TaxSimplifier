@@ -2,7 +2,6 @@ using Application.Commands.Referrals;
 using Application.Common.Logging;
 using Application.DTOs.Referral;
 using Application.Queries.Referrals;
-using Application.Services.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Presentation.DTO.Common;
@@ -17,16 +16,13 @@ public class ReferralController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly ILoggerManager _logger;
-    private readonly IUserIpAccessor _userIpAccessor;
 
     public ReferralController(
         IMediator mediator, 
-        ILoggerManager logger,
-        IUserIpAccessor userIpAccessor)
+        ILoggerManager logger)
     {
         _mediator = mediator;
         _logger = logger;
-        _userIpAccessor = userIpAccessor;
     }
 
     /// <summary>
@@ -63,7 +59,6 @@ public class ReferralController : ControllerBase
     {
         var userId = GetCurrentUserId();
         command.UserId = userId;
-        command.IpAddress = _userIpAccessor.GetUserIp();
         var result = await _mediator.Send(command);
         return Ok(new BaseResponse<WithdrawalResultDto>(result.Success, result.Message, result));
     }

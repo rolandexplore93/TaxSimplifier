@@ -17,8 +17,6 @@ public class ForgotPasswordCommand : IRequest<bool>
     [EmailAddress]
     [MaxLength(255)]
     public string Email { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
 }
 
 public class ForgotPasswordCommandValidator : AbstractValidator<ForgotPasswordCommand>
