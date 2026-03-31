@@ -94,7 +94,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             userId);
 
         await _auditService.LogWithPayloadAsync(
-            bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_RECONCILED : AuditActionTags.EXPENSE_BOOKKEEPING_RECONCILED,
+            bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_RECONCILED : AuditActionTags.EXPENSE_RECONCILED,
             userId,
             userContext.Email,
             userContext.Roles,

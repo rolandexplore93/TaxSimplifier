@@ -358,7 +358,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         _logger.LogInfo("Bookkeeping {Id} record updated.", request.Id);
 
         await _auditService.LogWithPayloadAsync(
-            bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_UPDATED : AuditActionTags.EXPENSE_BOOKKEEPING_UPDATED,
+            bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_UPDATED : AuditActionTags.EXPENSE_UPDATED,
             userId,
             userContext.Email,
             userContext.Roles,

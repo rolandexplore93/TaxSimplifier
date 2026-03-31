@@ -373,7 +373,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             bookkeeping.Id, request.TaxFilingCaseId);
 
         await _auditService.LogWithPayloadAsync(
-            request.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_ADDED : AuditActionTags.EXPENSE_BOOKKEEPING_ADDED,
+            request.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_ADDED : AuditActionTags.EXPENSE_ADDED,
             userId,
             userContext.Email,
             userContext.Roles,

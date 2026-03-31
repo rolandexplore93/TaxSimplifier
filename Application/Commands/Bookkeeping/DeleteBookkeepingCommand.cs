@@ -94,7 +94,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
         _logger.LogInfo("Bookkeeping record deleted: {Id}", request.Id);
 
         await _auditService.LogWithPayloadAsync(
-            bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_BOOKKEEPING_DELETED : AuditActionTags.EXPENSE_BOOKKEEPING_DELETED,
+            bookkeeping.BookkeepingType == BookkeepingType.Inflow ? AuditActionTags.INCOME_DELETED : AuditActionTags.EXPENSE_DELETED,
             userId,
             userContext.Email,
             userContext.Roles,

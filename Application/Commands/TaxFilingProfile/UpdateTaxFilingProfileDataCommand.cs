@@ -241,7 +241,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
         _logger.LogInfo("User {UserId}: Profile data updated for TaxFilingCase {TaxFilingCaseId}", userId, request.TaxFilingCaseId);
 
         await _auditService.LogWithPayloadAsync(
-            AuditActionTags.TAX_PROFILE_DATA_SAVED,
+            AuditActionTags.TAX_RETURNS_DATA_SAVED,
             userId,
             userContext?.Email,
             userContext?.Roles?.ToList(),
