@@ -111,6 +111,20 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         }
 
         await EnforceFreeTrialEligibilityAsync(userId, request.PackageKey);
+
+        // Enforce duplicate tax plan rules (same validation the paid flow uses)
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup(request.PackageKey);
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(
+            userId, request.TaxYear, request.BusinessName, categoryGroup);
+        if (!validationResult.IsValid)
+        {
+            throw new DomainException(
+                userMessage: validationResult.ErrorMessage!,
+                logMessage: $"ActivateTaxPlanFreeTrial: Tax plan validation failed for user {userId}",
+                errorCode: validationResult.ErrorCode,
+                statusCode: StatusCodes.Conflict);
+        }
+
         await CreateFreeTrialServiceIntentAsync(userId, request.PackageKey, request.TaxYear);
 
         var subscription = await _subscriptionService.CreateFreeTrialSubscriptionAsync(
