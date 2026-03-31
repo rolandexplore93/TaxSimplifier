@@ -206,6 +206,12 @@ public class Program
                     {
                         var seedingService = services.GetRequiredService<Application.Interfaces.IDataSeedingService>();
                         await seedingService.SeedAdminRoleAndUserAsync();
+
+                        var seedFMTClassData = configuration.GetValue<bool>("DatabaseSettings:SeedFMTClassDataOnStartup", false);
+                        if (seedFMTClassData)
+                        {
+                            await seedingService.SeedFMTClassDataAsync();
+                        }
                     }
                     else
                     {

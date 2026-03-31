@@ -2,9 +2,12 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using Application.Settings;
 using Domain.Common;
+using Domain.Entities;
 using Domain.Enums;
+using Domain.Helpers;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
+using Infrastructure.Persistence.Seeding;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
@@ -151,5 +154,120 @@ public class DataSeedingService : IDataSeedingService
 
         _context.Set<SeedHistoryDB>().Add(seedHistory);
         await _context.SaveChangesAsync();
+    }
+
+    public async Task SeedFMTClassDataAsync()
+    {
+        _logger.LogInfo("Starting FMTClass data seeding (upsert by TaxReturnsPackageKey)...");
+
+        try
+        {
+            var categoryMap = await EnsureTaxCategoriesAsync();
+
+            var seedEntries = FMTClassSeedData.GetAll();
+            var existingClasses = await _context.FMTClasses.ToListAsync();
+            var existingByKey = existingClasses.ToDictionary(c => c.TaxReturnsPackageKey);
+
+            int created = 0, updated = 0;
+
+            foreach (var entry in seedEntries)
+            {
+                var categoryName = DomainUtil.GetTaxCategoryGroup(entry.PackageKey);
+
+                if (!categoryMap.TryGetValue(categoryName, out var category))
+                {
+                    _logger.LogWarning($"SeedFMTClass: No TaxCategory found for {entry.PackageKey} (mapped to '{categoryName}'). Skipping.");
+                    continue;
+                }
+
+                if (existingByKey.TryGetValue(entry.PackageKey, out var existing))
+                {
+                    existing.TaxCategoryId = category.Id;
+                    existing.TaxCategoryName = category.CategoryName;
+                    existing.TaxCategoryDescription = category.Description;
+                    existing.ClassName = entry.ClassName;
+                    existing.PlanName = entry.PlanName;
+                    existing.Description = entry.Description;
+                    existing.GrossIncomeFrom = entry.GrossIncomeFrom;
+                    existing.GrossIncomeTo = entry.GrossIncomeTo;
+                    existing.CostForPayOnce = entry.CostForPayOnce;
+                    existing.CostForFourInstallment = entry.CostForFourInstallment;
+                    existing.UpdatedAt = DateTime.UtcNow;
+                    existing.LastUpdatedBy = Guid.Empty;
+                    updated++;
+                }
+                else
+                {
+                    var fmtClass = new FMTClass
+                    {
+                        Id = UUID.CreateVersion7(),
+                        TaxCategoryId = category.Id,
+                        TaxCategoryName = category.CategoryName,
+                        TaxCategoryDescription = category.Description,
+                        ClassName = entry.ClassName,
+                        PlanName = entry.PlanName,
+                        Description = entry.Description,
+                        GrossIncomeFrom = entry.GrossIncomeFrom,
+                        GrossIncomeTo = entry.GrossIncomeTo,
+                        CostForPayOnce = entry.CostForPayOnce,
+                        CostForFourInstallment = entry.CostForFourInstallment,
+                        TaxReturnsPackageKey = entry.PackageKey,
+                        AddedBy = Guid.Empty,
+                        CreatedAt = DateTime.UtcNow
+                    };
+
+                    _context.FMTClasses.Add(fmtClass);
+                    created++;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+            _logger.LogInfo($"FMTClass seeding complete: {created} created, {updated} updated");
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError("Error during FMTClass data seeding", ex);
+            throw;
+        }
+    }
+
+    private async Task<Dictionary<string, TaxCategory>> EnsureTaxCategoriesAsync()
+    {
+        var categoryNames = new[]
+        {
+            TaxCategoryName.PIT_Individuals,
+            TaxCategoryName.PIT_Business,
+            TaxCategoryName.CIT_Company
+        };
+
+        var existing = await _context.TaxCategories
+            .Where(c => categoryNames.Contains(c.CategoryName))
+            .ToDictionaryAsync(c => c.CategoryName);
+
+        foreach (var name in categoryNames)
+        {
+            if (!existing.ContainsKey(name))
+            {
+                var category = new TaxCategory
+                {
+                    Id = UUID.CreateVersion7(),
+                    CategoryName = name,
+                    Description = name,
+                    AddedBy = Guid.Empty,
+                    CreatedAt = DateTime.UtcNow
+                };
+
+                _context.TaxCategories.Add(category);
+                existing[name] = category;
+            }
+        }
+
+        if (_context.ChangeTracker.HasChanges())
+        {
+            await _context.SaveChangesAsync();
+            _logger.LogInfo("TaxCategories ensured for seeding");
+        }
+
+        return existing;
     }
 }
