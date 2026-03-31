@@ -212,6 +212,7 @@ public static class ConfigureServices
         services.AddScoped<ISubscriptionRepository, SubscriptionRepository>();
         services.AddScoped<ISubscriptionBillingRepository, SubscriptionBillingRepository>();
         services.AddScoped<ITaxFilingCaseRepository, TaxFilingCaseRepository>();
+        services.AddScoped<ITaxFilingProfileDataRepository, TaxFilingProfileDataRepository>();
         services.AddScoped<IFeatureEntitlementRepository, FeatureEntitlementRepository>();
 
         // Bookkeeping & Media Repositories

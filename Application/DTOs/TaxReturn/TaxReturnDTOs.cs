@@ -2,7 +2,7 @@ using Domain.Enums;
 
 namespace Application.DTOs.TaxReturn;
 
-public class GetTaxReturnsResult
+public class GetTaxReturnsSummaryResult
 {
     public List<TaxReturnYearGroup> TaxReturnsByYear { get; set; } = new();
     public int TotalProfiles { get; set; }
@@ -19,6 +19,11 @@ public class TaxProfileSummary
     public Guid TaxFilingCaseId { get; set; }
     public string InternalReferenceNo { get; set; }
     public string TaxCategoryName { get; set; }
+    public string ProfileType { get; set; }
+    public string? NIN { get; set; }
+    public string? TIN { get; set; }
+    public string? CACRegistrationNo { get; set; }
+    public ProfileDataAddressResult? Address { get; set; }
     public string PlanType { get; set; }
     public string SubscriptionStatus { get; set; }
     public decimal SubscriptionBalance { get; set; }
@@ -30,11 +35,25 @@ public class TaxProfileSummary
 public class GetTaxReturnDetailResult
 {
     public TaxProfileDetailResult Profile { get; set; }
+    public string ProfileType { get; set; }
+    public string? NIN { get; set; }
+    public string? TIN { get; set; }
+    public string? CACRegistrationNo { get; set; }
+    public ProfileDataAddressResult? Address { get; set; }
     public BookkeepingSummary BookkeepingSummary { get; set; }
     public List<BookkeepingResult> IncomeEntries { get; set; } = new();
     public List<BookkeepingResult> ExpenseEntries { get; set; } = new();
     public List<BankStatementResult> BankStatements { get; set; } = new();
     public FeatureLimitResult FeatureLimits { get; set; }
+}
+
+public class ProfileDataAddressResult
+{
+    public string Address { get; set; }
+    public string City { get; set; }
+    public string State { get; set; }
+    public string Country { get; set; }
+    public string? ZipCode { get; set; }
 }
 
 public class TaxProfileDetailResult

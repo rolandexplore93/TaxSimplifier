@@ -6,28 +6,31 @@ using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Enums;
+using Domain.Helpers;
 using MediatR;
 
 namespace Application.Queries.TaxReturns;
 
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.TaxReturns)]
-public class GetTaxReturnsQuery : IRequest<GetTaxReturnsResult>
+public class GetTaxReturnsSummaryQuery : IRequest<GetTaxReturnsSummaryResult>
 {
 }
 
-public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, GetTaxReturnsResult>
+public class GetTaxReturnsSummaryQueryHandler : IRequestHandler<GetTaxReturnsSummaryQuery, GetTaxReturnsSummaryResult>
 {
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
+    private readonly ITaxFilingProfileDataRepository _profileDataRepository;
     private readonly ISubscriptionBillingRepository _subscriptionBillingRepository;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
 
-    public GetTaxReturnsQueryHandler(
+    public GetTaxReturnsSummaryQueryHandler(
         ISubscriptionRepository subscriptionRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
         IFMTClassRepository fmtClassRepository,
+        ITaxFilingProfileDataRepository profileDataRepository,
         ISubscriptionBillingRepository subscriptionBillingRepository,
         ICurrentUserService currentUserService,
         ILoggerManager logger)
@@ -35,17 +38,18 @@ public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, Get
         _subscriptionRepository = subscriptionRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _fmtClassRepository = fmtClassRepository;
+        _profileDataRepository = profileDataRepository;
         _subscriptionBillingRepository = subscriptionBillingRepository;
         _currentUserService = currentUserService;
         _logger = logger;
     }
 
-    public async Task<GetTaxReturnsResult> Handle(GetTaxReturnsQuery request, CancellationToken cancellationToken)
+    public async Task<GetTaxReturnsSummaryResult> Handle(GetTaxReturnsSummaryQuery request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
-            logMessage: "GetTaxReturns: User ID is null",
+            logMessage: "GetTaxReturnsSummary: User ID is null",
             errorCode: ErrorCodes.AuthUserNotFound,
             statusCode: StatusCodes.Unauthorized);
 
@@ -54,7 +58,7 @@ public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, Get
         if (!subscriptions.Any())
         {
             _logger.LogInfo("No tax returns found for user {UserId}", userId);
-            return new GetTaxReturnsResult
+            return new GetTaxReturnsSummaryResult
             {
                 TaxReturnsByYear = new List<TaxReturnYearGroup>(),
                 TotalProfiles = 0
@@ -69,11 +73,30 @@ public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, Get
             var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
             var nextBilling = await _subscriptionBillingRepository.GetNextDueBillingAsync(subscription.Id);
 
+            var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)(fmtClass?.TaxReturnsPackageKey ?? 0));
+            var profileType = categoryGroup switch
+            {
+                TaxCategoryName.PIT_Individuals => "Individual",
+                TaxCategoryName.PIT_Business => "Business",
+                TaxCategoryName.CIT_Company => "Company",
+                _ => "Unknown"
+            };
+
+            Domain.Entities.TaxFilingProfileData? profileData = null;
+            if (taxFilingCase != null)
+            {
+                profileData = await _profileDataRepository.FirstOrDefaultAsync(p => p.TaxFilingCaseId == taxFilingCase.Id, cancellationToken);
+            }
+
             var profile = new TaxProfileSummary
             {
                 TaxFilingCaseId = taxFilingCase?.Id ?? Guid.Empty,
                 InternalReferenceNo = taxFilingCase?.InternalReferenceNo ?? "Pending",
                 TaxCategoryName = fmtClass?.TaxCategoryName ?? "N/A",
+                ProfileType = profileType,
+                NIN = profileData?.NIN,
+                TIN = profileData?.TIN,
+                CACRegistrationNo = profileData?.CACRegistrationNo,
                 PlanType = subscription.PlanType.ToString(),
                 SubscriptionStatus = subscription.SubscriptionStatus.ToString(),
                 SubscriptionBalance = await GetSubscriptionBalanceAsync(subscription.Id),
@@ -81,6 +104,18 @@ public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, Get
                 NextPaymentDueDate = nextBilling?.NextPaymentDueAt,
                 FMTClassName = fmtClass?.ClassName ?? "N/A"
             };
+
+            if (profileData != null && !string.IsNullOrWhiteSpace(profileData.Address))
+            {
+                profile.Address = new ProfileDataAddressResult
+                {
+                    Address = profileData.Address,
+                    City = profileData.City!,
+                    State = profileData.State!,
+                    Country = profileData.Country!,
+                    ZipCode = profileData.ZipCode
+                };
+            }
 
             taxProfiles.Add((subscription.TaxYear, profile));
         }
@@ -98,7 +133,7 @@ public class GetTaxReturnsQueryHandler : IRequestHandler<GetTaxReturnsQuery, Get
             })
             .ToList();
 
-        return new GetTaxReturnsResult
+        return new GetTaxReturnsSummaryResult
         {
             TaxReturnsByYear = taxReturnsByYear,
             TotalProfiles = taxProfiles.Count

@@ -22,18 +22,15 @@ public class TaxReturnsController : ControllerBase
     }
 
     /// <summary>
-    /// Get all tax returns for the current user, grouped by year (current year first)
+    /// Get all tax returns summary for the current user, grouped by year (current year first)
     /// </summary>
     [HttpGet]
-    public async Task<ActionResult<BaseResponse<GetTaxReturnsResult>>> GetTaxReturns()
+    public async Task<ActionResult<BaseResponse<GetTaxReturnsSummaryResult>>> GetTaxReturnsSummary()
     {
-        var query = new GetTaxReturnsQuery();
+        var query = new GetTaxReturnsSummaryQuery();
         var result = await _mediator.Send(query);
 
-        return Ok(new BaseResponse<GetTaxReturnsResult>(
-            true,
-            "Tax returns retrieved successfully",
-            result));
+        return Ok(new BaseResponse<GetTaxReturnsSummaryResult>(true, "Tax returns retrieved successfully", result));
     }
 
     /// <summary>
@@ -45,10 +42,7 @@ public class TaxReturnsController : ControllerBase
         var query = new GetTaxReturnDetailQuery { TaxFilingCaseId = taxFilingCaseId };
         var result = await _mediator.Send(query);
 
-        return Ok(new BaseResponse<GetTaxReturnDetailResult>(
-            true,
-            "Tax return details retrieved successfully",
-            result));
+        return Ok(new BaseResponse<GetTaxReturnDetailResult>(true, "Tax return details retrieved successfully", result));
     }
 
     /// <summary>
@@ -62,10 +56,7 @@ public class TaxReturnsController : ControllerBase
     {
         var result = await _mediator.Send(query);
 
-        return Ok(new BaseResponse<GetTaxFilingCasesResult>(
-            true,
-            "Tax filing cases retrieved successfully",
-            result));
+        return Ok(new BaseResponse<GetTaxFilingCasesResult>(true, "Tax filing cases retrieved successfully", result));
     }
 
     /// <summary>

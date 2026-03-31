@@ -47,6 +47,7 @@ public static class AuditActionTags
     public const string TAX_PROFILE_UPDATED = "TAX_PROFILE_UPDATED";
     public const string TAX_PROFILE_DELETED = "TAX_PROFILE_DELETED";
     public const string TAX_PROFILE_VIEWED = "TAX_PROFILE_VIEWED";
+    public const string TAX_PROFILE_DATA_SAVED = "TAX_PROFILE_DATA_SAVED";
 
     // Tax Return Operations
     public const string TAX_RETURN_CREATED = "TAX_RETURN_CREATED";

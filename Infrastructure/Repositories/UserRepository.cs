@@ -148,6 +148,9 @@ public class UserRepository : IUserRepository
         return identityUser != null ? _mapper.Map<User>(identityUser) : null;
     }
 
+    public Task<User?> FirstOrDefaultTrackedAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
+        => FirstOrDefaultAsync(predicate, cancellationToken);
+
     public async Task<User?> SingleOrDefaultAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
     {
         var modelPredicate = ConvertToIdentityUserExpression(predicate);
@@ -155,6 +158,9 @@ public class UserRepository : IUserRepository
             .SingleOrDefaultAsync(modelPredicate, cancellationToken);
         return identityUser != null ? _mapper.Map<User>(identityUser) : null;
     }
+
+    public Task<User?> SingleOrDefaultTrackedAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
+        => SingleOrDefaultAsync(predicate, cancellationToken);
 
     public async Task<IEnumerable<User>> FindAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
     {
@@ -164,6 +170,9 @@ public class UserRepository : IUserRepository
             .ToListAsync(cancellationToken);
         return identityUsers.Select(u => _mapper.Map<User>(u));
     }
+
+    public Task<IEnumerable<User>> FindTrackedAsync(Expression<Func<User, bool>> predicate, CancellationToken cancellationToken = default)
+        => FindAsync(predicate, cancellationToken);
 
     public async Task<IEnumerable<User>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
     {

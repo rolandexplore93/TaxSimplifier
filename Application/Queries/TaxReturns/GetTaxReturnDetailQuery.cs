@@ -6,6 +6,7 @@ using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 using System.Text.Json.Serialization;
@@ -34,6 +35,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
+    private readonly ITaxFilingProfileDataRepository _profileDataRepository;
     private readonly IBookkeepingRepository _bookkeepingRepository;
     private readonly IBookkeepingItemRepository _bookkeepingItemRepository;
     private readonly IMediaRepository _mediaRepository;
@@ -46,6 +48,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         ITaxFilingCaseRepository taxFilingCaseRepository,
         ISubscriptionRepository subscriptionRepository,
         IFMTClassRepository fmtClassRepository,
+        ITaxFilingProfileDataRepository profileDataRepository,
         IBookkeepingRepository bookkeepingRepository,
         IBookkeepingItemRepository bookkeepingItemRepository,
         IMediaRepository mediaRepository,
@@ -57,6 +60,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _subscriptionRepository = subscriptionRepository;
         _fmtClassRepository = fmtClassRepository;
+        _profileDataRepository = profileDataRepository;
         _bookkeepingRepository = bookkeepingRepository;
         _bookkeepingItemRepository = bookkeepingItemRepository;
         _mediaRepository = mediaRepository;
@@ -106,6 +110,19 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
 
         var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
 
+        var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)(fmtClass?.TaxReturnsPackageKey ?? 0));
+        var profileType = categoryGroup switch
+        {
+            TaxCategoryName.PIT_Individuals => "Individual",
+            TaxCategoryName.PIT_Business => "Business",
+            TaxCategoryName.CIT_Company => "Company",
+            _ => "Unknown"
+        };
+
+        var profileData = await _profileDataRepository.FirstOrDefaultAsync(p => p.TaxFilingCaseId == request.TaxFilingCaseId, cancellationToken);
+        var isIndividual = categoryGroup == TaxCategoryName.PIT_Individuals;
+        ValidateProfileDataComplete(profileData, isIndividual);
+
         var bookkeepingEntries = await _bookkeepingRepository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
 
         var incomeEntries = new List<BookkeepingResult>();
@@ -114,20 +131,20 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
 
         foreach (var entry in bookkeepingEntries)
         {
-            var result = await MapToBookkeepingResultAsync(entry, cancellationToken);
+            var bookkeepingResult = await MapToBookkeepingResultAsync(entry, cancellationToken);
 
             if (entry.BookkeepingType == BookkeepingType.Inflow)
             {
-                incomeEntries.Add(result);
+                incomeEntries.Add(bookkeepingResult);
             }
             else
             {
-                expenseEntries.Add(result);
+                expenseEntries.Add(bookkeepingResult);
 
                 // Calculate deductible amount from items
-                if (result.Items != null)
+                if (bookkeepingResult.Items != null)
                 {
-                    totalDeductibleAmount += result.Items
+                    totalDeductibleAmount += bookkeepingResult.Items
                         .Where(i => i.IsDeductible == true)
                         .Sum(i => i.Amount);
                 }
@@ -150,7 +167,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
 
         _logger.LogInfo("Retrieved tax return detail for TaxFilingCase {TaxFilingCaseId}", request.TaxFilingCaseId);
 
-        return new GetTaxReturnDetailResult
+        var result = new GetTaxReturnDetailResult
         {
             Profile = new TaxProfileDetailResult
             {
@@ -167,12 +184,30 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 CreatedAt = taxFilingCase.CreatedAt,
                 ModifiedAt = taxFilingCase.UpdatedAt
             },
+            ProfileType = profileType,
+            NIN = profileData?.NIN,
+            TIN = profileData?.TIN,
+            CACRegistrationNo = profileData?.CACRegistrationNo,
             BookkeepingSummary = summary,
             IncomeEntries = incomeEntries,
             ExpenseEntries = expenseEntries,
             BankStatements = bankStatements.Select(MapToBankStatementResult).ToList(),
             FeatureLimits = featureLimits
         };
+
+        if (profileData != null && !string.IsNullOrWhiteSpace(profileData.Address))
+        {
+            result.Address = new ProfileDataAddressResult
+            {
+                Address = profileData.Address,
+                City = profileData.City!,
+                State = profileData.State!,
+                Country = profileData.Country!,
+                ZipCode = profileData.ZipCode
+            };
+        }
+
+        return result;
     }
 
     private async Task<BookkeepingResult> MapToBookkeepingResultAsync(Domain.Entities.Bookkeeping entry, CancellationToken cancellationToken)
@@ -297,5 +332,54 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             CanAddExpense = summary.TotalExpenseCount < limitPerType,
             Message = $"Free trial: {limitPerType} income + {limitPerType} expense entries"
         };
+    }
+
+    private static void ValidateProfileDataComplete(Domain.Entities.TaxFilingProfileData? profileData, bool isIndividual)
+    {
+        if (profileData == null)
+        {
+            var firstStep = isIndividual ? "NIN" : "CAC Registration Number";
+            throw new DomainException(
+                userMessage: $"Please complete your tax profile before viewing tax return details. Start by providing your {firstStep}.",
+                logMessage: "GetTaxReturnDetail: Profile data not found",
+                errorCode: ErrorCodes.PrerequisiteNotMet,
+                statusCode: StatusCodes.PreconditionFailed);
+        }
+
+        if (isIndividual && string.IsNullOrWhiteSpace(profileData.NIN))
+        {
+            throw new DomainException(
+                userMessage: "NIN is required for tax filing. Please provide your NIN.",
+                logMessage: "GetTaxReturnDetail: NIN not provided",
+                errorCode: ErrorCodes.PrerequisiteNotMet,
+                statusCode: StatusCodes.PreconditionFailed);
+        }
+
+        if (!isIndividual && string.IsNullOrWhiteSpace(profileData.CACRegistrationNo))
+        {
+            throw new DomainException(
+                userMessage: "CAC Registration Number is required for business tax filing. Please provide your CAC Registration Number.",
+                logMessage: "GetTaxReturnDetail: CAC Registration Number not provided",
+                errorCode: ErrorCodes.PrerequisiteNotMet,
+                statusCode: StatusCodes.PreconditionFailed);
+        }
+
+        if (string.IsNullOrWhiteSpace(profileData.TIN))
+        {
+            throw new DomainException(
+                userMessage: "TIN is required for tax filing. Please provide your TIN.",
+                logMessage: "GetTaxReturnDetail: TIN not provided",
+                errorCode: ErrorCodes.PrerequisiteNotMet,
+                statusCode: StatusCodes.PreconditionFailed);
+        }
+
+        if (string.IsNullOrWhiteSpace(profileData.Address))
+        {
+            throw new DomainException(
+                userMessage: "Address is required to determine if to file your tax at state or federal level. Please provide your address below.",
+                logMessage: "GetTaxReturnDetail: Address not provided",
+                errorCode: ErrorCodes.PrerequisiteNotMet,
+                statusCode: StatusCodes.PreconditionFailed);
+        }
     }
 }

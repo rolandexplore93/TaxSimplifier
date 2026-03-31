@@ -27,6 +27,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<ExchangeRate> ExchangeRates { get; set; }
     public DbSet<BookkeepingItem> BookkeepingItems { get; set; }
     public DbSet<CouponCode> CouponCodes { get; set; }
+    public DbSet<TaxFilingProfileData> TaxFilingProfileData { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

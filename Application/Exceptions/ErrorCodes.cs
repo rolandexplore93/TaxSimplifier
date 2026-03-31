@@ -7,6 +7,7 @@ public enum ErrorCodes
     InternalServerError = 1000,
     ValidationFailed = 1001,
     InvalidOperation = 1002,
+    PrerequisiteNotMet = 1003,
 
     // Auth (2000 - 2999)
     AuthUserNotFound = 2000,

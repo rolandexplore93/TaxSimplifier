@@ -27,6 +27,8 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey> : RepositoryBa
         _dbSet = _dbContext.Set<TEntity>();
     }
 
+    // Create
+
     public async Task<TEntity> CreateAsync(TEntity entity)
     {
         await _dbSet.AddAsync(entity);
@@ -42,6 +44,8 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey> : RepositoryBa
         return entityList;
     }
 
+    // Read (Untracked - for read-only queries)
+
     public async Task<IEnumerable<TEntity>> GetAllAsync(Func<TEntity, bool>? filter = null)
     {
         var entities = await _dbSet.AsNoTracking().ToListAsync();
@@ -51,30 +55,6 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey> : RepositoryBa
     public async Task<TEntity?> GetByIdAsync(TKey id)
     {
         return await _dbSet.FindAsync(id);
-    }
-
-    public async Task UpdateAsync(TEntity entity)
-    {
-        _dbSet.Update(entity);
-        await _dbContext.SaveChangesAsync();
-    }
-
-    public async Task UpdateBulkAsync(IEnumerable<TEntity> entities)
-    {
-        _dbSet.UpdateRange(entities);
-        await _dbContext.SaveChangesAsync();
-    }
-
-    public async Task DeleteAsync(TEntity entity)
-    {
-        _dbSet.Remove(entity);
-        await _dbContext.SaveChangesAsync();
-    }
-
-    public async Task DeleteBulkAsync(IEnumerable<TEntity> entities)
-    {
-        _dbSet.RemoveRange(entities);
-        await _dbContext.SaveChangesAsync();
     }
 
     public virtual async Task<bool> ExistsAsync(TKey id, CancellationToken cancellationToken = default)
@@ -126,6 +106,51 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey> : RepositoryBa
             .ToListAsync(cancellationToken);
     }
 
+    // ── Read (Tracked - for entities that will be modified and saved) ───
+
+    public virtual async Task<TEntity?> FirstOrDefaultTrackedAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet.FirstOrDefaultAsync(predicate, cancellationToken);
+    }
+
+    public virtual async Task<TEntity?> SingleOrDefaultTrackedAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet.SingleOrDefaultAsync(predicate, cancellationToken);
+    }
+
+    public virtual async Task<IEnumerable<TEntity>> FindTrackedAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
+    {
+        return await _dbSet.Where(predicate).ToListAsync(cancellationToken);
+    }
+
+    // Update
+
+    public async Task UpdateAsync(TEntity entity)
+    {
+        _dbSet.Update(entity);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async Task UpdateBulkAsync(IEnumerable<TEntity> entities)
+    {
+        _dbSet.UpdateRange(entities);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    // Delete
+
+    public async Task DeleteAsync(TEntity entity)
+    {
+        _dbSet.Remove(entity);
+        await _dbContext.SaveChangesAsync();
+    }
+
+    public async Task DeleteBulkAsync(IEnumerable<TEntity> entities)
+    {
+        _dbSet.RemoveRange(entities);
+        await _dbContext.SaveChangesAsync();
+    }
+
     public virtual async Task DeleteByIdAsync(TKey id, CancellationToken cancellationToken = default)
     {
         var entity = await _dbSet.FindAsync(new object[] { id }, cancellationToken);
@@ -154,6 +179,8 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey> : RepositoryBa
             await _dbContext.SaveChangesAsync(cancellationToken);
         }
     }
+
+    // Pagination
 
     public virtual async Task<(IEnumerable<TEntity> items, int totalCount)> GetPagedAsync(
         int pageNumber,
