@@ -212,7 +212,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "CreateBookkeeping: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -221,7 +221,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -269,7 +269,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
                 throw new DomainException(
                     userMessage: $"CBN exchange rate for {currencyCode} is not available. Please contact support or try again later.",
                     logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
-                    errorCode: ErrorCodes.ExchangeRateNotFound,
+                    errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.UnprocessableEntity);
             }
 

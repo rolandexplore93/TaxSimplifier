@@ -49,7 +49,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this email already exists",
                 logMessage: $"User registration failed. Email: {request.Email} already exists in the system",
-                errorCode: ErrorCodes.UserEmailExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 
@@ -61,7 +61,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
                 logMessage: $"User registration failed. Phone: +{request.CountryCode}{request.PhoneNumber} already exists in the system",
-                errorCode: ErrorCodes.UserPhoneExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 
@@ -92,7 +92,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to create your account. Please try again or contact support",
                 logMessage: $"User creation failed for {request.Email}. Identity errors: {errors}",
-                errorCode: ErrorCodes.UserCreationFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: StatusCodes.InternalServerError);
         }
 
@@ -290,7 +290,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Email does not exist. Please go to our registration page and create your account",
                 logMessage: $"Email confirmation requested for non-existent email: {email}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -355,7 +355,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Password reset failed. Invalid or expired reset link",
                 logMessage: $"Password reset attempted for non-existent email: {email}",
-                errorCode: ErrorCodes.PasswordResetFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: 404);
         }
 
@@ -368,7 +368,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Password reset failed. The link may be invalid or expired",
                 logMessage: $"Password reset failed for {email}. Identity errors: {errors}",
-                errorCode: ErrorCodes.PasswordResetFailed);
+                errorCode: ErrorCodes.OperationFailed);
         }
     }
 
@@ -380,7 +380,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to change password. User account not found",
                 logMessage: $"Password change attempted for non-existent user: {userId}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -392,7 +392,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Password change failed. Please check your current password",
                 logMessage: $"Password change failed for user {userId}. Identity errors: {errors}",
-                errorCode: ErrorCodes.PasswordChangeFailed);
+                errorCode: ErrorCodes.OperationFailed);
         }
         await _emailService.SendPasswordResetConfirmationAsync(user.Email, user.FirstName);
     }
@@ -504,7 +504,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Invalid role specified for user",
                 logMessage: $"User creation failed. Invalid role: {role}",
-                errorCode: ErrorCodes.InvalidUserRole,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: 400);
         }
 
@@ -514,7 +514,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this email already exists",
                 logMessage: $"User creation failed. Email: {email} already exists",
-                errorCode: ErrorCodes.UserEmailExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: 409);
         }
 
@@ -526,7 +526,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
                 logMessage: $"User creation failed. Phone: +{countryCode}{phoneNumber} already exists",
-                errorCode: ErrorCodes.UserPhoneExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: 409);
         }
 
@@ -551,7 +551,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to create user account. Please try again or contact support",
                 logMessage: $"User creation failed for {email}. Identity errors: {errors}",
-                errorCode: ErrorCodes.UserCreationFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: 500);
         }
 
@@ -592,7 +592,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to update user. User account not found",
                 logMessage: $"User update attempted for non-existent user: {userId}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -624,7 +624,7 @@ public class IdentityService : IUserIdentityService
                 throw new DomainException(
                     userMessage: "Email address already exist",
                     logMessage: $"User update failed. Email {email} already exists for different user",
-                    errorCode: ErrorCodes.UserEmailExists);
+                    errorCode: ErrorCodes.ResourceAlreadyExists);
             }
 
             user.Email = email;
@@ -660,7 +660,7 @@ public class IdentityService : IUserIdentityService
                 throw new DomainException(
                     userMessage: "Request update failed. Please try again",
                     logMessage: $"User update failed for {userId}. Identity errors: {errors}",
-                    errorCode: ErrorCodes.UserUpdateFailed,
+                    errorCode: ErrorCodes.OperationFailed,
                     statusCode: 500);
             }
         }
@@ -674,7 +674,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Unable to deactivate user. User account not found",
                 logMessage: $"User deactivation attempted for non-existent user: {userId}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -689,7 +689,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Failed to deactivate user account. Please try again",
                 logMessage: $"User deactivation failed for {userId}. Identity errors: {errors}",
-                errorCode: ErrorCodes.UserDeactivationFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: 500);
         }
     }
@@ -702,7 +702,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "User account not found",
                 logMessage: $"Role assignment attempted for non-existent user: {userId}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -711,7 +711,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: $"Role '{roleName}' does not exist",
                 logMessage: $"Role assignment failed. Role '{roleName}' not found",
-                errorCode: ErrorCodes.RoleNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -723,7 +723,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Failed to assign role to user. Please try again",
                 logMessage: $"Add user {userId} to role {roleName} failed. Identity errors: {errors}",
-                errorCode: ErrorCodes.RoleAssignmentFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: 500);
         }
     }
@@ -736,7 +736,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "User account not found",
                 logMessage: $"Role removal attempted for non-existent user: {userId}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 
@@ -748,7 +748,7 @@ public class IdentityService : IUserIdentityService
             throw new DomainException(
                 userMessage: "Failed to remove role from user. Please try again",
                 logMessage: $"Remove user {userId} from role {roleName} failed. Identity errors: {errors}",
-                errorCode: ErrorCodes.RoleRemovalFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: 500);
         }
     }

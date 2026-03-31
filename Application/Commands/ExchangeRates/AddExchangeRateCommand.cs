@@ -112,7 +112,7 @@ public class AddExchangeRateCommandHandler : IRequestHandler<AddExchangeRateComm
             throw new DomainException(
                 userMessage: $"Exchange rate for {currencyCode} on {rateDate:yyyy-MM-dd} already exists",
                 logMessage: $"Duplicate exchange rate attempt: {currencyCode} on {rateDate:yyyy-MM-dd}",
-                errorCode: ErrorCodes.ExchangeRateExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 

@@ -56,7 +56,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "DeleteBankStatement: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var bankStatement = await _bankStatementRepository.GetByIdAsync(request.BankStatementId);
@@ -65,7 +65,7 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
             throw new DomainException(
                 userMessage: "Bank statement not found",
                 logMessage: $"BankStatement {request.BankStatementId} not found",
-                errorCode: ErrorCodes.BankStatementNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
         if (bankStatement.UserId != userId)

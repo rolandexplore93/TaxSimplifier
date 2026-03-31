@@ -10,7 +10,7 @@ public class DomainException : Exception
     public DomainException(
         string userMessage,
         string? logMessage = null,
-        ErrorCodes errorCode = ErrorCodes.Unknown,
+        ErrorCodes errorCode = ErrorCodes.OperationFailed,
         int statusCode = StatusCodes.BadRequest)
         : base(userMessage)
     {

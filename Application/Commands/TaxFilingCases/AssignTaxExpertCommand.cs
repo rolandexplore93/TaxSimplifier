@@ -73,7 +73,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
         var currentUserId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "AssignTaxExpert: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         // Only TaxExpertLead and Admin can perform this operation.
@@ -94,7 +94,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"AssignTaxExpert: Tax filing case {request.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -105,7 +105,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             throw new DomainException(
                 userMessage: "Tax Expert account does not exist. Contact our Support for assistance.",
                 logMessage: $"AssignTaxExpert: Tax Expert {request.AssigneeUserId} not found",
-                errorCode: ErrorCodes.TaxExpertNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -117,7 +117,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             throw new DomainException(
                 userMessage: "You can only assign a tax filing case to a tax expert or tax expert lead.",
                 logMessage: $"AssignTaxExpert: User {request.AssigneeUserId} does not have TE or TEL role",
-                errorCode: ErrorCodes.InvalidAssigneeRole,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
 
@@ -130,7 +130,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             throw new DomainException(
                 userMessage: "The tax filing case is already assigned to this tax expert.",
                 logMessage: $"AssignTaxExpert: Attempted reassignment to same user {request.AssigneeUserId}",
-                errorCode: ErrorCodes.TaxFilingCaseAlreadyAssigned,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.BadRequest);
         }
 

@@ -76,7 +76,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "GetTaxReturnDetail: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -85,7 +85,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -104,7 +104,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             throw new DomainException(
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
-                errorCode: ErrorCodes.SubscriptionNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

@@ -184,7 +184,7 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             if (hasExistingIndividualPlan)
             {
                 return TaxPlanValidationResult.Fail(
-                    ErrorCodes.IndividualTaxPlanExists,
+                    ErrorCodes.ResourceAlreadyExists,
                     $"You already have an individual tax plan for {taxYear}. You can only have one personal tax filing per year.");
             }
         }
@@ -197,7 +197,7 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             if (hasSameBusinessName)
             {
                 return TaxPlanValidationResult.Fail(
-                    ErrorCodes.DuplicateBusinessNameForYear,
+                    ErrorCodes.ResourceAlreadyExists,
                     $"You already have a tax plan for '{businessName}' in {taxYear}. Each business/company can only have one tax filing per year.");
             }
         }

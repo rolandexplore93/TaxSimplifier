@@ -62,7 +62,7 @@ public class GetFMTClassByPackageKeyQueryHandler : IRequestHandler<GetFMTClassBy
             throw new DomainException(
                 userMessage: "FMT Class not found for the specified package key",
                 logMessage: $"GetFMTClassByPackageKey: Class with key {request.PackageKey} not found",
-                errorCode: ErrorCodes.FmtClassNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

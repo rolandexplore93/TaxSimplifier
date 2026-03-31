@@ -149,7 +149,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UpdateFMTClass: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var fmtClass = await _repository.GetByIdAsync(request.Id);
@@ -159,7 +159,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
             throw new DomainException(
                 userMessage: "FMT Class not found",
                 logMessage: $"UpdateFMTClass failed: Class {request.Id} not found",
-                errorCode: ErrorCodes.FmtClassNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

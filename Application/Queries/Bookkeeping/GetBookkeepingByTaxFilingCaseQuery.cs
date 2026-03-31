@@ -61,7 +61,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "GetBookkeeping: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -70,7 +70,7 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

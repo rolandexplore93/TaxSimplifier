@@ -65,7 +65,7 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
             throw new DomainException(
                 userMessage: "Unable to enable 2FA. User account not found",
                 logMessage: $"2FA enable attempted for non-existent user: {request.UserId}",
-                errorCode: ErrorCodes.UserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
 

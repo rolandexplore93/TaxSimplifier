@@ -76,7 +76,7 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
             throw new DomainException(
                 userMessage: "Coupon code not found",
                 logMessage: $"Coupon code not found - ID: {request.Id}, Code: {request.Code}",
-                errorCode: ErrorCodes.CouponCodeNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -85,7 +85,7 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
             throw new DomainException(
                 userMessage: "Coupon code is already deactivated",
                 logMessage: $"Coupon code {couponCode.Code} is already deactivated",
-                errorCode: ErrorCodes.CouponCodeAlreadyDeactivated,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.Conflict);
         }
 

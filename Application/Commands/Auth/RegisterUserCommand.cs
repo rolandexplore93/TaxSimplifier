@@ -333,7 +333,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                         throw new DomainException(
                             userMessage: "Invalid pricing plan selected",
                             logMessage: $"Invalid TaxReturnsPackageKey value: {request.SelectedPackage.Value}",
-                            errorCode: ErrorCodes.FmtClassNotFound,
+                            errorCode: ErrorCodes.ResourceNotFound,
                             statusCode: StatusCodes.BadRequest);
                     }
 
@@ -418,7 +418,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             //throw new DomainException(
             //    userMessage: "Invalid pricing plan selected",
             //    logMessage: $"FMTClass not found for package key {packageKey}",
-            //    errorCode: ErrorCodes.FmtClassNotFound,
+            //    errorCode: ErrorCodes.ResourceNotFound,
             //    statusCode: StatusCodes.NotFound);
 
             _loggerManager.LogWarning("User {Email}: free trial activation failed. FMTClass not found for package key {PackageKey}", email, packageKey);

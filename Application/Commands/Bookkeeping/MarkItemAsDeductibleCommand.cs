@@ -66,7 +66,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "MarkItemAsDeductible: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var allowedRoles = new[] { "Admin", "TaxExpertLead", "TaxExpert" };
@@ -85,7 +85,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             throw new DomainException(
                 userMessage: "Bookkeeping item not found",
                 logMessage: $"BookkeepingItem {request.BookkeepingItemId} not found",
-                errorCode: ErrorCodes.BookkeepingItemNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -95,7 +95,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {bookkeepingItem.BookkeepingId} not found for item {request.BookkeepingItemId}",
-                errorCode: ErrorCodes.BookkeepingNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

@@ -97,7 +97,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         var userId = userContext?.UserId ?? throw new DomainException(
         userMessage: "Please login to perform this action",
         logMessage: "ActivateTaxPlanFreeTrial: User ID is null",
-        errorCode: ErrorCodes.AuthUserNotFound,
+        errorCode: ErrorCodes.ResourceNotFound,
         statusCode: StatusCodes.Unauthorized);
 
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync(request.PackageKey);
@@ -106,7 +106,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             throw new DomainException(
             userMessage: "Invalid pricing plan",
             logMessage: $"FMTClass not found for package key {request.PackageKey}",
-            errorCode: ErrorCodes.FmtClassNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.NotFound);
         }
 
@@ -125,7 +125,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             throw new DomainException(
             userMessage: "Tax filing case creation failed",
             logMessage: $"TaxFilingCase not found for Subscription {subscription.Id}",
-            errorCode: ErrorCodes.TaxFilingCaseNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.InternalServerError);
         }
 

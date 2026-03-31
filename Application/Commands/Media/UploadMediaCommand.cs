@@ -83,7 +83,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UploadMedia: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.BookkeepingId);
@@ -92,7 +92,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
-                errorCode: ErrorCodes.BookkeepingNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
         if (bookkeeping.UserId != userId)
@@ -109,7 +109,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found for bookkeeping {request.BookkeepingId}",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -121,7 +121,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
             throw new DomainException(
                 userMessage: uploadResult.ErrorMessage,
                 logMessage: $"File upload failed: {uploadResult.ErrorMessage}",
-                errorCode: ErrorCodes.FileUploadFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: StatusCodes.BadRequest);
         }
 

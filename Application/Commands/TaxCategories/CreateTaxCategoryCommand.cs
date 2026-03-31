@@ -77,7 +77,7 @@ public class CreateTaxCategoryCommandHandler : IRequestHandler<CreateTaxCategory
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "CreateTaxCategory: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         if (await _repository.CategoryNameExistsAsync(request.CategoryName))
@@ -85,7 +85,7 @@ public class CreateTaxCategoryCommandHandler : IRequestHandler<CreateTaxCategory
             throw new DomainException(
                 userMessage: $"A tax category with the name '{request.CategoryName}' already exists",
                 logMessage: $"CreateTaxCategory failed: Duplicate category name '{request.CategoryName}'",
-                errorCode: ErrorCodes.TaxCategoryNameExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.BadRequest);
         }
 

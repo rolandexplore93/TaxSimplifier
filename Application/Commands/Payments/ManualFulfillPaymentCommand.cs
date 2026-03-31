@@ -96,7 +96,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
             throw new DomainException(
                 userMessage: "Payment session not found",
                 logMessage: $"PaymentSession not found for reference: {request.PaymentReference}",
-                errorCode: ErrorCodes.PaymentSessionNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
         if (paymentSession.UserId != request.UserId)
@@ -104,7 +104,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
             throw new DomainException(
                 userMessage: "User ID does not match the payment session owner",
                 logMessage: $"UserId mismatch. Provided: {request.UserId}, PaymentSession: {paymentSession.UserId}",
-                errorCode: ErrorCodes.UserIdMismatch,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
         if (paymentSession.PaymentStatus != PaymentStatus.Successful)
@@ -112,7 +112,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
             throw new DomainException(
                 userMessage: $"This payment was not completed by the user. Request receipt from this user and check with ops team to verify with our payment provider.",
                 logMessage: $"Invalid PaymentStatus: {paymentSession.PaymentStatus} for PaymentReference: {request.PaymentReference}",
-                errorCode: ErrorCodes.InvalidPaymentStatus,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
 
@@ -130,7 +130,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 throw new DomainException(
                     userMessage: "Referenced subscription not found",
                     logMessage: $"Subscription {subscriptionId} from PaymentSession not found",
-                    errorCode: ErrorCodes.SubscriptionNotFound,
+                    errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.NotFound);
             }
 
@@ -141,7 +141,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
                 throw new DomainException(
                     userMessage: "FMT Class not found for subscription",
                     logMessage: $"FMTClass {existingSubscription.FMTClassId} not found",
-                    errorCode: ErrorCodes.FmtClassNotFound,
+                    errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.NotFound);
             }
 
@@ -188,7 +188,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
             throw new DomainException(
                 userMessage: "Cannot fulfill payment without ServiceIntent or existing Subscription. Please provide additional context.",
                 logMessage: $"PaymentSession {request.PaymentReference} has no ServiceIntentId or SubscriptionId",
-                errorCode: ErrorCodes.InsufficientFulfillmentData,
+                errorCode: ErrorCodes.ValidationFailed,
                 statusCode: StatusCodes.BadRequest);
         }
         else
@@ -196,7 +196,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
             throw new DomainException(
                 userMessage: "Payment session does not have fulfillment data",
                 logMessage: $"PaymentSession {request.PaymentReference} cannot be fulfilled - no ServiceIntentId or SubscriptionId",
-                errorCode: ErrorCodes.NoFulfillmentData,
+                errorCode: ErrorCodes.ValidationFailed,
                 statusCode: StatusCodes.BadRequest);
         }
 

@@ -50,7 +50,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             throw new DomainException(
                 userMessage: "Service intent not found",
                 logMessage: $"ServiceIntent {serviceIntentId} not found during fulfillment",
-                errorCode: ErrorCodes.ServiceIntentNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -65,7 +65,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             throw new DomainException(
                 userMessage: "Only tax returns service is currently supported",
                 logMessage: $"ServiceType {serviceIntent.ServiceType} fulfillment not implemented",
-                errorCode: ErrorCodes.ServiceTypeNotSupported,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
 
@@ -78,7 +78,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             throw new DomainException(
                 userMessage: "Invalid pricing plan",
                 logMessage: $"FMTClass not found for package {serviceIntent.SelectedPackage}",
-                errorCode: ErrorCodes.FmtClassNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -171,7 +171,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             throw new DomainException(
                 userMessage: "Invalid pricing plan",
                 logMessage: $"FMTClass {fmtClassId} not found during tax plan subscription fulfillment",
-                errorCode: ErrorCodes.FmtClassNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -202,7 +202,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             throw new DomainException(
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {subscriptionId} not found during fulfillment",
-                errorCode: ErrorCodes.SubscriptionNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -212,7 +212,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
             throw new DomainException(
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {subscriptionId} does not belong to user {userId}",
-                errorCode: ErrorCodes.SubscriptionNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

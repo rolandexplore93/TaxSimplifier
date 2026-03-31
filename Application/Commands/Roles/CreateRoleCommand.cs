@@ -62,7 +62,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
         var currentUserId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "AssignTaxExpert: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         // Only Admin can perform this operation.

@@ -37,26 +37,26 @@ public class PaymentCalculationService : IPaymentCalculationService
         var coupon = await _couponCodeRepository.GetByCodeAsync(normalizedCode);
         if (coupon == null || !coupon.IsActive)
         {
-            return CouponValidationResult.Failure(ErrorCodes.CouponInvalid, "Invalid or inactive coupon code");
+            return CouponValidationResult.Failure(ErrorCodes.ValidationFailed, "Invalid or inactive coupon code");
         }
 
         // Validate date range
         var now = DateTime.UtcNow;
         if (coupon.ValidFrom > now || coupon.ValidTo < now)
         {
-            return CouponValidationResult.Failure(ErrorCodes.CouponExpiredOrNotYetValid, "Coupon code is expired or not yet valid");
+            return CouponValidationResult.Failure(ErrorCodes.ValidationFailed, "Coupon code is expired or not yet valid");
         }
 
         // Validate applicable service
         if (coupon.ApplicableService != applicableService)
         {
-            return CouponValidationResult.Failure(ErrorCodes.CouponNotApplicable, "Coupon is not applicable to this service");
+            return CouponValidationResult.Failure(ErrorCodes.ValidationFailed, "Coupon is not applicable to this service");
         }
 
         // Validate max usage
         if (coupon.MaxUsage.HasValue && coupon.CurrentUsageCount >= coupon.MaxUsage.Value)
         {
-            return CouponValidationResult.Failure(ErrorCodes.CouponMaxUsageReached, "Coupon usage limit reached");
+            return CouponValidationResult.Failure(ErrorCodes.ValidationFailed, "Coupon usage limit reached");
         }
 
         // Validate per-user usage
@@ -66,7 +66,7 @@ public class PaymentCalculationService : IPaymentCalculationService
                 p => p.CouponCode == normalizedCode && p.UserId == userId);
             if (userUsageCount >= coupon.UsagePerUser.Value)
             {
-                return CouponValidationResult.Failure(ErrorCodes.CouponUsagePerUserExceeded, "You have exceeded the usage limit for this coupon");
+                return CouponValidationResult.Failure(ErrorCodes.ValidationFailed, "You have exceeded the usage limit for this coupon");
             }
         }
 

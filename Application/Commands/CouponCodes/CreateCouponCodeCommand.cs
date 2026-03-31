@@ -120,7 +120,7 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
             throw new DomainException(
                 userMessage: "Coupon code already exists",
                 logMessage: $"Coupon code {code} already exists",
-                errorCode: ErrorCodes.CouponCodeExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 

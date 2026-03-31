@@ -61,7 +61,7 @@ public class GetMediaByBookkeepingIdQueryHandler : IRequestHandler<GetMediaByBoo
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "GetMedia: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.BookkeepingId);
@@ -70,7 +70,7 @@ public class GetMediaByBookkeepingIdQueryHandler : IRequestHandler<GetMediaByBoo
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
-                errorCode: ErrorCodes.BookkeepingNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

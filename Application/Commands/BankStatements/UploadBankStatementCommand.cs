@@ -113,7 +113,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UploadBankStatement: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -122,7 +122,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -142,7 +142,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: "Subscription not found",
                 logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
-                errorCode: ErrorCodes.SubscriptionNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -168,7 +168,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: $"You have previously uploaded this bank statement for {monthName}. If this statement is wrong, please email us asap.",
                 logMessage: $"Duplicate bank statement upload attempt for Account {request.AccountNumber}, {monthName}/{request.Year}",
-                errorCode: ErrorCodes.BankStatementAlreadyExists,
+                errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 
@@ -187,7 +187,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             throw new DomainException(
                 userMessage: uploadResult.ErrorMessage,
                 logMessage: $"File upload failed: {uploadResult.ErrorMessage}",
-                errorCode: ErrorCodes.FileUploadFailed,
+                errorCode: ErrorCodes.OperationFailed,
                 statusCode: StatusCodes.BadRequest);
         }
 

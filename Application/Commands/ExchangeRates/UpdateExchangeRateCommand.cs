@@ -87,7 +87,7 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
             throw new DomainException(
                 userMessage: "Exchange rate not found",
                 logMessage: $"Exchange rate {request.Id} not found for update",
-                errorCode: ErrorCodes.ExchangeRateNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

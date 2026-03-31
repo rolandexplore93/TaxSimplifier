@@ -141,7 +141,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException(
                 userMessage: "Please login to perform this action",
                 logMessage: "InitializeTaxPlanPayment: User context or UserId or Email is null",
-                errorCode: ErrorCodes.AuthUserNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.Unauthorized);
         }
         var userId = userContext.UserId.Value;
@@ -156,7 +156,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
                 throw new DomainException(
                     userMessage: "Subscription not found",
                     logMessage: $"Subscription {request.SubscriptionId} not found for user {userId}",
-                    errorCode: ErrorCodes.SubscriptionNotFound,
+                    errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.NotFound);
             }
 
@@ -186,7 +186,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException(
                 userMessage: "Subscription already paid in full",
                 logMessage: $"Attempt to pay for already paid subscription {subscription.Id}",
-                errorCode: ErrorCodes.SubscriptionAlreadyPaid,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
         else
@@ -194,7 +194,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException(
                 userMessage: "Unsupported subscription type",
                 logMessage: $"Unsupported subscription type for subscription {subscription.Id}",
-                errorCode: ErrorCodes.UnsupportedSubscriptionType,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
     }
@@ -223,7 +223,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
     {
         var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync(request.PackageKey!.Value);
         if (fmtClass == null)
-            throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.FmtClassNotFound, StatusCodes.NotFound);
+            throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
         var totalPrice = DomainUtil.GetTotalPrice(fmtClass, request.PlanType!.Value);
         var subtotal = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, request.PlanType!.Value);
@@ -236,7 +236,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
     {
         var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
         if (fmtClass == null)
-            throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.FmtClassNotFound, StatusCodes.NotFound);
+            throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
         var totalPrice = DomainUtil.GetTotalPrice(fmtClass, request.PlanType!.Value);
         var subtotal = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, request.PlanType!.Value);
@@ -262,7 +262,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException(
                 "No billing record found for this subscription",
                 $"Billing record missing for subscription {subscription.Id}",
-                ErrorCodes.BillingNotFound,
+                ErrorCodes.ResourceNotFound,
                 StatusCodes.NotFound);
         }
 
@@ -272,7 +272,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException(
                 "This subscription does not have any pending installments",
                 $"Billing status is {billing.BillingStatus}, not eligible for installment payment",
-                ErrorCodes.BillingStatusInvalid,
+                ErrorCodes.InvalidOperation,
                 StatusCodes.BadRequest);
         }
 
@@ -282,13 +282,13 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException(
                 "All installments for this subscription have been paid",
                 $"Balance remaining is {billing.BalanceRemaining} for subscription {subscription.Id}",
-                ErrorCodes.NoBalanceRemaining,
+                ErrorCodes.InvalidOperation,
                 StatusCodes.BadRequest);
         }
 
         var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
         if (fmtClass == null)
-            throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.FmtClassNotFound, StatusCodes.NotFound);
+            throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
         // Calculate per-installment amount
         var totalInstallments = DomainUtil.GetTotalInstallments(subscription.PlanType);
@@ -412,7 +412,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             paymentSession.PaymentStatus = PaymentStatus.Failed;
             paymentSession.ErrorMessage = "Failed to initialize with payment provider";
             await _paymentSessionRepository.UpdateAsync(paymentSession);
-            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", ErrorCodes.PaymentInitializationFailed, StatusCodes.InternalServerError);
+            throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", ErrorCodes.OperationFailed, StatusCodes.InternalServerError);
         }
 
         return new InitializePaymentResult

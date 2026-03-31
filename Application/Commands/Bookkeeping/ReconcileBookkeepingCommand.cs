@@ -59,7 +59,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "ReconcileBookkeeping: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         // Verify user has appropriate role
@@ -79,7 +79,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
-                errorCode: ErrorCodes.BookkeepingNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

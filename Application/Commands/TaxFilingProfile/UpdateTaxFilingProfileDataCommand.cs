@@ -132,7 +132,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UpdateTaxFilingProfileData: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(request.TaxFilingCaseId);
@@ -141,7 +141,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
             throw new DomainException(
                 userMessage: "Tax filing case not found",
                 logMessage: $"UpdateTaxFilingProfileData: TaxFilingCase {request.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

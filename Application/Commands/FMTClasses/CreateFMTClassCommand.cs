@@ -173,7 +173,7 @@ public class CreateFMTClassCommandHandler : IRequestHandler<CreateFMTClassComman
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "CreateFMTClass: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var taxCategory = await _taxCategoryRepository.GetByIdAsync(request.TaxCategoryId);
@@ -183,7 +183,7 @@ public class CreateFMTClassCommandHandler : IRequestHandler<CreateFMTClassComman
             throw new DomainException(
                 userMessage: "Tax category not found",
                 logMessage: $"CreateFMTClass failed: Tax category {request.TaxCategoryId} not found",
-                errorCode: ErrorCodes.TaxCategoryNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

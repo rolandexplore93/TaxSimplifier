@@ -127,7 +127,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             throw new DomainException(
                 userMessage: "Referral account not found",
                 logMessage: $"Referral account not found for user {request.UserId}",
-                errorCode: ErrorCodes.ReferralAccountNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 

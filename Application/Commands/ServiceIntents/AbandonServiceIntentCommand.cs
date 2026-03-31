@@ -53,7 +53,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "AbandonServiceIntent: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var serviceIntent = await _serviceIntentRepository.GetByIdAsync(request.ServiceIntentId);
@@ -62,7 +62,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
             throw new DomainException(
                 userMessage: "Service intent not found",
                 logMessage: $"ServiceIntent {request.ServiceIntentId} not found",
-                errorCode: ErrorCodes.ServiceIntentNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
         if (serviceIntent.UserId != userId)
@@ -78,7 +78,7 @@ public class AbandonServiceIntentCommandHandler : IRequestHandler<AbandonService
             throw new DomainException(
                 userMessage: "Only pending service intents can be abandoned",
                 logMessage: $"Cannot abandon ServiceIntent {request.ServiceIntentId} with status {serviceIntent.Status}",
-                errorCode: ErrorCodes.InvalidServiceIntentStatus,
+                errorCode: ErrorCodes.InvalidOperation,
                 statusCode: StatusCodes.BadRequest);
         }
         serviceIntent.Status = ServiceIntentStatus.Abandoned;

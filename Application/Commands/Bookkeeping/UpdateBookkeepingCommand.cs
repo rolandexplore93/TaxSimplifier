@@ -186,7 +186,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         var userId = userContext?.UserId ?? throw new DomainException(
             userMessage: "Please login to perform this action",
             logMessage: "UpdateBookkeeping: User ID is null",
-            errorCode: ErrorCodes.AuthUserNotFound,
+            errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(request.Id);
@@ -195,7 +195,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             throw new DomainException(
                 userMessage: "Bookkeeping record not found",
                 logMessage: $"Bookkeeping {request.Id} not found",
-                errorCode: ErrorCodes.BookkeepingNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
         if (bookkeeping.UserId != userId)
@@ -212,7 +212,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             throw new DomainException(
                 userMessage: "Tax return profile not found",
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found",
-                errorCode: ErrorCodes.TaxFilingCaseNotFound,
+                errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
 
@@ -239,7 +239,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 throw new DomainException(
                     userMessage: $"CBN exchange rate for {currencyCode} is yet to be updated for today. Please contact support or try again later.",
                     logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
-                    errorCode: ErrorCodes.ExchangeRateNotFound,
+                    errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.UnprocessableEntity);
             }
 
