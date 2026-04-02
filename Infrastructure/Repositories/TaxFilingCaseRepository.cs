@@ -5,12 +5,15 @@ using Domain.Entities;
 using Domain.Enums;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 
 namespace Infrastructure.Repositories;
 
 public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITaxFilingCaseRepository
 {
+    private static volatile bool _refNoCounterTableEnsured;
+
     public TaxFilingCaseRepository(ApplicationDbContext dbContext) : base(dbContext)
     {
     }
@@ -31,17 +34,80 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
 
     public async Task<int> GetNextSequentialNumberForTaxYearAsync(int taxYear)
     {
-        var lastCase = await _dbSet
-            .AsNoTracking()
-            .Where(x => x.TaxYear == taxYear)
-            .OrderByDescending(x => x.InternalReferenceNo)
-            .FirstOrDefaultAsync();
+        await EnsureRefNoCounterTableAsync();
 
-        if (lastCase == null)
-            return 1;
+        var outputParam = new SqlParameter("@nextValue", System.Data.SqlDbType.Int) { Direction = System.Data.ParameterDirection.Output };
+        var taxYearParam = new SqlParameter("@taxYear", taxYear);
 
-        var lastNumber = lastCase.InternalReferenceNo.Split('-').Last();
-        return int.TryParse(lastNumber, out var number) ? number + 1 : 1;
+        await _dbContext.Database.ExecuteSqlRawAsync(@"
+            MERGE INTO RefNoCounters WITH (HOLDLOCK) AS target
+            USING (SELECT @taxYear AS TaxYear) AS source
+            ON target.TaxYear = source.TaxYear
+            WHEN MATCHED THEN
+                UPDATE SET CurrentValue = target.CurrentValue + 1
+            WHEN NOT MATCHED THEN
+                INSERT (TaxYear, CurrentValue) VALUES (source.TaxYear, 1);
+            SET @nextValue = (SELECT CurrentValue FROM RefNoCounters WHERE TaxYear = @taxYear);",
+            taxYearParam, outputParam);
+
+        return (int)outputParam.Value!;
+    }
+
+    /// <summary>
+    /// Ensures the RefNoCounters table exists. Created idempotently on first use
+    /// and seeded from existing TaxFilingCases data. Runs once per app lifetime.
+    /// </summary>
+    private async Task EnsureRefNoCounterTableAsync()
+    {
+        if (_refNoCounterTableEnsured) return;
+
+        await _dbContext.Database.ExecuteSqlRawAsync(@"
+            IF OBJECT_ID('RefNoCounters', 'U') IS NULL
+            BEGIN
+                CREATE TABLE RefNoCounters (
+                    TaxYear INT NOT NULL PRIMARY KEY,
+                    CurrentValue INT NOT NULL DEFAULT 0
+                );
+                INSERT INTO RefNoCounters (TaxYear, CurrentValue)
+                SELECT TaxYear, MAX(CAST(SUBSTRING(InternalReferenceNo, LEN(InternalReferenceNo) - 5, 6) AS INT))
+                FROM TaxFilingCases
+                WHERE InternalReferenceNo LIKE 'FMT%NG%'
+                GROUP BY TaxYear;
+            END");
+
+        _refNoCounterTableEnsured = true;
+    }
+
+    public async Task<TaxFilingCase> CreateWithUniqueRefNoAsync(TaxFilingCase taxFilingCase, int taxYear, int maxRetries = 3)
+    {
+        for (int attempt = 0; attempt <= maxRetries; attempt++)
+        {
+            try
+            {
+                if (attempt > 0)
+                {
+                    _dbContext.Entry(taxFilingCase).State = EntityState.Detached;
+                    var nextNumber = await GetNextSequentialNumberForTaxYearAsync(taxYear);
+                    taxFilingCase.InternalReferenceNo = $"FMT{taxYear}NG{nextNumber:D6}";
+                }
+
+                await _dbSet.AddAsync(taxFilingCase);
+                await _dbContext.SaveChangesAsync();
+                return taxFilingCase;
+            }
+            catch (DbUpdateException ex) when (attempt < maxRetries && IsDuplicateKeyException(ex))
+            {
+                _dbContext.Entry(taxFilingCase).State = EntityState.Detached;
+            }
+        }
+
+        throw new InvalidOperationException($"Failed to create tax filing case with unique reference number after {maxRetries} retries.");
+    }
+
+    private static bool IsDuplicateKeyException(DbUpdateException ex)
+    {
+        return ex.InnerException is SqlException sqlEx &&
+               (sqlEx.Number == 2601 || sqlEx.Number == 2627);
     }
 
     public async Task<IEnumerable<TaxFilingCase>> GetByUserIdAsync(Guid userId)

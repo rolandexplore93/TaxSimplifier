@@ -9,6 +9,7 @@ public interface ITaxFilingCaseRepository : IRepositoryCrud<TaxFilingCase, Guid>
     Task<TaxFilingCase?> GetBySubscriptionIdAsync(Guid subscriptionId);
     Task<TaxFilingCase?> GetByInternalReferenceNoAsync(string internalReferenceNo);
     Task<int> GetNextSequentialNumberForTaxYearAsync(int taxYear);
+    Task<TaxFilingCase> CreateWithUniqueRefNoAsync(TaxFilingCase taxFilingCase, int taxYear, int maxRetries = 3);
     Task<IEnumerable<TaxFilingCase>> GetByUserIdAsync(Guid userId);
     Task<IEnumerable<TaxFilingCase>> GetByAssignedToAsync(Guid assignedToUserId);
     Task<IEnumerable<TaxFilingCase>> GetAllCasesAsync();

@@ -285,7 +285,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
 
-        _loggerManager.LogInfo("Starting account registration for email: {Email}", request.Email);
+        _loggerManager.LogInfo("Starting account creation for email: {Email}", request.Email);
 
         Guid? serviceIntentId = null;
         FMTClass? fmtClass = new();
@@ -310,7 +310,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         }
 
         var userId = await _userIdentityService.CreateUserAsync(request, referrerId, request.ReferralCode, userContext?.IpAddress);
-        _loggerManager.LogInfo("Successful registration: User {Email} initiated registration from {FromPath} path.", request.Email, request.FromPath.ToString());
+        _loggerManager.LogInfo("User {Email}: successful registration initiated from {FromPath} path.", request.Email, request.FromPath.ToString());
 
         // Update referral code usage count if user was referred
         if (referralCodeId.HasValue && referrerId.HasValue && !string.IsNullOrWhiteSpace(request.ReferralCode))

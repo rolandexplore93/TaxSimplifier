@@ -44,7 +44,7 @@ public class SubscriptionService : ISubscriptionService
         string? businessName = null,
         Guid? serviceIntentId = null)
     {
-        _logger.LogInfo("Creating free trial subscription for user {UserId}, TaxYear {TaxYear}", userId, taxYear);
+        _logger.LogInfo("User {UserId}: creating free trial tax profile subscription for TaxYear {TaxYear}", userId, taxYear);
 
         // Check if user has ever used a free trial in this category (one free trial per category, ever)
         var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)fmtClass.TaxReturnsPackageKey);
@@ -82,7 +82,7 @@ public class SubscriptionService : ISubscriptionService
         };
 
         await _subscriptionRepository.CreateAsync(subscription);
-        _logger.LogInfo("Subscription created: {SubscriptionId}", subscription.Id);
+        _logger.LogInfo("User {UserId}: subscription entry created: {SubscriptionId}", userId, subscription.Id);
 
         // No billing record for free trial subscriptions. Billing is only created for paid subscriptions.
 
@@ -103,8 +103,8 @@ public class SubscriptionService : ISubscriptionService
             CreatedAt = DateTime.UtcNow
         };
 
-        await _taxFilingCaseRepository.CreateAsync(taxFilingCase);
-        _logger.LogInfo("Tax filing case created: {InternalRefNo}", internalRefNo);
+        await _taxFilingCaseRepository.CreateWithUniqueRefNoAsync(taxFilingCase, taxYear);
+        _logger.LogInfo("User {UserId}: tax filing case created: {InternalRefNo}", userId, taxFilingCase.InternalReferenceNo);
 
         var featureEntitlements = new List<FeatureEntitlement>();
         foreach (var feature in FreeTrialFeatureConfiguration.Features)
@@ -125,8 +125,8 @@ public class SubscriptionService : ISubscriptionService
         }
 
         await _featureEntitlementRepository.CreateBulkAsync(featureEntitlements);
-        _logger.LogInfo("Feature entitlements created: {Count} features", featureEntitlements.Count);
-        _logger.LogInfo("Free trial subscription creation completed for user {UserId}", userId);
+        _logger.LogInfo("User {UserId}: feature entitlements created - {Count} features", userId, featureEntitlements.Count);
+        _logger.LogInfo("User {UserId}: free trial tax profiile subscription creation completed", userId);
         return subscription;
     }
 

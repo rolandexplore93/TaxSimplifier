@@ -114,8 +114,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
 
         // Enforce duplicate tax plan rules (same validation the paid flow uses)
         var categoryGroup = DomainUtil.GetTaxCategoryGroup(request.PackageKey);
-        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(
-            userId, request.TaxYear, request.BusinessName, categoryGroup);
+        var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, request.TaxYear, request.BusinessName, categoryGroup);
         if (!validationResult.IsValid)
         {
             throw new DomainException(
@@ -125,13 +124,9 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
                 statusCode: StatusCodes.Conflict);
         }
 
-        await CreateFreeTrialServiceIntentAsync(userId, request.PackageKey, request.TaxYear);
+        await CreateFreeTrialServiceIntentAsync(userId, request.PackageKey, request.TaxYear, request.BusinessName);
 
-        var subscription = await _subscriptionService.CreateFreeTrialSubscriptionAsync(
-        userId,
-        fmtClass,
-        request.TaxYear,
-        request.BusinessName);
+        var subscription = await _subscriptionService.CreateFreeTrialSubscriptionAsync(userId, fmtClass, request.TaxYear, request.BusinessName);
 
         var taxFilingCase = await _taxFilingCaseRepository.GetBySubscriptionIdAsync(subscription.Id);
         if (taxFilingCase == null)
@@ -154,7 +149,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         request,
         AuditSeverity.Information);
 
-        _logger.LogInfo("Free trial Tax plan activated for user {UserId}. TaxFilingCase {TaxFilingCaseId}", userId, taxFilingCase.Id);
+        _logger.LogInfo("User {UserId}: Free trial Tax plan activated. TaxFilingCase {TaxFilingCaseId}", userId, taxFilingCase.Id);
 
         return new ActivateTaxPlanFreeTrialResult
         {
@@ -178,7 +173,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         }
     }
 
-    private async Task CreateFreeTrialServiceIntentAsync(Guid userId, TaxReturnsPackageKey packageKey, int taxYear)
+    private async Task CreateFreeTrialServiceIntentAsync(Guid userId, TaxReturnsPackageKey packageKey, int taxYear, string? businessName)
     {
         var serviceIntent = new ServiceIntent
         {
@@ -189,7 +184,8 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
             PlanType = PlanType.FreeTrial,
             Status = ServiceIntentStatus.FreeTrialStarted,
             ExpiresAt = null,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            BusinessName = businessName
         };
         await _serviceIntentRepository.CreateAsync(serviceIntent);
     }

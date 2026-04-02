@@ -20,11 +20,13 @@ public class TaxFilingProfileDataController : ControllerBase
 
     /// <summary>
     /// Update tax filing profile data for a tax filing case.
+    /// </summary>
+    /// <remarks>
     /// Accepts any combination of: NIN (Individual), CACRegistrationNo (Business), TIN, and Address fields.
     /// Business rules enforce step ordering:
     /// Individual: NIN must exist before TIN.
     /// Business: CAC must exist before TIN.
-    /// </summary>
+    /// </remarks>
     [HttpPatch]
     public async Task<ActionResult<BaseResponse<object>>> UpdateTaxFilingProfileData(Guid taxFilingCaseId, [FromBody] UpdateTaxFilingProfileDataCommand command)
     {
