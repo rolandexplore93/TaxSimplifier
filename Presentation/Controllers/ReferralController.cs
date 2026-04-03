@@ -63,6 +63,7 @@ public class ReferralController : ControllerBase
         return Ok(new BaseResponse<WithdrawalResultDto>(result.Success, result.Message, result));
     }
 
+    /*
     /// <summary>
     /// Get current user's referral code
     /// </summary>
@@ -109,6 +110,7 @@ public class ReferralController : ControllerBase
             return StatusCode(500, new BaseResponse<GenerateReferralCodeResult>(false, "An error occurred", null));
         }
     }
+    */
 
     /// <summary>
     /// Get current user's referral account balance
@@ -178,6 +180,7 @@ public class ReferralController : ControllerBase
     //    }
     //}
 
+    /*
     /// <summary>
     /// Validate a referral code (public endpoint for registration)
     /// </summary>
@@ -197,6 +200,7 @@ public class ReferralController : ControllerBase
             return StatusCode(500, new BaseResponse<ValidateReferralCodeResult>(false, "An error occurred", null));
         }
     }
+    */
 
     private Guid GetCurrentUserId()
     {

@@ -34,7 +34,7 @@ public class TaxReturnsController : ControllerBase
     }
 
     /// <summary>
-    /// Get detailed information for a specific tax filing case
+    /// Get tax profile details, bookkeeping records and documents for a specific tax filing case
     /// </summary>
     [HttpGet("{taxFilingCaseId}")]
     public async Task<ActionResult<BaseResponse<GetTaxReturnDetailResult>>> GetTaxReturnDetail(Guid taxFilingCaseId)

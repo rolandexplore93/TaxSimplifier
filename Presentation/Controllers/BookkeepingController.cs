@@ -24,6 +24,7 @@ public class BookkeepingController : ControllerBase
         _mediator = mediator;
     }
 
+    /*
     /// <summary>
     /// Get all bookkeeping records for a tax filing case
     /// </summary>
@@ -44,10 +45,11 @@ public class BookkeepingController : ControllerBase
             true,
             "Bookkeeping records retrieved successfully",
             result));
-    }
+    } 
+    */
 
     /// <summary>
-    /// Create a new bookkeeping record (income or expense) with optional file upload
+    /// Create a new bookkeeping record (income or expense) with receipt/proof upload
     /// </summary>
     [HttpPost]
     [Consumes("multipart/form-data")]
@@ -142,6 +144,7 @@ public class BookkeepingController : ControllerBase
             null));
     }
 
+    /*
     /// <summary>
     /// Upload a file/receipt for a bookkeeping record
     /// </summary>
@@ -203,6 +206,7 @@ public class BookkeepingController : ControllerBase
             "File deleted successfully",
             null));
     }
+    */
 
     /// <summary>
     /// Mark an expense item as tax deductible (Tax Expert/Admin only)

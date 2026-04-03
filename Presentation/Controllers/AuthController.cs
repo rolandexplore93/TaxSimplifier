@@ -200,6 +200,7 @@ public class AuthController : ControllerBase
         return Ok(new BaseResponse<object>(true, "Password changed successfully", null));
     }
 
+    /*
     [HttpPost("verify-token")]
     public async Task<ActionResult<BaseResponse<VerifyTokenResult>>> VerifyToken([FromBody] VerifyTokenQuery query)
     {
@@ -214,7 +215,6 @@ public class AuthController : ControllerBase
             message,
             result));
     }
-
     /// <summary>
     /// Enable two-factor authentication (Get QR code)
     /// </summary>
@@ -285,6 +285,7 @@ public class AuthController : ControllerBase
 
         return BadRequest(new BaseResponse<object>(false, "Invalid verification code or 2FA not enabled", null));
     }
+    */
 
     /// <summary>
     /// Get current authenticated user details

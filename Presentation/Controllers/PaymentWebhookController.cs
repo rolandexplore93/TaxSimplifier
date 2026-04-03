@@ -60,6 +60,7 @@ public class PaymentWebhookController : ControllerBase
         }
     }
 
+    /*
     /// <summary>
     /// Flutterwave payment webhook endpoint
     /// </summary>
@@ -120,6 +121,7 @@ public class PaymentWebhookController : ControllerBase
             return BadRequest(new BaseResponse<object>(false, "Webhook processing failed", null));
         }
     }
+    */
 
     private async Task<string> ReadRequestBodyAsync()
     {
