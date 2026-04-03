@@ -16,8 +16,8 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Folder Include="Commands\TaxFilingCases\" />
     <Folder Include="Common\Behaviours\" />
-    <Folder Include="Queries\TaxFilingProfile\" />
   </ItemGroup>
 
   <ItemGroup>

@@ -14,7 +14,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.BankStatements;
 
-[Authorize(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments, AllowOwnerAccess = true)]
+[Authorize(AuthorizationMethod.Write, AuthorizationResource.BankStatements, AllowOwnerAccess = true)]
 public class UploadBankStatementCommand : IRequest<Unit>
 {
     [Required]

@@ -1,6 +1,5 @@
-using Application.Commands.TaxFilingCases;
+using Application.Commands.TaxReturns;
 using Application.DTOs.TaxReturn;
-using Application.Queries.TaxFilingCases;
 using Application.Queries.TaxReturns;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -76,5 +75,23 @@ public class TaxReturnsController : ControllerBase
                 ? "Tax expert reassigned successfully"
                 : "Tax expert assigned successfully",
             result));
+    }
+
+    /// <summary>
+    /// Update tax filing profile data for a tax filing case.
+    /// </summary>
+    /// <remarks>
+    /// Accepts any combination of: NIN (Individual), CACRegistrationNo (Business), TIN, and Address fields.
+    /// Business rules enforce step ordering:
+    /// Individual: NIN must exist before TIN.
+    /// Business: CAC must exist before TIN.
+    /// </remarks>
+    [HttpPatch("{taxFilingCaseId}/profile-data")]
+    public async Task<ActionResult<BaseResponse<object>>> UpdateTaxFilingProfileData(Guid taxFilingCaseId, [FromBody] UpdateTaxFilingProfileDataCommand command)
+    {
+        command.TaxFilingCaseId = taxFilingCaseId;
+        await _mediator.Send(command);
+
+        return Ok(new BaseResponse<object>(true, "Tax filing profile data updated successfully", null));
     }
 }

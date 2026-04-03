@@ -6,9 +6,9 @@ using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
-namespace Application.Queries.TaxFilingCases;
+namespace Application.Queries.TaxReturns;
 
-[Authorize(AuthorizationMethod.Read, AuthorizationResource.TaxFilingCases)]
+[Authorize(AuthorizationMethod.Read, AuthorizationResource.TaxReturns)]
 public class GetTaxFilingCasesQuery : IRequest<GetTaxFilingCasesResult>
 {
     [Range(1, int.MaxValue, ErrorMessage = "Page number must be at least 1")]

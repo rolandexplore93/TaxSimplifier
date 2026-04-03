@@ -12,7 +12,7 @@ using MediatR;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace Application.Commands.TaxFilingProfile;
+namespace Application.Commands.TaxReturns;
 
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.TaxReturns)]
 public class UpdateTaxFilingProfileDataCommand : IRequest

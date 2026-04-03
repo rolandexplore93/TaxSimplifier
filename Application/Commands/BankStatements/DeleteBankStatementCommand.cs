@@ -12,7 +12,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.BankStatements;
 
-[Authorize(AuthorizationMethod.Delete, AuthorizationResource.TaxDocuments, AllowOwnerAccess = true)]
+[Authorize(AuthorizationMethod.Delete, AuthorizationResource.BankStatements, AllowOwnerAccess = true)]
 public class DeleteBankStatementCommand : IRequest<Unit>
 {
     [JsonIgnore]

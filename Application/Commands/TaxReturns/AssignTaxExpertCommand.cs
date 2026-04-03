@@ -10,9 +10,9 @@ using MediatR;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace Application.Commands.TaxFilingCases;
+namespace Application.Commands.TaxReturns;
 
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.TaxFilingCases)]
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.TaxReturns)]
 public class AssignTaxExpertCommand : IRequest<AssignTaxExpertResult>
 {
     [Required(ErrorMessage = "Tax filing case ID is required")]
@@ -147,8 +147,8 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
             actionTag: isReassignment ? "TAX_FILING_CASE_REASSIGNED" : "TAX_FILING_CASE_ASSIGNED",
             userId: currentUserId,
             userEmail: currentUser?.Email,
-            userRoles: userContext.Roles.ToList(),
-            ipAddress: userContext.IpAddress,
+            userRoles: userContext?.Roles?.ToList(),
+            ipAddress: userContext?.IpAddress,
             requestPayload: request,
             severity: AuditSeverity.Information);
 

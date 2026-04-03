@@ -61,22 +61,12 @@ public static class RolePermissions
                 new(AuthorizationMethod.Delete, AuthorizationResource.Roles),
         
                 // Tax Management - Full access
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxProfiles),
-                new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles),
-                new(AuthorizationMethod.Delete, AuthorizationResource.TaxProfiles),
-
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
-
-                // TaxFilingCases
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxFilingCases),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxFilingCases),
-                new(AuthorizationMethod.Update, AuthorizationResource.TaxFilingCases),
 
                 // TaxCategory
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxCategory),
@@ -101,18 +91,6 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.CouponCodes),
                 new(AuthorizationMethod.Update, AuthorizationResource.CouponCodes),
 
-                // Reports & Analytics
-                new(AuthorizationMethod.Read, AuthorizationResource.Reports),
-                new(AuthorizationMethod.Execute, AuthorizationResource.Reports),
-                new(AuthorizationMethod.Export, AuthorizationResource.Reports),
-                new(AuthorizationMethod.Read, AuthorizationResource.AuditLogs),
-                new(AuthorizationMethod.Export, AuthorizationResource.AuditLogs),
-        
-                // System Administration
-                //new(AuthorizationMethod.Read, AuthorizationResource.SystemAdministration),
-                //new(AuthorizationMethod.Write, AuthorizationResource.SystemAdministration),
-                //new(AuthorizationMethod.Update, AuthorizationResource.SystemAdministration),
-    
                 // Waitlists
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
@@ -131,13 +109,9 @@ public static class RolePermissions
             new List<Permission>
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles),
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Read, AuthorizationResource.Consultations),
-                new(AuthorizationMethod.Write, AuthorizationResource.Consultations),
-                new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Read, AuthorizationResource.Reports)
+                new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Read, AuthorizationResource.Waitlists)
             }
         },
 
@@ -147,15 +121,11 @@ public static class RolePermissions
             new List<Permission>
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles),
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
-                new(AuthorizationMethod.Read, AuthorizationResource.AuditLogs),
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Import, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Read, AuthorizationResource.Settings),
-                new(AuthorizationMethod.Update, AuthorizationResource.Settings)
+                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists)
             }
         },
 
@@ -166,9 +136,7 @@ public static class RolePermissions
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Read, AuthorizationResource.Reports),
-                new(AuthorizationMethod.Execute, AuthorizationResource.Reports)
+                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists)
             }
         },
 
@@ -179,41 +147,32 @@ public static class RolePermissions
             {
                 new(AuthorizationMethod.Update, AuthorizationResource.Users),
                 
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles),
-                new(AuthorizationMethod.Update, AuthorizationResource.TaxProfiles),
-
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns),
 
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Delete, AuthorizationResource.TaxDocuments),
+                new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Delete, AuthorizationResource.BankStatements),
+
                 new(AuthorizationMethod.Read, AuthorizationResource.Payments),
                 new(AuthorizationMethod.Write, AuthorizationResource.Payments)
             }
         },
 
-        // TAX_EXPERT_LEAD - Manage team + client data
+        // TAX_EXPERT_LEAD
         {
             UserRole.TaxExpertLead,
             new List<Permission>
             {
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles), // All clients
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns), // All clients
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Read, AuthorizationResource.Reports),
-                new(AuthorizationMethod.Execute, AuthorizationResource.Reports),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxExperts),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxExperts),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxFilingCases),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxFilingCases),
-                new(AuthorizationMethod.Update, AuthorizationResource.TaxFilingCases)
+                new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements)
             }
         },
 
@@ -222,13 +181,11 @@ public static class RolePermissions
             UserRole.TaxExpert,
             new List<Permission>
             {
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxProfiles), // Assigned clients
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns), // Assigned clients
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
-                new(AuthorizationMethod.Read, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Write, AuthorizationResource.TaxDocuments),
-                new(AuthorizationMethod.Read, AuthorizationResource.Consultations),
-                new(AuthorizationMethod.Write, AuthorizationResource.Consultations)
+                new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements)
             }
         }
     };
