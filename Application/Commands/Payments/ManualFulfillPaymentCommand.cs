@@ -94,7 +94,7 @@ public class ManualFulfillPaymentCommandHandler : IRequestHandler<ManualFulfillP
         if (paymentSession == null)
         {
             throw new DomainException(
-                userMessage: "Payment session not found",
+                userMessage: UserMessages.PaymentSessionNotFound,
                 logMessage: $"PaymentSession not found for reference: {request.PaymentReference}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

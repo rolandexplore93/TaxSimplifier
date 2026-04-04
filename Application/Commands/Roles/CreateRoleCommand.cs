@@ -60,7 +60,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var currentUserId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "AssignTaxExpert: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -71,7 +71,7 @@ public class CreateRoleCommandHandler : IRequestHandler<CreateRoleCommand, Creat
         if (!hasRequiredRole)
         {
             throw new DomainException(
-                userMessage: "Access Denied! You cannot access this resource.",
+                userMessage: UserMessages.AccessDenied,
                 logMessage: $"AssignTaxExpert: User {currentUserId} attempted assignment without TEL or Admin role",
                 errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.Forbidden);

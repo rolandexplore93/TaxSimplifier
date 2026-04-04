@@ -74,7 +74,7 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
         if (couponCode == null)
         {
             throw new DomainException(
-                userMessage: "Coupon code not found",
+                userMessage: UserMessages.CouponCodeNotFound,
                 logMessage: $"Coupon code not found - ID: {request.Id}, Code: {request.Code}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

@@ -64,7 +64,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "MarkItemAsDeductible: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -93,7 +93,7 @@ public class MarkItemAsDeductibleCommandHandler : IRequestHandler<MarkItemAsDedu
         if (bookkeeping == null)
         {
             throw new DomainException(
-                userMessage: "Bookkeeping record not found",
+                userMessage: UserMessages.BookkeepingRecordNotFound,
                 logMessage: $"Bookkeeping {bookkeepingItem.BookkeepingId} not found for item {request.BookkeepingItemId}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

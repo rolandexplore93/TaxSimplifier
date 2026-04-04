@@ -60,10 +60,10 @@ public class GetFMTClassByIdQueryHandler : IRequestHandler<GetFMTClassByIdQuery,
         if (fmtClass == null)
         {
             throw new DomainException(
-                     userMessage: "FMT Class not found",
-                           logMessage: $"GetFMTClassById: Class {request.Id} not found",
-                 errorCode: ErrorCodes.ResourceNotFound,
-                  statusCode: StatusCodes.NotFound);
+                userMessage: UserMessages.FMTClassNotFound,
+                logMessage: $"GetFMTClassById: Class {request.Id} not found",
+                errorCode: ErrorCodes.ResourceNotFound,
+                statusCode: StatusCodes.NotFound);
         }
 
         return new GetFMTClassByIdResult

@@ -56,7 +56,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "DeleteMedia: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -65,7 +65,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
         if (media == null)
         {
             throw new DomainException(
-                userMessage: "File not found.",
+                userMessage: UserMessages.FileNotFound,
                 logMessage: $"File {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -73,7 +73,7 @@ public class DeleteMediaCommandHandler : IRequestHandler<DeleteMediaCommand, Uni
         if (media.UploadedByUserId != userId && !userContext.Roles.Contains("Admin"))
         {
             throw new DomainException(
-                userMessage: "Access Denied! You cannot access this resource",
+                userMessage: UserMessages.AccessDenied,
                 logMessage: $"Access Denied! User {userId} attempted to delete file {request.Id} that was not uploaded by them",
                 errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.Forbidden);

@@ -41,7 +41,7 @@ public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassComman
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "DeleteFMTClass: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -51,7 +51,7 @@ public class DeleteFMTClassCommandHandler : IRequestHandler<DeleteFMTClassComman
         if (fmtClass == null)
         {
             throw new DomainException(
-                userMessage: "FMT Class not found",
+                userMessage: UserMessages.FMTClassNotFound,
                 logMessage: $"DeleteFMTClass failed: Class {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

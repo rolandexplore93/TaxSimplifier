@@ -184,7 +184,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "UpdateBookkeeping: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -193,7 +193,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         if (bookkeeping == null)
         {
             throw new DomainException(
-                userMessage: "Bookkeeping record not found",
+                userMessage: UserMessages.BookkeepingRecordNotFound,
                 logMessage: $"Bookkeeping {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -201,7 +201,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         if (bookkeeping.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Access Denied! You cannot access this resource",
+                userMessage: UserMessages.AccessDenied,
                 logMessage: $"Access Denied! User {userId} attempted to update Bookkeeping {request.Id}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.Forbidden);
@@ -210,7 +210,7 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
         if (taxFilingCase == null)
         {
             throw new DomainException(
-                userMessage: "Tax return profile not found",
+                userMessage: UserMessages.TaxFilingCaseNotFound,
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

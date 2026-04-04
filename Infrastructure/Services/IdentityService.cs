@@ -700,7 +700,7 @@ public class IdentityService : IUserIdentityService
         if (user == null)
         {
             throw new DomainException(
-                userMessage: "User account not found",
+                userMessage: UserMessages.UserNotFound,
                 logMessage: $"Role assignment attempted for non-existent user: {userId}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
@@ -734,7 +734,7 @@ public class IdentityService : IUserIdentityService
         if (user == null)
         {
             throw new DomainException(
-                userMessage: "User account not found",
+                userMessage: UserMessages.UserNotFound,
                 logMessage: $"Role removal attempted for non-existent user: {userId}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);

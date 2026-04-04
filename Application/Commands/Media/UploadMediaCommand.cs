@@ -81,7 +81,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "UploadMedia: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -90,7 +90,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         if (bookkeeping == null)
         {
             throw new DomainException(
-                userMessage: "Bookkeeping record not found",
+                userMessage: UserMessages.BookkeepingRecordNotFound,
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -98,7 +98,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         if (bookkeeping.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Unauthorized access to bookkeeping record",
+                userMessage: UserMessages.Forbidden,
                 logMessage: $"User {userId} attempted to upload file to Bookkeeping {request.BookkeepingId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.Forbidden);
@@ -107,7 +107,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         if (taxFilingCase == null)
         {
             throw new DomainException(
-                userMessage: "Tax filing case not found",
+                userMessage: UserMessages.TaxFilingCaseNotFound,
                 logMessage: $"TaxFilingCase {bookkeeping.TaxFilingCaseId} not found for bookkeeping {request.BookkeepingId}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

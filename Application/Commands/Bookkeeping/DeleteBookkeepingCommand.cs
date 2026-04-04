@@ -56,7 +56,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "DeleteBookkeeping: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -65,7 +65,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
         if (bookkeeping == null)
         {
             throw new DomainException(
-                userMessage: "Bookkeeping record not found",
+                userMessage: UserMessages.BookkeepingRecordNotFound,
                 logMessage: $"Bookkeeping {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -74,7 +74,7 @@ public class DeleteBookkeepingCommandHandler : IRequestHandler<DeleteBookkeeping
         if (bookkeeping.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Unauthorized access to bookkeeping record",
+                userMessage: UserMessages.Forbidden,
                 logMessage: $"User {userId} attempted to delete Bookkeeping {request.Id}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.Forbidden);

@@ -147,7 +147,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "UpdateFMTClass: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -157,7 +157,7 @@ public class UpdateFMTClassCommandHandler : IRequestHandler<UpdateFMTClassComman
         if (fmtClass == null)
         {
             throw new DomainException(
-                userMessage: "FMT Class not found",
+                userMessage: UserMessages.FMTClassNotFound,
                 logMessage: $"UpdateFMTClass failed: Class {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

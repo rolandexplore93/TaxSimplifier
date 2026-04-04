@@ -71,7 +71,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var currentUserId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "AssignTaxExpert: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -82,7 +82,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
         if (!hasRequiredRole)
         {
             throw new DomainException(
-                userMessage: "Access Denied! You cannot access this resource.",
+                userMessage: UserMessages.AccessDenied,
                 logMessage: $"AssignTaxExpert: User {currentUserId} attempted assignment without TEL or Admin role",
                 errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.Forbidden);
@@ -92,7 +92,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
         if (taxFilingCase == null)
         {
             throw new DomainException(
-                userMessage: "Tax filing case not found",
+                userMessage: UserMessages.TaxFilingCaseNotFound,
                 logMessage: $"AssignTaxExpert: Tax filing case {request.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

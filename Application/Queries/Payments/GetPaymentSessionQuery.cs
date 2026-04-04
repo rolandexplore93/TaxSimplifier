@@ -63,7 +63,7 @@ public class GetPaymentSessionQueryHandler : IRequestHandler<GetPaymentSessionQu
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "GetPaymentSession: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -72,7 +72,7 @@ public class GetPaymentSessionQueryHandler : IRequestHandler<GetPaymentSessionQu
         if (paymentSession == null)
         {
             throw new DomainException(
-                userMessage: "Payment session not found",
+                userMessage: UserMessages.PaymentSessionNotFound,
                 logMessage: $"PaymentSession {request.PaymentSessionId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

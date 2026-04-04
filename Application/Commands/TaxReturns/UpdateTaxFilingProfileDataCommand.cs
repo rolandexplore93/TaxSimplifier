@@ -130,7 +130,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "UpdateTaxFilingProfileData: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -139,7 +139,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
         if (taxFilingCase == null)
         {
             throw new DomainException(
-                userMessage: "Tax filing case not found",
+                userMessage: UserMessages.TaxFilingCaseNotFound,
                 logMessage: $"UpdateTaxFilingProfileData: TaxFilingCase {request.TaxFilingCaseId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -148,7 +148,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
         if (taxFilingCase.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Unauthorized access to tax filing case",
+                userMessage: UserMessages.Forbidden,
                 logMessage: $"UpdateTaxFilingProfileData: User {userId} attempted to access TaxFilingCase {request.TaxFilingCaseId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.Forbidden);

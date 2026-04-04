@@ -48,7 +48,7 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
         if (userContext == null || !userContext.UserId.HasValue)
         {
             _logger.LogWarning("Authorization failed: No authenticated user for {RequestType}", typeof(TRequest).Name);
-            throw new UnauthorizedAccessException("Please log in to perform this action");
+            throw new UnauthorizedAccessException("Please login to perform this action");
         }
 
         var authContext = new AuthorizationContext
@@ -75,8 +75,9 @@ public class AuthorizationBehavior<TRequest, TResponse> : IPipelineBehavior<TReq
                 authResult.FailureReason,
                 string.Join(", ", authResult.RequiredRoles));
 
-            throw new ForbiddenAccessException(authResult.FailureReason ?? "You do not have permission to perform this operation");
+            throw new ForbiddenAccessException("You do not have permission to access this resource");
         }
+
         // Authorization passed, proceed with handler
         return await next();
     }

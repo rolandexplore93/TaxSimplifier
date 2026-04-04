@@ -53,7 +53,7 @@ public class GetTaxCategoryByIdQueryHandler : IRequestHandler<GetTaxCategoryById
         if (taxCategory == null)
         {
             throw new DomainException(
-                userMessage: "Tax category not found",
+                userMessage: UserMessages.TaxCategoryNotFound,
                 logMessage: $"GetTaxCategoryById: Category {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

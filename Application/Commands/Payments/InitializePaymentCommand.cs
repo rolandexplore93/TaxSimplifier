@@ -107,7 +107,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
 
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "InitializePayment: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -116,7 +116,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         if (serviceIntent == null)
         {
             throw new DomainException(
-                userMessage: "Service intent not found",
+                userMessage: UserMessages.ServiceIntentNotFound,
                 logMessage: $"InitializePayment: ServiceIntent {request.ServiceIntentId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -125,7 +125,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         if (serviceIntent.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Unauthorized access to service intent",
+                userMessage: UserMessages.UnauthorizedServiceIntentAccess,
                 logMessage: $"User {userId} attempted to access ServiceIntent {request.ServiceIntentId} owned by {serviceIntent.UserId}",
                 errorCode: ErrorCodes.UnauthorizedAccess,
                 statusCode: StatusCodes.Forbidden);
@@ -168,7 +168,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         if (fmtClass == null)
         {
             throw new DomainException(
-                userMessage: "Invalid pricing plan",
+                userMessage: UserMessages.InvalidPricingPlan,
                 logMessage: $"FMTClass not found for package key {serviceIntent.SelectedPackage}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

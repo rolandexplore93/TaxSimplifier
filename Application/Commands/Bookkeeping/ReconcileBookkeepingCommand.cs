@@ -57,7 +57,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "ReconcileBookkeeping: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -77,7 +77,7 @@ public class ReconcileBookkeepingCommandHandler : IRequestHandler<ReconcileBookk
         if (bookkeeping == null)
         {
             throw new DomainException(
-                userMessage: "Bookkeeping record not found",
+                userMessage: UserMessages.BookkeepingRecordNotFound,
                 logMessage: $"Bookkeeping {request.BookkeepingId} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

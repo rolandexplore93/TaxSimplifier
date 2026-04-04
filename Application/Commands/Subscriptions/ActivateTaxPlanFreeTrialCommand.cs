@@ -95,7 +95,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         request.BusinessName = request.BusinessName?.Trim();
 
         var userId = userContext?.UserId ?? throw new DomainException(
-        userMessage: "Please login to perform this action",
+        userMessage: UserMessages.Unauthenticated,
         logMessage: "ActivateTaxPlanFreeTrial: User ID is null",
         errorCode: ErrorCodes.ResourceNotFound,
         statusCode: StatusCodes.Unauthorized);
@@ -104,7 +104,7 @@ public class ActivateTaxPlanFreeTrialCommandHandler : IRequestHandler<ActivateTa
         if (fmtClass == null)
         {
             throw new DomainException(
-            userMessage: "Invalid pricing plan",
+            userMessage: UserMessages.InvalidPricingPlan,
             logMessage: $"FMTClass not found for package key {request.PackageKey}",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.NotFound);

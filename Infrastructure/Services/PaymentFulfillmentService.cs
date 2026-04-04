@@ -76,7 +76,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         if (fmtClass == null)
         {
             throw new DomainException(
-                userMessage: "Invalid pricing plan",
+                userMessage: UserMessages.InvalidPricingPlan,
                 logMessage: $"FMTClass not found for package {serviceIntent.SelectedPackage}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -169,7 +169,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         if (fmtClass == null)
         {
             throw new DomainException(
-                userMessage: "Invalid pricing plan",
+                userMessage: UserMessages.InvalidPricingPlan,
                 logMessage: $"FMTClass {fmtClassId} not found during tax plan subscription fulfillment",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -200,7 +200,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         if (subscription == null)
         {
             throw new DomainException(
-                userMessage: "Subscription not found",
+                userMessage: UserMessages.SubscriptionNotFound,
                 logMessage: $"Subscription {subscriptionId} not found during fulfillment",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
@@ -210,7 +210,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         if (subscription.UserId != userId)
         {
             throw new DomainException(
-                userMessage: "Subscription not found",
+                userMessage: UserMessages.SubscriptionNotFound,
                 logMessage: $"Subscription {subscriptionId} does not belong to user {userId}",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

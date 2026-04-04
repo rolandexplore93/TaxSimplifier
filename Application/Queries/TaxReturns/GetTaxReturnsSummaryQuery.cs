@@ -48,7 +48,7 @@ public class GetTaxReturnsSummaryQueryHandler : IRequestHandler<GetTaxReturnsSum
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "GetTaxReturnsSummary: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);

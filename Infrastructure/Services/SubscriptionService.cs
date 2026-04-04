@@ -179,7 +179,7 @@ public class SubscriptionService : ISubscriptionService
     //    if (fmtClass == null)
     //    {
     //        throw new DomainException(
-    //            userMessage: "Invalid pricing plan selected",
+    //            userMessage: UserMessages.InvalidPricingPlanSelected,
     //            logMessage: $"FMTClass {fmtClassId} not found",
     //            errorCode: "FMT_CLASS_NOT_FOUND",
     //            statusCode: StatusCodes.NotFound);

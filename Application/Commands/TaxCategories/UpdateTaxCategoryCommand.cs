@@ -83,7 +83,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "UpdateTaxCategory: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
@@ -93,7 +93,7 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
         if (taxCategory == null)
         {
             throw new DomainException(
-                userMessage: "Tax category not found",
+                userMessage: UserMessages.TaxCategoryNotFound,
                 logMessage: $"UpdateTaxCategory failed: Category {request.Id} not found",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);

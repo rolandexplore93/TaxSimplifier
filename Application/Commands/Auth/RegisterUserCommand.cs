@@ -331,7 +331,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                     if (!Enum.IsDefined(typeof(TaxReturnsPackageKey), request.SelectedPackage!.Value))
                     {
                         throw new DomainException(
-                            userMessage: "Invalid pricing plan selected",
+                            userMessage: UserMessages.InvalidPricingPlanSelected,
                             logMessage: $"Invalid TaxReturnsPackageKey value: {request.SelectedPackage.Value}",
                             errorCode: ErrorCodes.ResourceNotFound,
                             statusCode: StatusCodes.BadRequest);
@@ -416,7 +416,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             // This will also allow better error handling and support for retrying service intent creation and subscription activation without affecting the core account registration process
 
             //throw new DomainException(
-            //    userMessage: "Invalid pricing plan selected",
+            //    userMessage: UserMessages.InvalidPricingPlanSelected,
             //    logMessage: $"FMTClass not found for package key {packageKey}",
             //    errorCode: ErrorCodes.ResourceNotFound,
             //    statusCode: StatusCodes.NotFound);

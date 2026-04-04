@@ -139,7 +139,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         if (userContext == null || userContext.UserId == null || string.IsNullOrWhiteSpace(userContext.Email))
         {
             throw new DomainException(
-                userMessage: "Please login to perform this action",
+                userMessage: UserMessages.Unauthenticated,
                 logMessage: "InitializeTaxPlanPayment: User context or UserId or Email is null",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.Unauthorized);
@@ -154,7 +154,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             if (subscription == null || subscription.UserId != userId)
             {
                 throw new DomainException(
-                    userMessage: "Subscription not found",
+                    userMessage: UserMessages.SubscriptionNotFound,
                     logMessage: $"Subscription {request.SubscriptionId} not found for user {userId}",
                     errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.NotFound);

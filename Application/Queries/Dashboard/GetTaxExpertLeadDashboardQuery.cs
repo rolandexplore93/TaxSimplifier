@@ -31,7 +31,7 @@ public class GetTaxExpertLeadDashboardQueryHandler : IRequestHandler<GetTaxExper
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
-            userMessage: "Please login to perform this action",
+            userMessage: UserMessages.Unauthenticated,
             logMessage: "GetTaxExpertLeadDashboard: User ID is null",
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
