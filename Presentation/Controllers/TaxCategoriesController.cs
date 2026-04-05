@@ -91,7 +91,7 @@ public class TaxCategoriesController : ControllerBase
     /// Requires Admin or TaxCategory write permission.
     /// Updates denormalized fields in associated FMT classes automatically.
     /// </remarks>
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     public async Task<ActionResult<BaseResponse<UpdateTaxCategoryResult>>> Update(
         Guid id,
         [FromBody] UpdateTaxCategoryCommand command)

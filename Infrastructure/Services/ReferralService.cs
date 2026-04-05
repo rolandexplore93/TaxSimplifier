@@ -303,7 +303,7 @@ public class ReferralService : IReferralService
 
     #region Admin Operations
 
-    public async Task<ReferralRewardTier> UpdateRewardTierAsync(Guid tierId, decimal newAmount, bool isActive)
+    public async Task<ReferralRewardTier> UpdateRewardTierAsync(Guid tierId, decimal? rewardAmount, ServiceType? serviceType, bool? isActive, string? description)
     {
         var tier = await _tierRepository.GetByIdAsync(tierId);
         if (tier == null)
@@ -311,11 +311,14 @@ public class ReferralService : IReferralService
             throw new InvalidOperationException("Reward tier not found");
         }
 
-        tier.RewardAmount = newAmount;
-        tier.IsActive = isActive;
+        if (rewardAmount.HasValue) tier.RewardAmount = rewardAmount.Value;
+        if (serviceType.HasValue) tier.ServiceType = serviceType.Value;
+        if (isActive.HasValue) tier.IsActive = isActive.Value;
+        if (description != null) tier.Description = description;
+
         tier.UpdatedAt = DateTime.UtcNow;
         await _tierRepository.UpdateAsync(tier);
-        _logger.LogInfo("Updated reward tier {TierId}: Amount={Amount}, IsActive={IsActive}", tierId, newAmount, isActive);
+        _logger.LogInfo("Updated reward tier {TierId}: Amount={Amount}, IsActive={IsActive}", tierId, tier.RewardAmount, tier.IsActive);
         return tier;
     }
 

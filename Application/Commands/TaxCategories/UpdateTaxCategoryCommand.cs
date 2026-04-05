@@ -20,10 +20,8 @@ public class UpdateTaxCategoryCommand : IRequest<UpdateTaxCategoryResult>
     [JsonIgnore]
     public Guid Id { get; set; }
 
-    [Required]
-    [MinLength(2)]
     [MaxLength(100)]
-    public string CategoryName { get; set; }
+    public string? CategoryName { get; set; }
 
     [MaxLength(255)]
     public string? Description { get; set; }
@@ -45,15 +43,19 @@ public class UpdateTaxCategoryCommandValidator : AbstractValidator<UpdateTaxCate
             .NotEmpty().WithMessage("Tax category ID is required");
 
         RuleFor(x => x.CategoryName)
-            .NotEmpty().WithMessage("Category name is required")
             .MinimumLength(2).WithMessage("Category name must be at least 2 characters")
             .MaximumLength(100).WithMessage("Category name cannot exceed 100 characters")
             .Matches(@"^[a-zA-Z0-9\s\-()]+$")
-            .WithMessage("Category name can only contain letters, numbers, spaces, hyphens, and parentheses");
+            .WithMessage("Category name can only contain letters, numbers, spaces, hyphens, and parentheses")
+            .When(x => !string.IsNullOrWhiteSpace(x.CategoryName));
 
         RuleFor(x => x.Description)
             .MaximumLength(255).WithMessage("Description cannot exceed 255 characters")
             .When(x => !string.IsNullOrWhiteSpace(x.Description));
+
+        RuleFor(x => x)
+            .Must(x => !string.IsNullOrWhiteSpace(x.CategoryName) || x.Description != null)
+            .WithMessage("At least one field must be provided for update");
     }
 }
 
@@ -99,30 +101,40 @@ public class UpdateTaxCategoryCommandHandler : IRequestHandler<UpdateTaxCategory
                 statusCode: StatusCodes.NotFound);
         }
 
-        // Check if new name conflicts with existing category (excluding current one)
-        if (await _repository.CategoryNameExistsAsync(request.CategoryName, request.Id))
+        var oldName = taxCategory.CategoryName;
+        var nameChanged = false;
+
+        if (!string.IsNullOrWhiteSpace(request.CategoryName))
         {
-            throw new DomainException(
-                userMessage: $"Another tax category with the name '{request.CategoryName}' already exists",
-                logMessage: $"UpdateTaxCategory failed: Duplicate name '{request.CategoryName}' for category {request.Id}",
-                errorCode: ErrorCodes.ResourceAlreadyExists,
-                statusCode: StatusCodes.BadRequest);
+            // Check if new name conflicts with existing category (excluding current one)
+            if (await _repository.CategoryNameExistsAsync(request.CategoryName, request.Id))
+            {
+                throw new DomainException(
+                    userMessage: $"Another tax category with the name '{request.CategoryName}' already exists",
+                    logMessage: $"UpdateTaxCategory failed: Duplicate name '{request.CategoryName}' for category {request.Id}",
+                    errorCode: ErrorCodes.ResourceAlreadyExists,
+                    statusCode: StatusCodes.BadRequest);
+            }
+
+            taxCategory.CategoryName = request.CategoryName.Trim();
+            nameChanged = true;
         }
 
-        var oldName = taxCategory.CategoryName;
+        if (request.Description != null) taxCategory.Description = request.Description.Trim();
 
-        taxCategory.CategoryName = request.CategoryName.Trim();
-        taxCategory.Description = request.Description?.Trim();
         taxCategory.UpdatedAt = DateTime.UtcNow;
         taxCategory.LastUpdatedBy = userId;
 
         await _repository.UpdateAsync(taxCategory);
 
-        // Update denormalized fields in related FMTClasses
-        await _fmtClassRepository.UpdateDenormalizedCategoryFieldsAsync(
-            taxCategory.Id,
-            taxCategory.CategoryName,
-            taxCategory.Description);
+        // Update denormalized fields in related FMTClasses only when relevant fields changed
+        if (nameChanged || request.Description != null)
+        {
+            await _fmtClassRepository.UpdateDenormalizedCategoryFieldsAsync(
+                taxCategory.Id,
+                taxCategory.CategoryName,
+                taxCategory.Description);
+        }
 
         _logger.LogInfo("Tax category updated: {OldName} -> {NewName} by user {UserId}",
             oldName, taxCategory.CategoryName, userId);

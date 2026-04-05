@@ -91,7 +91,7 @@ public class BookkeepingController : ControllerBase
     /// <summary>
     /// Update an existing bookkeeping record with optional file replacement
     /// </summary>
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     [Consumes("multipart/form-data")]
     public async Task<ActionResult<BaseResponse<BookkeepingResult>>> Update(
         Guid id,
@@ -344,35 +344,25 @@ public class CreateBookkeepingRequest
 
 public class UpdateBookkeepingRequest
 {
-    [Required]
-    public Guid TaxFilingCaseId { get; set; }
-
-    [Required]
-    public Domain.Enums.BookkeepingType BookkeepingType { get; set; }
-
-    [Required]
     [MaxLength(50)]
-    public string Category { get; set; }
+    public string? Category { get; set; }
 
     [MaxLength(500)]
     public string? Description { get; set; }
 
-    [Required]
     [Range(0, double.MaxValue)]
-    public decimal SubtotalAmount { get; set; }
+    public decimal? SubtotalAmount { get; set; }
 
     [Range(0, double.MaxValue)]
-    public decimal VATAmount { get; set; }
+    public decimal? VATAmount { get; set; }
 
-    [Required]
     [Range(0, double.MaxValue)]
-    public decimal TotalAmount { get; set; }
+    public decimal? TotalAmount { get; set; }
 
     [StringLength(3, MinimumLength = 3)]
-    public string Currency { get; set; } = "NGN";
+    public string? Currency { get; set; }
 
-    [Required]
-    public DateTime TransactionDate { get; set; }
+    public DateTime? TransactionDate { get; set; }
 
     [MaxLength(100)]
     public string? SourceOfIncome { get; set; }

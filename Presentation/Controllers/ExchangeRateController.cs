@@ -71,7 +71,7 @@ public class ExchangeRateController : ControllerBase
     /// <summary>
     /// Update an existing CBN exchange rate (Admin only)
     /// </summary>
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(BaseResponse<object>), StatusCodes.Status404NotFound)]

@@ -64,9 +64,9 @@ public interface IReferralService
 
     // Admin Operations
     /// <summary>
-    /// Updates reward tier configuration
+    /// Updates reward tier configuration (partial update)
     /// </summary>
-    Task<ReferralRewardTier> UpdateRewardTierAsync(Guid tierId, decimal newAmount, bool isActive);
+    Task<ReferralRewardTier> UpdateRewardTierAsync(Guid tierId, decimal? rewardAmount, ServiceType? serviceType, bool? isActive, string? description);
     /// <summary>
     /// Manually credits bonus to a user (admin operation)
     /// </summary>

@@ -130,7 +130,7 @@ public class FMTClassesController : ControllerBase
     /// Tax category cannot be changed.
     /// Validates income range overlaps and package key uniqueness.
     /// </remarks>
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     public async Task<ActionResult<BaseResponse<object>>> Update(
         Guid id,
         [FromBody] UpdateFMTClassCommand command)

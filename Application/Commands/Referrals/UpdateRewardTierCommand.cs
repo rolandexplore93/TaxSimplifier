@@ -1,6 +1,7 @@
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -15,17 +16,17 @@ namespace Application.Commands.Referrals;
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Referrals)]
 public class UpdateRewardTierCommand : IRequest<Unit>
 {
-    [JsonIgnore] // Set from route parameter
+    [JsonIgnore]
     public Guid TierId { get; set; }
 
-    [Required]
-    [Range(0, double.MaxValue, ErrorMessage = "Reward amount must be non-negative")]
-    public decimal RewardAmount { get; set; }
+    public decimal? RewardAmount { get; set; }
 
-    [Required]
-    public bool IsActive { get; set; }
-    [JsonIgnore]
-    public string? IpAddress { get; set; }
+    public ServiceType? ServiceType { get; set; }
+
+    public bool? IsActive { get; set; }
+
+    [MaxLength(200)]
+    public string? Description { get; set; }
 }
 
 public class UpdateRewardTierCommandValidator : AbstractValidator<UpdateRewardTierCommand>
@@ -38,7 +39,25 @@ public class UpdateRewardTierCommandValidator : AbstractValidator<UpdateRewardTi
 
         RuleFor(x => x.RewardAmount)
             .GreaterThanOrEqualTo(0)
+            .When(x => x.RewardAmount.HasValue)
             .WithMessage("Reward amount must be non-negative");
+
+        RuleFor(x => x.ServiceType)
+            .IsInEnum()
+            .When(x => x.ServiceType.HasValue)
+            .WithMessage("Invalid service type");
+
+        RuleFor(x => x.Description)
+            .MaximumLength(200)
+            .When(x => !string.IsNullOrWhiteSpace(x.Description))
+            .WithMessage("Description cannot exceed 200 characters");
+
+        RuleFor(x => x)
+            .Must(x => x.RewardAmount.HasValue ||
+                x.ServiceType.HasValue ||
+                x.IsActive.HasValue ||
+                x.Description != null)
+            .WithMessage("At least one field must be provided for update");
     }
 }
 
@@ -56,7 +75,9 @@ public class UpdateRewardTierCommandHandler : IRequestHandler<UpdateRewardTierCo
         await _referralService.UpdateRewardTierAsync(
             request.TierId,
             request.RewardAmount,
-            request.IsActive);
+            request.ServiceType,
+            request.IsActive,
+            request.Description);
 
         return Unit.Value;
     }

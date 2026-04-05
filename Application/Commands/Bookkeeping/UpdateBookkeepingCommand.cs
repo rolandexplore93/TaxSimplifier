@@ -21,33 +21,25 @@ public class UpdateBookkeepingCommand : IRequest<BookkeepingResult>
     [JsonIgnore]
     public Guid Id { get; set; }
 
-    [JsonIgnore]
-    public BookkeepingType BookkeepingType { get; set; }
-
-    [Required]
     [MaxLength(50)]
-    public string Category { get; set; }
+    public string? Category { get; set; }
 
     [MaxLength(500)]
     public string? Description { get; set; }
 
-    [Required]
     [Range(0, double.MaxValue)]
-    public decimal SubtotalAmount { get; set; }
+    public decimal? SubtotalAmount { get; set; }
 
     [Range(0, double.MaxValue)]
-    public decimal VATAmount { get; set; }
+    public decimal? VATAmount { get; set; }
 
-    [Required]
     [Range(0, double.MaxValue)]
-    public decimal TotalAmount { get; set; }
+    public decimal? TotalAmount { get; set; }
 
-    [Required]
     [StringLength(3, MinimumLength = 3)]
-    public string Currency { get; set; } = "NGN";
+    public string? Currency { get; set; }
 
-    [Required]
-    public DateTime TransactionDate { get; set; }
+    public DateTime? TransactionDate { get; set; }
 
     [MaxLength(100)]
     public string? SourceOfIncome { get; set; }
@@ -73,46 +65,45 @@ public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkee
             .NotEmpty().WithMessage("Bookkeeping ID is required");
 
         RuleFor(x => x.Category)
-            .NotEmpty().WithMessage("Category is required")
-            .MaximumLength(50);
+            .MaximumLength(50)
+            .When(x => x.Category != null);
 
         RuleFor(x => x.Description)
-            .MaximumLength(500);
+            .MaximumLength(500)
+            .When(x => x.Description != null);
 
-        RuleFor(x => x.SubtotalAmount)
-            .GreaterThanOrEqualTo(0).WithMessage("Subtotal amount must be greater than or equal to 0");
+        // If any amount field is provided, all three must be provided
+        When(x => x.SubtotalAmount.HasValue || x.VATAmount.HasValue || x.TotalAmount.HasValue, () =>
+        {
+            RuleFor(x => x.SubtotalAmount)
+                .NotNull().WithMessage("SubtotalAmount is required when updating amounts")
+                .GreaterThanOrEqualTo(0).WithMessage("Subtotal amount must be >= 0");
 
-        RuleFor(x => x.VATAmount)
-            .GreaterThanOrEqualTo(0).WithMessage("VAT amount must be greater than or equal to 0");
+            RuleFor(x => x.VATAmount)
+                .NotNull().WithMessage("VATAmount is required when updating amounts")
+                .GreaterThanOrEqualTo(0).WithMessage("VAT amount must be >= 0");
 
-        RuleFor(x => x.TotalAmount)
-            .GreaterThanOrEqualTo(0).WithMessage("Total amount must be greater than or equal to 0");
+            RuleFor(x => x.TotalAmount)
+                .NotNull().WithMessage("TotalAmount is required when updating amounts")
+                .GreaterThanOrEqualTo(0).WithMessage("Total amount must be >= 0");
 
-        RuleFor(x => x)
-            .Must(x => x.TotalAmount == x.SubtotalAmount + x.VATAmount)
-            .WithMessage("Total amount must equal subtotal amount plus VAT amount");
+            RuleFor(x => x)
+                .Must(x => x.TotalAmount == x.SubtotalAmount + x.VATAmount)
+                .WithMessage("Total amount must equal subtotal amount plus VAT amount");
+        });
 
         RuleFor(x => x.Currency)
-            .NotEmpty().WithMessage("Currency is required")
             .Length(3).WithMessage("Currency code must be exactly 3 characters")
-            .Matches("^[A-Za-z]{3}$").WithMessage("Currency code must be 3 letters (e.g., NGN, USD, GBP)");
+            .Matches("^[A-Za-z]{3}$").WithMessage("Currency code must be 3 letters (e.g., NGN, USD, GBP)")
+            .When(x => x.Currency != null);
 
         RuleFor(x => x.TransactionDate)
-            .NotEmpty().WithMessage("Transaction date is required")
-            .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Transaction date cannot be in the future");
+            .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Transaction date cannot be in the future")
+            .When(x => x.TransactionDate.HasValue);
 
-        // For Expense: NumberOfItems, Items are required on update and must match
-        When(x => x.BookkeepingType == BookkeepingType.Expense, () =>
+        // Items validation when provided
+        When(x => x.Items != null && x.Items.Count > 0, () =>
         {
-            RuleFor(x => x.NumberOfItems)
-                .NotNull().WithMessage("Number of items is required for expense entries")
-                .GreaterThan(0).WithMessage("Number of items must be greater than 0");
-
-            RuleFor(x => x.Items)
-                .NotNull().WithMessage("Items are required for expense entries")
-                .Must(items => items != null && items.Count > 0)
-                .WithMessage("At least one item is required for expense entries");
-
             RuleForEach(x => x.Items).ChildRules(item =>
             {
                 item.RuleFor(i => i.ItemName)
@@ -124,14 +115,14 @@ public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkee
             });
 
             RuleFor(x => x)
-                .Must(x => x.Items != null && x.NumberOfItems == x.Items.Count)
-                .WithMessage("Number of items must match the count of items provided")
-                .When(x => x.Items != null && x.Items.Count > 0 && x.NumberOfItems.HasValue);
+                .Must(x => x.NumberOfItems == x.Items!.Count)
+                .When(x => x.NumberOfItems.HasValue)
+                .WithMessage("Number of items must match the count of items provided");
 
             RuleFor(x => x)
-                .Must(x => x.Items != null && x.SubtotalAmount == x.Items.Sum(i => i.Amount))
-                .WithMessage("Subtotal amount must equal the sum of all item amounts")
-                .When(x => x.Items != null && x.Items.Count > 0);
+                .Must(x => x.SubtotalAmount == x.Items!.Sum(i => i.Amount))
+                .When(x => x.SubtotalAmount.HasValue)
+                .WithMessage("Subtotal amount must equal the sum of all item amounts");
         });
 
         When(x => x.FileStream != null, () =>
@@ -216,44 +207,79 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
                 statusCode: StatusCodes.NotFound);
         }
 
-        var currencyCode = request.Currency.ToUpperInvariant();
-        bookkeeping.BookkeepingType = request.BookkeepingType;
-        bookkeeping.Category = request.Category.Trim();
-        bookkeeping.Description = request.Description?.Trim();
-        bookkeeping.NumberOfItems = request.NumberOfItems;
-        bookkeeping.SubtotalAmount = request.SubtotalAmount;
-        bookkeeping.VATAmount = request.VATAmount;
-        bookkeeping.TotalAmount = request.TotalAmount;
-        bookkeeping.Currency = currencyCode;
-        bookkeeping.TransactionDate = request.TransactionDate;
-        bookkeeping.SourceOfIncome = request.SourceOfIncome?.Trim();
-        bookkeeping.CountryOfIncomeSource = request.CountryOfIncomeSource?.Trim();
+        // Require new receipt when amounts change on a record that already has one
+        var isAmountChange = request.SubtotalAmount.HasValue || request.VATAmount.HasValue || request.TotalAmount.HasValue;
+        if (isAmountChange && bookkeeping.IsFileUploaded && request.FileStream == null)
+        {
+            throw new DomainException(
+                userMessage: "A new receipt is required when updating amounts on a record that already has a receipt",
+                logMessage: $"Amount change attempted on bookkeeping {request.Id} with existing receipt but no new file provided",
+                errorCode: ErrorCodes.ValidationFailed,
+                statusCode: StatusCodes.BadRequest);
+        }
+
+        // Update only provided fields
+        if (!string.IsNullOrWhiteSpace(request.Category))
+            bookkeeping.Category = request.Category.Trim();
+
+        if (request.Description != null)
+            bookkeeping.Description = string.IsNullOrWhiteSpace(request.Description) ? null : request.Description.Trim();
+
+        if (request.SubtotalAmount.HasValue)
+            bookkeeping.SubtotalAmount = request.SubtotalAmount.Value;
+
+        if (request.VATAmount.HasValue)
+            bookkeeping.VATAmount = request.VATAmount.Value;
+
+        if (request.TotalAmount.HasValue)
+            bookkeeping.TotalAmount = request.TotalAmount.Value;
+
+        var currencyChanged = !string.IsNullOrWhiteSpace(request.Currency);
+        if (currencyChanged)
+            bookkeeping.Currency = request.Currency!.ToUpperInvariant();
+
+        if (request.TransactionDate.HasValue)
+            bookkeeping.TransactionDate = request.TransactionDate.Value;
+
+        if (request.SourceOfIncome != null)
+            bookkeeping.SourceOfIncome = string.IsNullOrWhiteSpace(request.SourceOfIncome) ? null : request.SourceOfIncome.Trim();
+
+        if (request.CountryOfIncomeSource != null)
+            bookkeeping.CountryOfIncomeSource = string.IsNullOrWhiteSpace(request.CountryOfIncomeSource) ? null : request.CountryOfIncomeSource.Trim();
+
+        if (request.NumberOfItems.HasValue)
+            bookkeeping.NumberOfItems = request.NumberOfItems;
+
         bookkeeping.ModifiedAt = DateTime.UtcNow;
 
-        if (currencyCode != "NGN")
+        // Recalculate Naira equivalents if any financial field changed
+        if (isAmountChange || currencyChanged || request.TransactionDate.HasValue)
         {
-            var rate = await _exchangeRateService.GetApplicableRateAsync(currencyCode, request.TransactionDate, cancellationToken);
-
-            if (rate == null)
+            if (bookkeeping.Currency != "NGN")
             {
-                throw new DomainException(
-                    userMessage: $"CBN exchange rate for {currencyCode} is yet to be updated for today. Please contact support or try again later.",
-                    logMessage: $"Exchange rate not found for {currencyCode} on {request.TransactionDate:yyyy-MM-dd}",
-                    errorCode: ErrorCodes.ResourceNotFound,
-                    statusCode: StatusCodes.UnprocessableEntity);
-            }
+                var rate = await _exchangeRateService.GetApplicableRateAsync(bookkeeping.Currency, bookkeeping.TransactionDate, cancellationToken);
 
-            bookkeeping.ConversionRate = rate.CentralRate;
-            bookkeeping.SubtotalAmountNaira = request.SubtotalAmount * rate.CentralRate;
-            bookkeeping.VATAmountNaira = request.VATAmount * rate.CentralRate;
-            bookkeeping.TotalAmountNaira = request.TotalAmount * rate.CentralRate;
-        }
-        else
-        {
-            bookkeeping.ConversionRate = 1;
-            bookkeeping.SubtotalAmountNaira = request.SubtotalAmount;
-            bookkeeping.VATAmountNaira = request.VATAmount;
-            bookkeeping.TotalAmountNaira = request.TotalAmount;
+                if (rate == null)
+                {
+                    throw new DomainException(
+                        userMessage: $"CBN exchange rate for {bookkeeping.Currency} is not available. Please contact support or try again later.",
+                        logMessage: $"Exchange rate not found for {bookkeeping.Currency} on {bookkeeping.TransactionDate:yyyy-MM-dd}",
+                        errorCode: ErrorCodes.ResourceNotFound,
+                        statusCode: StatusCodes.UnprocessableEntity);
+                }
+
+                bookkeeping.ConversionRate = rate.CentralRate;
+                bookkeeping.SubtotalAmountNaira = bookkeeping.SubtotalAmount * rate.CentralRate;
+                bookkeeping.VATAmountNaira = bookkeeping.VATAmount * rate.CentralRate;
+                bookkeeping.TotalAmountNaira = bookkeeping.TotalAmount * rate.CentralRate;
+            }
+            else
+            {
+                bookkeeping.ConversionRate = 1;
+                bookkeeping.SubtotalAmountNaira = bookkeeping.SubtotalAmount;
+                bookkeeping.VATAmountNaira = bookkeeping.VATAmount;
+                bookkeeping.TotalAmountNaira = bookkeeping.TotalAmount;
+            }
         }
 
         // Handle items for Expense type - delete existing and create new

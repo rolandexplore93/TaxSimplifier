@@ -65,7 +65,7 @@ public class CouponCodeController : ControllerBase
     /// <summary>
     /// Update an existing coupon code
     /// </summary>
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     public async Task<ActionResult<BaseResponse<CouponCodeResult>>> UpdateCouponCode(
         Guid id,
         [FromBody] UpdateCouponCodeCommand command)

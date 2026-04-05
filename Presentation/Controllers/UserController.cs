@@ -72,7 +72,7 @@ public class UserController : ControllerBase
         return Ok(new BaseResponse<UserDto>(true, "User retrieved successfully", result));
     }
 
-    [HttpPut("{id}")]
+    [HttpPatch("{id}")]
     public async Task<ActionResult<BaseResponse<object>>> UpdateUser(
         Guid id,
         [FromBody] UpdateUserCommand command)

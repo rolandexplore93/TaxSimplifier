@@ -70,7 +70,7 @@ public class AdminController : ControllerBase
     /// <summary>
     /// Update a reward tier
     /// </summary>
-    [HttpPut("reward-tiers/{tierId}")]
+    [HttpPatch("reward-tiers/{tierId}")]
     public async Task<ActionResult<BaseResponse<object>>> UpdateRewardTier(
         Guid tierId,
         [FromBody] UpdateRewardTierCommand command)

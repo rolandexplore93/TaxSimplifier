@@ -19,17 +19,16 @@ public class UpdateExchangeRateCommand : IRequest<Unit>
     [JsonIgnore]
     public int Id { get; set; }
 
-    [Required]
-    [Range(0.000001, double.MaxValue)]
-    public decimal BuyingRate { get; set; }
+    [MaxLength(3)]
+    public string? CurrencyCode { get; set; }
 
-    [Required]
-    [Range(0.000001, double.MaxValue)]
-    public decimal CentralRate { get; set; }
+    public decimal? BuyingRate { get; set; }
 
-    [Required]
-    [Range(0.000001, double.MaxValue)]
-    public decimal SellingRate { get; set; }
+    public decimal? CentralRate { get; set; }
+
+    public decimal? SellingRate { get; set; }
+
+    public DateTime? RateDate { get; set; }
 
     [JsonIgnore]
     public Guid AdminUserId { get; set; }
@@ -42,18 +41,30 @@ public class UpdateExchangeRateCommandValidator : AbstractValidator<UpdateExchan
         RuleFor(x => x.Id)
             .GreaterThan(0).WithMessage("Exchange rate ID is required");
 
+        RuleFor(x => x.CurrencyCode)
+            .Length(3).WithMessage("Currency code must be exactly 3 characters")
+            .Matches(@"^[A-Z]+$").WithMessage("Currency code must contain only uppercase letters")
+            .When(x => !string.IsNullOrWhiteSpace(x.CurrencyCode));
+
         RuleFor(x => x.BuyingRate)
-            .GreaterThan(0).WithMessage("Buying rate must be greater than 0");
+            .GreaterThan(0).WithMessage("Buying rate must be greater than 0")
+            .When(x => x.BuyingRate.HasValue);
 
         RuleFor(x => x.CentralRate)
-            .GreaterThan(0).WithMessage("Central rate must be greater than 0");
+            .GreaterThan(0).WithMessage("Central rate must be greater than 0")
+            .When(x => x.CentralRate.HasValue);
 
         RuleFor(x => x.SellingRate)
-            .GreaterThan(0).WithMessage("Selling rate must be greater than 0");
+            .GreaterThan(0).WithMessage("Selling rate must be greater than 0")
+            .When(x => x.SellingRate.HasValue);
 
         RuleFor(x => x)
-            .Must(x => x.BuyingRate <= x.CentralRate && x.CentralRate <= x.SellingRate)
-            .WithMessage("Rates must follow: Buying Rate <= Central Rate <= Selling Rate");
+            .Must(x => !string.IsNullOrWhiteSpace(x.CurrencyCode) ||
+                x.BuyingRate.HasValue ||
+                x.CentralRate.HasValue ||
+                x.SellingRate.HasValue ||
+                x.RateDate.HasValue)
+            .WithMessage("At least one field must be provided for update");
     }
 }
 
@@ -93,16 +104,28 @@ public class UpdateExchangeRateCommandHandler : IRequestHandler<UpdateExchangeRa
 
         var oldCentralRate = exchangeRate.CentralRate;
 
-        exchangeRate.BuyingRate = request.BuyingRate;
-        exchangeRate.CentralRate = request.CentralRate;
-        exchangeRate.SellingRate = request.SellingRate;
+        if (!string.IsNullOrWhiteSpace(request.CurrencyCode)) exchangeRate.CurrencyCode = request.CurrencyCode.Trim().ToUpperInvariant();
+        if (request.BuyingRate.HasValue) exchangeRate.BuyingRate = request.BuyingRate.Value;
+        if (request.CentralRate.HasValue) exchangeRate.CentralRate = request.CentralRate.Value;
+        if (request.SellingRate.HasValue) exchangeRate.SellingRate = request.SellingRate.Value;
+        if (request.RateDate.HasValue) exchangeRate.RateDate = request.RateDate.Value;
+
+        // Validate rate ordering with effective values
+        if (exchangeRate.BuyingRate > exchangeRate.CentralRate || exchangeRate.CentralRate > exchangeRate.SellingRate)
+        {
+            throw new DomainException(
+                userMessage: "Rates must follow: Buying Rate <= Central Rate <= Selling Rate",
+                logMessage: $"Exchange rate update failed: Invalid rate ordering for {request.Id}",
+                errorCode: ErrorCodes.ValidationFailed,
+                statusCode: StatusCodes.BadRequest);
+        }
 
         await _exchangeRateRepository.UpdateAsync(exchangeRate);
 
         _exchangeRateService.InvalidateCache(exchangeRate.CurrencyCode);
 
         _logger.LogInfo("Exchange rate updated: {CurrencyCode} on {RateDate}, CentralRate changed from {OldRate} to {NewRate}",
-            exchangeRate.CurrencyCode, exchangeRate.RateDate, oldCentralRate, request.CentralRate);
+            exchangeRate.CurrencyCode, exchangeRate.RateDate, oldCentralRate, exchangeRate.CentralRate);
 
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.EXCHANGE_RATE_UPDATED,
