@@ -7,6 +7,7 @@ using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Infrastructure.Repositories;
 using Infrastructure.Services;
+using Infrastructure.Services.CloudStorage;
 using Infrastructure.Services.Email;
 using Infrastructure.Services.PaymentProviders;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -14,6 +15,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Resend;
 using System.Reflection;
@@ -118,7 +120,17 @@ public static class ConfigureServices
         services.AddScoped<IUserIdEncryptionService, UserIdEncryptionService>();
         services.AddScoped<IReferralService, ReferralService>();
         services.AddScoped<ISubscriptionService, SubscriptionService>();
-        services.AddScoped<ICloudStorageService, CloudinaryService>();
+        services.AddScoped<ICloudStorageService>(sp =>
+        {
+            var settings = sp.GetRequiredService<IOptions<CloudStorageSettings>>();
+            var logger = sp.GetRequiredService<ILoggerManager>();
+
+            return settings.Value.Provider switch
+            {
+                "GoogleCloudStorage" => new GoogleCloudStorageService(settings, logger),
+                _ => new CloudinaryService(settings, logger)
+            };
+        });
         services.AddScoped<IPaymentFulfillmentService, PaymentFulfillmentService>();
         services.AddScoped<IPaymentCalculationService, PaymentCalculationService>();
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
