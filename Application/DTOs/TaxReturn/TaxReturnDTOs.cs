@@ -121,7 +121,10 @@ public class BankStatementResult
 {
     public Guid Id { get; set; }
     public string FileName { get; set; }
-    public string FileUrl { get; set; }
+    public string? FileUrl { get; set; }
+    public string? FileContentBase64 { get; set; }
+    public string? ContentType { get; set; }
+    public string? DataUrl { get; set; }
     public string BankName { get; set; }
     public string? AccountNumber { get; set; }
     public string Month { get; set; }

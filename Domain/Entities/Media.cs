@@ -47,7 +47,9 @@ public class Media : BaseEntity<Guid>
     public string? StorageProvider { get; set; }
 
     /// <summary>
-    /// Public ID from cloud storage provider
+    /// Provider-agnostic storage object identifier.
+    /// Cloudinary: the public ID. GCS/S3: the object path within the bucket.
+    /// Used for deletion, signed URL generation, and all provider operations.
     /// </summary>
     public string? CloudPublicId { get; set; }
 

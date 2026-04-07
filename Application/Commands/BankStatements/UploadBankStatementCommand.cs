@@ -85,6 +85,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly ICloudStorageService _cloudStorageService;
+    private readonly IFileEncryptionService _fileEncryptionService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
@@ -94,6 +95,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         ITaxFilingCaseRepository taxFilingCaseRepository,
         ISubscriptionRepository subscriptionRepository,
         ICloudStorageService cloudStorageService,
+        IFileEncryptionService fileEncryptionService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
@@ -102,6 +104,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _subscriptionRepository = subscriptionRepository;
         _cloudStorageService = cloudStorageService;
+        _fileEncryptionService = fileEncryptionService;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
@@ -177,8 +180,9 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             taxFilingCase.TaxYear,
             request.TaxFilingCaseId);
 
+        var encryptedStream = await _fileEncryptionService.EncryptAsync(request.FileStream!);
         var uploadResult = await _cloudStorageService.UploadFileAsync(
-            request.FileStream!,
+            encryptedStream,
             request.FileName!,
             folderPath);
 

@@ -24,6 +24,18 @@ public class BookkeepingController : ControllerBase
         _mediator = mediator;
     }
 
+    /// <summary>
+    /// Get a bookkeeping record with receipts and associated bank statements
+    /// </summary>
+    [HttpGet("{id}")]
+    public async Task<ActionResult<BaseResponse<GetBookkeepingByIdResult>>> GetById(Guid id)
+    {
+        var query = new GetBookkeepingByIdQuery { Id = id };
+        var result = await _mediator.Send(query);
+
+        return Ok(new BaseResponse<GetBookkeepingByIdResult>(true, "Bookkeeping record retrieved successfully", result));
+    }
+
     /*
     /// <summary>
     /// Get all bookkeeping records for a tax filing case

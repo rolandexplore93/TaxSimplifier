@@ -117,7 +117,10 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
             if (r.IsFileUploaded)
             {
                 var media = await _mediaRepository.FirstOrDefaultAsync(m => m.BookkeepingId == r.Id, cancellationToken);
-                fileUrl = media?.FileUrl;
+                if (media != null)
+                {
+                    fileUrl = $"/api/files/media/{media.Id}";
+                }
             }
 
             bookkeepingResults.Add(new BookkeepingResult

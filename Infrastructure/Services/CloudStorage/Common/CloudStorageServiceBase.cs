@@ -12,6 +12,8 @@ namespace Infrastructure.Services.CloudStorage.Common;
 /// </summary>
 public abstract class CloudStorageServiceBase : ICloudStorageService
 {
+    private static readonly HttpClient s_httpClient = new();
+
     protected readonly CloudStorageSettings Settings;
     protected readonly ILoggerManager Logger;
 
@@ -31,7 +33,46 @@ public abstract class CloudStorageServiceBase : ICloudStorageService
     public abstract Task<string> GenerateDownloadUrlAsync(string cloudPublicId, int? expiryInMinutes = null);
     public abstract Task<SignedUploadUrl> GenerateUploadUrlAsync(string objectPath, string contentType, int? expiryInMinutes = null);
 
+    /// <summary>
+    /// Downloads a file from cloud storage. Default implementation uses a signed URL
+    /// with HTTP GET (suitable for Cloudinary). GCS overrides with native SDK call.
+    /// </summary>
+    public virtual async Task<FileDownloadResult> DownloadFileAsync(string cloudPublicId)
+    {
+        var signedUrl = await GenerateDownloadUrlAsync(cloudPublicId);
+        if (string.IsNullOrEmpty(signedUrl))
+            throw new InvalidOperationException($"Could not generate download URL for {cloudPublicId}");
+
+        var response = await s_httpClient.GetAsync(signedUrl);
+        response.EnsureSuccessStatusCode();
+
+        var stream = new MemoryStream();
+        await response.Content.CopyToAsync(stream);
+        stream.Position = 0;
+
+        var contentType = response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream";
+
+        return new FileDownloadResult
+        {
+            Content = stream,
+            ContentType = contentType
+        };
+    }
+
     // Shared implementations
+    public async Task<string> ResolveDownloadUrlAsync(string? cloudPublicId, string? storageProvider, string fileUrl)
+    {
+        if (!string.IsNullOrEmpty(cloudPublicId) &&
+            string.Equals(storageProvider, ProviderName, StringComparison.OrdinalIgnoreCase))
+        {
+            var signedUrl = await GenerateDownloadUrlAsync(cloudPublicId);
+            if (!string.IsNullOrEmpty(signedUrl))
+                return signedUrl;
+        }
+
+        return fileUrl;
+    }
+
     public string BuildBookkeepingProofPath(Guid userId, int taxYear, Guid taxFilingCaseId, Guid bookkeepingId)
     {
         return $"{Settings.Folder}/{userId}/{taxYear}-{taxFilingCaseId}/bk-{bookkeepingId}";

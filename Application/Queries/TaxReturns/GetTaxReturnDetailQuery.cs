@@ -5,6 +5,7 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Helpers;
 using FluentValidation;
@@ -152,6 +153,22 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         }
 
         var bankStatements = await _bankStatementRepository.GetByTaxFilingCaseIdAsync(request.TaxFilingCaseId);
+        var bankStatementResults = new List<BankStatementResult>();
+        foreach (var statement in bankStatements)
+        {
+            bankStatementResults.Add(new BankStatementResult
+            {
+                Id = statement.Id,
+                FileName = statement.FileName,
+                FileUrl = $"/api/files/bank-statement/{statement.Id}",
+                BankName = statement.BankName,
+                AccountNumber = statement.AccountNumber,
+                Month = statement.Month,
+                Year = statement.Year,
+                IsReconciled = statement.IsReconciled,
+                DateUploaded = statement.CreatedAt
+            });
+        }
 
         var summary = new BookkeepingSummary
         {
@@ -191,7 +208,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             BookkeepingSummary = summary,
             IncomeEntries = incomeEntries,
             ExpenseEntries = expenseEntries,
-            BankStatements = bankStatements.Select(MapToBankStatementResult).ToList(),
+            BankStatements = bankStatementResults,
             FeatureLimits = featureLimits
         };
 
@@ -229,12 +246,15 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             }
         }
 
-        // Get file URL if uploaded
+        // Get proxy download URL if file uploaded
         string? fileUrl = null;
         if (entry.IsFileUploaded)
         {
             var media = await _mediaRepository.FirstOrDefaultAsync(m => m.BookkeepingId == entry.Id, cancellationToken);
-            fileUrl = media?.FileUrl;
+            if (media != null)
+            {
+                fileUrl = $"/api/files/media/{media.Id}";
+            }
         }
 
         return new BookkeepingResult
@@ -265,25 +285,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         };
     }
 
-    private BankStatementResult MapToBankStatementResult(Domain.Entities.BankStatement statement)
-    {
-        return new BankStatementResult
-        {
-            Id = statement.Id,
-            FileName = statement.FileName,
-            FileUrl = statement.FileUrl,
-            BankName = statement.BankName,
-            AccountNumber = statement.AccountNumber,
-            Month = statement.Month,
-            Year = statement.Year,
-            IsReconciled = statement.IsReconciled,
-            DateUploaded = statement.CreatedAt
-        };
-    }
-
-    private async Task<FeatureLimitResult> GetFeatureLimitsAsync(
-        Guid subscriptionId,
-        BookkeepingSummary summary)
+    private async Task<FeatureLimitResult> GetFeatureLimitsAsync(Guid subscriptionId, BookkeepingSummary summary)
     {
         var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
             subscriptionId,

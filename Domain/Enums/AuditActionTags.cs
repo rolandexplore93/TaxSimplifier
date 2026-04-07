@@ -59,6 +59,8 @@ public static class AuditActionTags
     // Document Management
     public const string DOCUMENT_UPLOADED = "DOCUMENT_UPLOADED";
     public const string DOCUMENT_DELETED = "DOCUMENT_DELETED";
+    public const string FILE_DOWNLOAD_URL_GENERATED = "FILE_DOWNLOAD_URL_GENERATED";
+    public const string FILE_DOWNLOADED = "FILE_DOWNLOADED";
 
     // Payment & Financial
     public const string PAYMENT_INITIATED = "PAYMENT_INITIATED";

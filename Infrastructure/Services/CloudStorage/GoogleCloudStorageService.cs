@@ -123,6 +123,33 @@ public class GoogleCloudStorageService : CloudStorageServiceBase
         }
     }
 
+    public override async Task<FileDownloadResult> DownloadFileAsync(string cloudPublicId)
+    {
+        try
+        {
+            var stream = new MemoryStream();
+            await _storageClient.DownloadObjectAsync(
+                Settings.GoogleCloudStorage.BucketName,
+                cloudPublicId,
+                stream);
+            stream.Position = 0;
+
+            var extension = Path.GetExtension(cloudPublicId).ToLowerInvariant();
+            var contentType = GetContentType(extension);
+
+            return new FileDownloadResult
+            {
+                Content = stream,
+                ContentType = contentType
+            };
+        }
+        catch (Exception ex)
+        {
+            Logger.LogError("Error downloading file from GCS: {ObjectName}", ex, cloudPublicId);
+            throw;
+        }
+    }
+
     public override async Task<string> GenerateDownloadUrlAsync(string objectName, int? expiryInMinutes = null)
     {
         try

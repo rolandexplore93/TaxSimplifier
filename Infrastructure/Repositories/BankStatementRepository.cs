@@ -40,6 +40,18 @@ public class BankStatementRepository : RepositoryCrud<BankStatement, Guid>, IBan
                 && x.Year == year);
     }
 
+    public async Task<IEnumerable<BankStatement>> GetAllByTaxFilingCaseAndMonthYearAsync(Guid taxFilingCaseId, string month, int year)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .Where(x => x.TaxFilingCaseId == taxFilingCaseId
+                && x.Month == month
+                && x.Year == year)
+            .OrderBy(x => x.BankName)
+            .ThenBy(x => x.AccountNumber)
+            .ToListAsync();
+    }
+
     public async Task<BankStatement?> GetByTaxFilingCaseAccountAndMonthYearAsync(Guid taxFilingCaseId, string accountNumber, string month, int year)
     {
         return await _dbSet

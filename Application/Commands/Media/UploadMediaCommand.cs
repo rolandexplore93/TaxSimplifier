@@ -55,6 +55,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
     private readonly IBookkeepingRepository _bookkeepingRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ICloudStorageService _cloudStorageService;
+    private readonly IFileEncryptionService _fileEncryptionService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
     private readonly IAuditService _auditService;
@@ -64,6 +65,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         IBookkeepingRepository bookkeepingRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
         ICloudStorageService cloudStorageService,
+        IFileEncryptionService fileEncryptionService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
@@ -72,6 +74,7 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         _bookkeepingRepository = bookkeepingRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _cloudStorageService = cloudStorageService;
+        _fileEncryptionService = fileEncryptionService;
         _currentUserService = currentUserService;
         _logger = logger;
         _auditService = auditService;
@@ -114,7 +117,8 @@ public class UploadMediaCommandHandler : IRequestHandler<UploadMediaCommand, Upl
         }
 
         var folderPath = _cloudStorageService.BuildBookkeepingProofPath(userId, taxFilingCase.TaxYear, bookkeeping.TaxFilingCaseId, request.BookkeepingId);
-        var uploadResult = await _cloudStorageService.UploadFileAsync(request.FileStream, request.FileName, folderPath);
+        var encryptedStream = await _fileEncryptionService.EncryptAsync(request.FileStream);
+        var uploadResult = await _cloudStorageService.UploadFileAsync(encryptedStream, request.FileName, folderPath);
 
         if (!uploadResult.Success)
         {

@@ -10,6 +10,7 @@ using Infrastructure.Services;
 using Infrastructure.Services.CloudStorage;
 using Infrastructure.Services.Email;
 using Infrastructure.Services.PaymentProviders;
+using Infrastructure.Services.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -109,6 +110,7 @@ public static class ConfigureServices
         });
 
         services.AddSingleton<ILoggerManager, LoggerManager>();
+        services.AddSingleton<IFileEncryptionService, AesFileEncryptionService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IUserIdentityService, IdentityService>();
         services.AddScoped<IEmailService, EmailService>();

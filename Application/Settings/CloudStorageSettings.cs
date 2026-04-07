@@ -13,6 +13,13 @@ public class CloudStorageSettings
     public string[] AllowedFileTypes { get; set; } = [".jpg", ".jpeg", ".png", ".pdf", ".xlsx", ".xls", ".csv", ".docx", ".doc"];
     public int SignedUrlExpiryMinutes { get; set; } = 15;
 
+    /// <summary>
+    /// Base64-encoded 32-byte AES-256 key for application-level file encryption.
+    /// When set, files are encrypted before upload and decrypted on download.
+    /// Generate with: Convert.ToBase64String(RandomNumberGenerator.GetBytes(32))
+    /// </summary>
+    public string? FileEncryptionKey { get; set; }
+
     // Provider-specific
     public CloudinaryProviderSettings Cloudinary { get; set; } = new();
     public GcsProviderSettings GoogleCloudStorage { get; set; } = new();
