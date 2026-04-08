@@ -98,7 +98,8 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
         var accessToken = _tokenService.GenerateAccessToken(
             userDetails.UserId,
             userDetails.Email,
-            userDetails.Roles);
+            userDetails.Roles,
+            ipAddress);
 
         var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(
              userDetails.UserId,

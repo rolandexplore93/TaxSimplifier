@@ -107,10 +107,49 @@ public static class ConfigureServices
                 IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.Secret)),
                 ClockSkew = TimeSpan.Zero
             };
+
+            options.Events = new JwtBearerEvents
+            {
+                OnTokenValidated = context =>
+                {
+                    var blacklistService = context.HttpContext.RequestServices.GetRequiredService<ITokenBlacklistService>();
+                    var jti = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+
+                    // Check if token has been blacklisted (logout or IP mismatch)
+                    if (jti != null && blacklistService.IsBlacklisted(jti))
+                    {
+                        context.Fail("Token has been revoked");
+                        return Task.CompletedTask;
+                    }
+
+                    // Validate IP binding — reject if token is used from a different IP
+                    var tokenIp = context.Principal?.FindFirst("client_ip")?.Value;
+                    if (tokenIp != null)
+                    {
+                        var currentIp = context.HttpContext.Connection.RemoteIpAddress?.ToString();
+                        var forwardedFor = context.HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+                        if (!string.IsNullOrEmpty(forwardedFor))
+                            currentIp = forwardedFor;
+
+                        if (tokenIp != currentIp)
+                        {
+                            // Auto-blacklist the compromised token
+                            if (jti != null)
+                                blacklistService.BlacklistToken(jti, TimeSpan.FromMinutes(jwtSettings.AccessTokenExpirationMinutes));
+
+                            context.Fail("Token used from unauthorized IP address");
+                            return Task.CompletedTask;
+                        }
+                    }
+
+                    return Task.CompletedTask;
+                }
+            };
         });
 
         services.AddSingleton<ILoggerManager, LoggerManager>();
         services.AddSingleton<IFileEncryptionService, AesFileEncryptionService>();
+        services.AddSingleton<ITokenBlacklistService, TokenBlacklistService>();
         services.AddScoped<ITokenService, TokenService>();
         services.AddScoped<IUserIdentityService, IdentityService>();
         services.AddScoped<IEmailService, EmailService>();

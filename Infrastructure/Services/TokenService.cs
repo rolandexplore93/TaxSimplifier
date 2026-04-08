@@ -29,7 +29,7 @@ public class TokenService : ITokenService
         _roleManager = roleManager;
     }
 
-    public string GenerateAccessToken(Guid userId, string email, IEnumerable<string> roles)
+    public string GenerateAccessToken(Guid userId, string email, IEnumerable<string> roles, string? ipAddress = null)
     {
         var claims = new List<Claim>
         {
@@ -43,6 +43,12 @@ public class TokenService : ITokenService
         foreach (var role in roles)
         {
             claims.Add(new Claim(ClaimTypes.Role, role));
+        }
+
+        // Bind token to the client's IP address
+        if (!string.IsNullOrEmpty(ipAddress))
+        {
+            claims.Add(new Claim("client_ip", ipAddress));
         }
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_jwtSettings.Secret));

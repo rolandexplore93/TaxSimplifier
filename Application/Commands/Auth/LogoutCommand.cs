@@ -1,10 +1,12 @@
 using Application.Common.Logging;
 using Application.Interfaces;
+using Application.Settings;
 using Authorization.Behaviors;
 using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Options;
 using System.ComponentModel.DataAnnotations;
 
 namespace Application.Commands.Auth;
@@ -31,16 +33,26 @@ public class LogoutCommandValidator : AbstractValidator<LogoutCommand>
 public class LogoutCommandHandler : IRequestHandler<LogoutCommand, bool>
 {
     private readonly ITokenService _tokenService;
+    private readonly ITokenBlacklistService _tokenBlacklistService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
+    private readonly JwtSettings _jwtSettings;
 
-    public LogoutCommandHandler(ITokenService tokenService, ICurrentUserService currentUserService, ILoggerManager loggerManager, IAuditService auditService)
+    public LogoutCommandHandler(
+        ITokenService tokenService,
+        ITokenBlacklistService tokenBlacklistService,
+        ICurrentUserService currentUserService,
+        ILoggerManager loggerManager,
+        IAuditService auditService,
+        IOptions<JwtSettings> jwtSettings)
     {
         _tokenService = tokenService;
+        _tokenBlacklistService = tokenBlacklistService;
         _currentUserService = currentUserService;
         _loggerManager = loggerManager;
         _auditService = auditService;
+        _jwtSettings = jwtSettings.Value;
     }
 
     public async Task<bool> Handle(LogoutCommand request, CancellationToken cancellationToken)
@@ -51,6 +63,13 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, bool>
         try
         {
             var userId = await _tokenService.RevokeTokenAsync(request.RefreshToken, ipAddress, "User logout");
+
+            // Blacklist the current access token so it cannot be used even before expiry
+            if (!string.IsNullOrEmpty(userContext?.AccessTokenJti))
+            {
+                _tokenBlacklistService.BlacklistToken(userContext.AccessTokenJti, TimeSpan.FromMinutes(_jwtSettings.AccessTokenExpirationMinutes));
+            }
+
             _loggerManager.LogInfo("User logged out successfully from IP: {IpAddress}", ipAddress);
             await _auditService.LogWithPayloadAsync(
                     AuditActionTags.USER_LOGOUT,

@@ -4,7 +4,7 @@ namespace Application.Interfaces;
 
 public interface ITokenService
 {
-    string GenerateAccessToken(Guid userId, string email, IEnumerable<string> roles);
+    string GenerateAccessToken(Guid userId, string email, IEnumerable<string> roles, string? ipAddress = null);
     string GenerateRefreshToken();
     ClaimsPrincipal? GetPrincipalFromExpiredToken(string token);
     Task<string> CreateRefreshTokenAsync(Guid userId, string ipAddress);

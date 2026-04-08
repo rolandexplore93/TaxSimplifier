@@ -116,7 +116,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
         var accessToken = _tokenService.GenerateAccessToken(
             userDto.UserId,
             userDto.Email,
-            userDto.Roles);
+            userDto.Roles,
+            ipAddress);
 
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(
             userDto.UserId,

@@ -32,9 +32,6 @@ public class MediaFileResult
 {
     public Guid Id { get; set; }
     public string? OriginalFileName { get; set; }
-    public string? FileContentBase64 { get; set; }
-    public string? ContentType { get; set; }
-    public string? DataUrl { get; set; }
 }
 
 public class GetBookkeepingByIdQueryValidator : AbstractValidator<GetBookkeepingByIdQuery>
@@ -53,10 +50,7 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
     private readonly IMediaRepository _mediaRepository;
     private readonly IBankStatementRepository _bankStatementRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
-    private readonly ICloudStorageService _cloudStorageService;
-    private readonly IFileEncryptionService _fileEncryptionService;
     private readonly ICurrentUserService _currentUserService;
-    private readonly IAuditService _auditService;
     private readonly ILoggerManager _logger;
 
     public GetBookkeepingByIdQueryHandler(
@@ -65,10 +59,7 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
         IMediaRepository mediaRepository,
         IBankStatementRepository bankStatementRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
-        ICloudStorageService cloudStorageService,
-        IFileEncryptionService fileEncryptionService,
         ICurrentUserService currentUserService,
-        IAuditService auditService,
         ILoggerManager logger)
     {
         _bookkeepingRepository = bookkeepingRepository;
@@ -76,10 +67,7 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
         _mediaRepository = mediaRepository;
         _bankStatementRepository = bankStatementRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
-        _cloudStorageService = cloudStorageService;
-        _fileEncryptionService = fileEncryptionService;
         _currentUserService = currentUserService;
-        _auditService = auditService;
         _logger = logger;
     }
 
@@ -124,35 +112,13 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
         // (a) Build bookkeeping result with items
         var bookkeepingResult = await MapToBookkeepingResultAsync(bookkeeping, cancellationToken);
 
-        // (b) Get receipts/proof files with decrypted Base64 content
+        // (b) Get receipt metadata (actual file content served via FileDownloadController)
         var receipts = await GetReceiptsAsync(bookkeeping.Id);
 
-        // (c) Get bank statements for the bookkeeping's month/year with decrypted Base64 content
+        // (c) Get bank statement metadata for the bookkeeping's month/year
         var monthName = CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(bookkeeping.TransactionDate.Month);
         var year = bookkeeping.TransactionDate.Year;
         var bankStatements = await GetBankStatementsAsync(bookkeeping.TaxFilingCaseId, monthName, year);
-
-        // (d) Audit log file access with IP and user context
-        if (receipts.Count > 0 || bankStatements.Count > 0)
-        {
-            await _auditService.LogWithPayloadAsync(
-                AuditActionTags.FILE_DOWNLOADED,
-                userId,
-                userContext.Email,
-                userContext.Roles,
-                userContext.IpAddress,
-                userContext.UserAgent,
-                null,
-                new
-                {
-                    BookkeepingId = bookkeeping.Id,
-                    ReceiptCount = receipts.Count,
-                    BankStatementCount = bankStatements.Count,
-                    ReceiptIds = receipts.Select(r => r.Id).ToList(),
-                    BankStatementIds = bankStatements.Select(b => b.Id).ToList()
-                },
-                AuditSeverity.Information);
-        }
 
         _logger.LogInfo("Retrieved bookkeeping detail {BookkeepingId} with {ReceiptCount} receipts and {BankStatementCount} bank statements",
             request.Id, receipts.Count, bankStatements.Count);
@@ -215,62 +181,28 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
     private async Task<List<MediaFileResult>> GetReceiptsAsync(Guid bookkeepingId)
     {
         var mediaFiles = await _mediaRepository.GetByBookkeepingIdAsync(bookkeepingId);
-        var results = new List<MediaFileResult>();
 
-        foreach (var media in mediaFiles)
+        return mediaFiles.Select(media => new MediaFileResult
         {
-            var (fileContentBase64, contentType) = await DownloadAndDecryptFileAsync(media.CloudPublicId);
-
-            results.Add(new MediaFileResult
-            {
-                Id = media.Id,
-                OriginalFileName = media.OriginalFileName,
-                FileContentBase64 = fileContentBase64,
-                ContentType = contentType,
-                DataUrl = $"data:{contentType};base64,{fileContentBase64}"
-            });
-        }
-
-        return results;
+            Id = media.Id,
+            OriginalFileName = media.OriginalFileName
+        }).ToList();
     }
 
     private async Task<List<BankStatementResult>> GetBankStatementsAsync(Guid taxFilingCaseId, string month, int year)
     {
         var statements = await _bankStatementRepository.GetAllByTaxFilingCaseAndMonthYearAsync(taxFilingCaseId, month, year);
 
-        var results = new List<BankStatementResult>();
-
-        foreach (var statement in statements)
+        return statements.Select(statement => new BankStatementResult
         {
-            var (fileContentBase64, contentType) = await DownloadAndDecryptFileAsync(statement.CloudPublicId);
-
-            results.Add(new BankStatementResult
-            {
-                Id = statement.Id,
-                FileName = statement.FileName,
-                FileContentBase64 = fileContentBase64,
-                ContentType = contentType,
-                DataUrl = $"data:{contentType};base64,{fileContentBase64}",
-                BankName = statement.BankName,
-                AccountNumber = statement.AccountNumber,
-                Month = statement.Month,
-                Year = statement.Year,
-                IsReconciled = statement.IsReconciled,
-                DateUploaded = statement.CreatedAt
-            });
-        }
-
-        return results;
-    }
-
-    private async Task<(string fileContentBase64, string contentType)> DownloadAndDecryptFileAsync(string cloudPublicId)
-    {
-        var downloadResult = await _cloudStorageService.DownloadFileAsync(cloudPublicId);
-        var decryptedStream = await _fileEncryptionService.DecryptAsync(downloadResult.Content);
-
-        using var buffer = new MemoryStream();
-        await decryptedStream.CopyToAsync(buffer);
-
-        return (Convert.ToBase64String(buffer.ToArray()), downloadResult.ContentType);
+            Id = statement.Id,
+            FileName = statement.FileName,
+            BankName = statement.BankName,
+            AccountNumber = statement.AccountNumber,
+            Month = statement.Month,
+            Year = statement.Year,
+            IsReconciled = statement.IsReconciled,
+            DateUploaded = statement.CreatedAt
+        }).ToList();
     }
 }

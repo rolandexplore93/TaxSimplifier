@@ -91,7 +91,7 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         var userDto = await _userIdentityService.ConfirmUserEmailAsync(request.UnformattedUserId, request.Token);
 
         // Generate authentication tokens for auto-login
-        var accessToken = _tokenService.GenerateAccessToken(userDto.UserId, userDto.Email, userDto.Roles);
+        var accessToken = _tokenService.GenerateAccessToken(userDto.UserId, userDto.Email, userDto.Roles, ipAddress);
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(userDto.UserId, ipAddress ?? "unknown");
 
         // Generate referral code for the user

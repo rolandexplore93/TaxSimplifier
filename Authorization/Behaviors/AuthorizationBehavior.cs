@@ -161,4 +161,5 @@ public class UserContext
     public List<string> Roles { get; set; } = new();
     public string? IpAddress { get; set; }
     public string? UserAgent { get; set; }
+    public string? AccessTokenJti { get; set; }
 }

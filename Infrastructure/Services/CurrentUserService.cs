@@ -1,5 +1,6 @@
 using Authorization.Behaviors;
 using Microsoft.AspNetCore.Http;
+using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 
 namespace Infrastructure.Services;
@@ -36,6 +37,7 @@ public class CurrentUserService : ICurrentUserService
         var userId = httpContext.User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         var email = httpContext.User.FindFirst(ClaimTypes.Email)?.Value;
         var roles = httpContext.User.FindAll(ClaimTypes.Role).Select(c => c.Value).ToList();
+        var jti = httpContext.User.FindFirst(JwtRegisteredClaimNames.Jti)?.Value;
 
         var userContext = new UserContext
         {
@@ -43,7 +45,8 @@ public class CurrentUserService : ICurrentUserService
             Email = email,
             Roles = roles,
             IpAddress = ipAddress,
-            UserAgent = string.IsNullOrEmpty(userAgent) ? null : userAgent
+            UserAgent = string.IsNullOrEmpty(userAgent) ? null : userAgent,
+            AccessTokenJti = jti
         };
 
         return Task.FromResult<UserContext?>(userContext);

@@ -255,7 +255,7 @@ public class Program
             //app.UseMiddleware<InputSanitizationMiddleware>();
 
             app.UseAuthentication();
-            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings
+            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
             app.UseAuthorization();
 
             app.UseMiddleware<IpAddressMiddleware>();
