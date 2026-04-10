@@ -254,12 +254,15 @@ public class Program
             // Add Input Sanitization Middleware (before authentication)
             //app.UseMiddleware<InputSanitizationMiddleware>();
 
-            app.UseAuthentication();
-            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
-            app.UseAuthorization();
-
+            // Resolve client IP before anything else that depends on it
             app.UseMiddleware<IpAddressMiddleware>();
+
+            // Rate limit early to block abuse before authentication consumes server resources
             app.UseMiddleware<FixedWindowRateLimitingMiddleware>();
+
+            app.UseAuthentication();
+            //app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
+            app.UseAuthorization();
 
             app.MapControllers();
 

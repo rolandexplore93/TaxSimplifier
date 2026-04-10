@@ -17,6 +17,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Logging;
 using Microsoft.IdentityModel.Tokens;
 using Resend;
 using System.Reflection;
@@ -112,12 +113,17 @@ public static class ConfigureServices
             {
                 OnTokenValidated = context =>
                 {
+                    var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("JwtTokenValidation");
                     var blacklistService = context.HttpContext.RequestServices.GetRequiredService<ITokenBlacklistService>();
                     var jti = context.Principal?.FindFirst(System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames.Jti)?.Value;
+                    var userId = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
+                    var currentIp = context.HttpContext.Items["UserIP"]?.ToString();
 
                     // Check if token has been blacklisted (logout or IP mismatch)
                     if (jti != null && blacklistService.IsBlacklisted(jti))
                     {
+                        logger.LogWarning("Rejected blacklisted token. UserId: {UserId}, IP: {IP}, Path: {Path}", userId, currentIp, context.HttpContext.Request.Path);
+                        //logger.LogWarning("Rejected blacklisted token. UserId: {UserId}, JTI: {Jti}, IP: {IP}, Path: {Path}", userId, jti, currentIp, context.HttpContext.Request.Path);
                         context.Fail("Token has been revoked");
                         return Task.CompletedTask;
                     }
@@ -126,17 +132,9 @@ public static class ConfigureServices
                     var tokenIp = context.Principal?.FindFirst("client_ip")?.Value;
                     if (tokenIp != null)
                     {
-                        var currentIp = context.HttpContext.Connection.RemoteIpAddress?.ToString();
-                        var forwardedFor = context.HttpContext.Request.Headers["X-Forwarded-For"].FirstOrDefault();
-                        if (!string.IsNullOrEmpty(forwardedFor))
-                            currentIp = forwardedFor;
-
-                        if (tokenIp != currentIp)
+                        if (currentIp != null && tokenIp != currentIp)
                         {
-                            // Auto-blacklist the compromised token
-                            if (jti != null)
-                                blacklistService.BlacklistToken(jti, TimeSpan.FromMinutes(jwtSettings.AccessTokenExpirationMinutes));
-
+                            logger.LogWarning("IP mismatch detected. UserId: {UserId}, TokenIP: {TokenIP}, RequestIP: {RequestIP}, Path: {Path}", userId, tokenIp, currentIp, context.HttpContext.Request.Path);
                             context.Fail("Token used from unauthorized IP address");
                             return Task.CompletedTask;
                         }

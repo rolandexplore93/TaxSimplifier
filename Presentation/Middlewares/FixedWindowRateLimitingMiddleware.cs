@@ -29,9 +29,14 @@ public class FixedWindowRateLimitingMiddleware
             return;
         }
 
-        var ip = context.Connection.RemoteIpAddress?.ToString()
-                 ?? context.Request.Headers["X-Forwarded-For"].FirstOrDefault()
-                 ?? "unknown";
+        var ip = context.Items["UserIP"]?.ToString();
+        if (string.IsNullOrEmpty(ip))
+        {
+            _logger.LogWarning("Unable to resolve client IP for rate-limited path: {Path}", path);
+            context.Response.StatusCode = StatusCodes.Status400BadRequest;
+            await context.Response.WriteAsync("Unable to identify client.");
+            return;
+        }
 
         var cacheKey = $"rate-limit-{ip}-{path}";
 

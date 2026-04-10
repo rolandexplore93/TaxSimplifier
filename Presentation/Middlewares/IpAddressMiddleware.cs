@@ -12,10 +12,14 @@ public class IpAddressMiddleware(RequestDelegate _next)
         var correlationId = Guid.NewGuid().ToString();
         var ipAddress = context.Connection.RemoteIpAddress?.ToString();
 
-        // Check for X-Forwarded-For header if ip address is behind proxy
-        if (context.Request.Headers.ContainsKey("X-Forwarded-For"))
+        // Extract the original client IP from X-Forwarded-For header when behind a proxy.
+        // Format: "client_ip, proxy1_ip, proxy2_ip" — the leftmost entry is the real client.
+        var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (!string.IsNullOrEmpty(forwardedFor))
         {
-            ipAddress = context.Request.Headers["X-Forwarded-For"].FirstOrDefault() ?? ipAddress;
+            var firstIp = forwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0];
+            if (!string.IsNullOrEmpty(firstIp))
+                ipAddress = firstIp;
         }
         context.Items[IpKey] = ipAddress;
         context.Items[CorrelationKey] = correlationId;
