@@ -54,13 +54,13 @@ public class IdentityService : IUserIdentityService
         }
 
         var existingPhoneUser = _userManager.Users
-            .FirstOrDefault(u => u.PhoneNumber == request.PhoneNumber && u.CountryCode == request.CountryCode);
+            .FirstOrDefault(u => u.PhoneNumber == request.PhoneNumber);
 
         if (existingPhoneUser != null)
         {
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
-                logMessage: $"User registration failed. Phone: +{request.CountryCode}{request.PhoneNumber} already exists in the system",
+                logMessage: $"User registration failed. Phone: {request.PhoneNumber} already exists in the system",
                 errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
@@ -73,7 +73,6 @@ public class IdentityService : IUserIdentityService
             FirstName = request.FirstName,
             LastName = request.LastName,
             PhoneNumber = request.PhoneNumber,
-            CountryCode = request.CountryCode,
             TIN = null,
             EmailConfirmed = false,
             CreatedAt = DateTime.UtcNow,
@@ -144,6 +143,9 @@ public class IdentityService : IUserIdentityService
         var result = await _signInManager.PasswordSignInAsync(user, password, false, lockoutOnFailure: true);
         if (result.Succeeded)
         {
+            user.LastLoginAt = DateTime.UtcNow;
+            await _userManager.UpdateAsync(user);
+
             var roles = await _userManager.GetRolesAsync(user);
 
             return new UserDto
@@ -152,7 +154,7 @@ public class IdentityService : IUserIdentityService
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,
-                PhoneNumber = user.GetFullPhoneNumberWithPlus(),
+                PhoneNumber = user.PhoneNumber,
                 EmailConfirmed = user.EmailConfirmed,
                 PhoneNumberConfirmed = user.PhoneNumberConfirmed,
                 TwoFactorEnabled = user.TwoFactorEnabled,
@@ -160,8 +162,8 @@ public class IdentityService : IUserIdentityService
                 Roles = roles.ToList(),
                 CreatedAt = user.CreatedAt,
                 IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
-                TIN = user.TIN,
-                NIN = user.NIN
+                MemberSince = user.CreatedAt,
+                LastLogin = user.LastLoginAt
             };
         }
         if (result.RequiresTwoFactor)
@@ -222,7 +224,7 @@ public class IdentityService : IUserIdentityService
                     FirstName = user.FirstName,
                     LastName = user.LastName,
                     Email = user.Email,
-                    PhoneNumber = user.GetFullPhoneNumberWithPlus(),
+                    PhoneNumber = user.PhoneNumber,
                     EmailConfirmed = user.EmailConfirmed,
                     PhoneNumberConfirmed = user.PhoneNumberConfirmed,
                     TwoFactorEnabled = user.TwoFactorEnabled,
@@ -230,8 +232,8 @@ public class IdentityService : IUserIdentityService
                     Roles = roles.ToList(),
                     CreatedAt = user.CreatedAt,
                     IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
-                    TIN = user.TIN,
-                    NIN = user.NIN,
+                    MemberSince = user.CreatedAt,
+                    LastLogin = user.LastLoginAt,
                     ReferredBy = user.ReferredBy,
                     ReferralCode = user.ReferralCode
                 };
@@ -259,7 +261,7 @@ public class IdentityService : IUserIdentityService
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,
-                PhoneNumber = user.GetFullPhoneNumberWithPlus(),
+                PhoneNumber = user.PhoneNumber,
                 EmailConfirmed = true,
                 PhoneNumberConfirmed = user.PhoneNumberConfirmed,
                 TwoFactorEnabled = user.TwoFactorEnabled,
@@ -267,8 +269,8 @@ public class IdentityService : IUserIdentityService
                 Roles = roles2.ToList(),
                 CreatedAt = user.CreatedAt,
                 IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
-                TIN = user.TIN,
-                NIN = user.NIN,
+                MemberSince = user.CreatedAt,
+                LastLogin = user.LastLoginAt,
                 ReferredBy = user.ReferredBy,
                 ReferralCode = user.ReferralCode
             };
@@ -413,7 +415,7 @@ public class IdentityService : IUserIdentityService
             FirstName = user.FirstName,
             LastName = user.LastName,
             Email = user.Email,
-            PhoneNumber = user.GetFullPhoneNumberWithPlus(),
+            PhoneNumber = user.PhoneNumber,
             EmailConfirmed = user.EmailConfirmed,
             PhoneNumberConfirmed = user.PhoneNumberConfirmed,
             TwoFactorEnabled = user.TwoFactorEnabled,
@@ -421,41 +423,10 @@ public class IdentityService : IUserIdentityService
             Roles = roles.ToList(),
             CreatedAt = user.CreatedAt,
             IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
-            TIN = user.TIN,
-            NIN = user.NIN,
-            ReferredBy = user.ReferredBy,
-            ReferralCode = user.ReferralCode
+            MemberSince = user.CreatedAt,
+            LastLogin = user.LastLoginAt
         };
     }
-
-    //public async Task<UserDto?> GetUserByEmailAsync(string email)
-    //{
-    //    var user = await _userManager.FindByEmailAsync(email);
-    //    if (user == null)
-    //    {
-    //        return null;
-    //    }
-
-    //    var roles = await _userManager.GetRolesAsync(user);
-
-    //    return new UserDto
-    //    {
-    //        UserId = user.Id,
-    //        FirstName = user.FirstName,
-    //        LastName = user.LastName,
-    //        Email = user.Email,
-    //        PhoneNumber = user.GetFullPhoneNumberWithPlus(),
-    //        EmailConfirmed = user.EmailConfirmed,
-    //        PhoneNumberConfirmed = user.PhoneNumberConfirmed,
-    //        TwoFactorEnabled = user.TwoFactorEnabled,
-    //        FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
-    //        Roles = roles.ToList(),
-    //        CreatedAt = user.CreatedAt,
-    //        IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
-    //        TIN = user.TIN,
-    //        NIN = user.NIN
-    //    };
-    //}
 
     public async Task<IEnumerable<UserDto>> GetAllUsersAsync()
     {
@@ -473,7 +444,7 @@ public class IdentityService : IUserIdentityService
                 FirstName = user.FirstName,
                 LastName = user.LastName,
                 Email = user.Email,
-                PhoneNumber = user.GetFullPhoneNumberWithPlus(),
+                PhoneNumber = user.PhoneNumber,
                 EmailConfirmed = user.EmailConfirmed,
                 PhoneNumberConfirmed = user.PhoneNumberConfirmed,
                 TwoFactorEnabled = user.TwoFactorEnabled,
@@ -481,8 +452,8 @@ public class IdentityService : IUserIdentityService
                 Roles = roles.ToList(),
                 CreatedAt = user.CreatedAt,
                 IsActive = isActive,
-                TIN = user.TIN,
-                NIN = user.NIN
+                MemberSince = user.CreatedAt,
+                LastLogin = user.LastLoginAt
             });
         }
 
@@ -495,7 +466,6 @@ public class IdentityService : IUserIdentityService
         string firstName,
         string lastName,
         string phoneNumber,
-        string countryCode,
         string role,
         bool skipEmailConfirmation = false)
     {
@@ -519,13 +489,13 @@ public class IdentityService : IUserIdentityService
         }
 
         var existingPhoneUser = _userManager.Users
-            .FirstOrDefault(u => u.PhoneNumber == phoneNumber && u.CountryCode == countryCode);
+            .FirstOrDefault(u => u.PhoneNumber == phoneNumber);
 
         if (existingPhoneUser != null)
         {
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
-                logMessage: $"User creation failed. Phone: +{countryCode}{phoneNumber} already exists",
+                logMessage: $"User creation failed. Phone: {phoneNumber} already exists",
                 errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: 409);
         }
@@ -538,7 +508,6 @@ public class IdentityService : IUserIdentityService
             FirstName = firstName,
             LastName = lastName,
             PhoneNumber = phoneNumber,
-            CountryCode = countryCode,
             EmailConfirmed = skipEmailConfirmation,
             CreatedAt = DateTime.UtcNow
         };

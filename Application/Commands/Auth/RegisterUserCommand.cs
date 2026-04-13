@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Common.Validators;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Behaviors;
@@ -30,19 +31,11 @@ public class RegisterUserCommand : IRequest<RegisterUserResult>
     public string Email { get; set; }
 
     /// <summary>
-    /// Phone number WITHOUT country code or + prefix (e.g., "7012345678")
-    /// Frontend should strip country code before sending
+    /// Phone number in E.164 format (e.g., "+2347012345678", "+14155552671")
     /// </summary>
     [Required]
-    [MaxLength(13)]
+    [MaxLength(16)]
     public string PhoneNumber { get; set; }
-
-    /// <summary>
-    /// Numeric country calling code (e.g., "234" for Nigeria, "1" for USA, "44" for UK)
-    /// </summary>
-    [Required]
-    [MaxLength(3)]
-    public string CountryCode { get; set; }
 
     [Required]
     [MinLength(8, ErrorMessage = "Password must be at least 8 characters long")]
@@ -123,20 +116,7 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage("Email contains invalid characters");
 
         RuleFor(x => x.PhoneNumber)
-            .NotEmpty()
-            .WithMessage("Phone number is required")
-            .Matches(@"^\d+$")
-            .WithMessage("Phone number must contain only digits (no spaces, dashes, or + prefix)")
-            .MinimumLength(3)
-            .WithMessage("Phone number must be at least 3 digits")
-            .MaximumLength(13)
-            .WithMessage("Phone number must not exceed 13 digits");
-
-        RuleFor(x => x.CountryCode)
-            .NotEmpty()
-            .WithMessage("Country code is required")
-            .Matches(@"^\d{1,3}$")
-            .WithMessage("Country code must be 1-3 digits (e.g., 234 for Nigeria, 1 for USA, 44 for UK)");
+            .IsValidE164PhoneNumber();
 
         RuleFor(x => x.Password)
             .NotEmpty()
@@ -193,45 +173,7 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .When(x => !string.IsNullOrWhiteSpace(x.BusinessName));
     }
 
-    /// <summary>
-    /// Validates phone number format
-    /// Supports Nigerian local format (07037673423, 08012345678, 09087654321)
-    /// Supports Nigerian international format (+2347037673423, 2347037673423)
-    /// Supports other international formats (+1234567890, +447911123456)
-    /// </summary>
-    //private bool BeValidPhoneNumber(string? phoneNumber)
-    //{
-    //    if (string.IsNullOrWhiteSpace(phoneNumber))
-    //        return true;
-
-    //    // Remove spaces and dashes for validation
-    //    var cleaned = phoneNumber.Replace(" ", "").Replace("-", "");
-
-    //    // Nigerian local format (0[789]xxxxxxxxx) - 11 digits starting with 07, 08, or 09
-    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^0[789]\d{9}$"))
-    //        return true;
-
-    //    // Nigerian international format without + (234[789]xxxxxxxxx) - 13 digits
-    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^234[789]\d{9}$"))
-    //        return true;
-
-    //    // Nigerian international format with + (+234[789]xxxxxxxxx)
-    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+234[789]\d{9}$"))
-    //        return true;
-
-    //    // Other international formats (E.164 standard)
-    //    // Starts with + followed by 1-15 digits, first digit 1-9
-    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^\+[1-9]\d{1,14}$"))
-    //        return true;
-
-    //    // International format without + (loose validation for other countries)
-    //    // 10-15 digits, first digit 1-9
-    //    if (System.Text.RegularExpressions.Regex.IsMatch(cleaned, @"^[1-9]\d{9,14}$"))
-    //        return true;
-
-    //    return false;
-    //}
-}
+    }
 
 
 public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, RegisterUserResult>

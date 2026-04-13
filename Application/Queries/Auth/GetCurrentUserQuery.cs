@@ -31,17 +31,26 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
     private readonly IUserIdentityService _userIdentityService;
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly IServiceIntentRepository _serviceIntentRepository;
+    private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
+    private readonly ITaxFilingProfileDataRepository _taxFilingProfileDataRepository;
+    private readonly IFMTClassRepository _fmtClassRepository;
     private readonly ILoggerManager _loggerManager;
 
     public GetCurrentUserQueryHandler(
         IUserIdentityService userIdentityService,
         ISubscriptionRepository subscriptionRepository,
         IServiceIntentRepository serviceIntentRepository,
+        ITaxFilingCaseRepository taxFilingCaseRepository,
+        ITaxFilingProfileDataRepository taxFilingProfileDataRepository,
+        IFMTClassRepository fmtClassRepository,
         ILoggerManager loggerManager)
     {
         _userIdentityService = userIdentityService;
         _subscriptionRepository = subscriptionRepository;
         _serviceIntentRepository = serviceIntentRepository;
+        _taxFilingCaseRepository = taxFilingCaseRepository;
+        _taxFilingProfileDataRepository = taxFilingProfileDataRepository;
+        _fmtClassRepository = fmtClassRepository;
         _loggerManager = loggerManager;
     }
 
@@ -61,6 +70,41 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             if (pendingServiceIntent != null && pendingServiceIntent.Status == ServiceIntentStatus.Pending)
             {
                 userDto.PendingServiceIntentId = pendingServiceIntent.Id;
+            }
+
+            // Build tax profile info from TaxFilingCases + FMTClass + TaxFilingProfileData
+            var taxFilingCases = (await _taxFilingCaseRepository.GetByUserIdAsync(request.UserId)).ToList();
+
+            if (taxFilingCases.Count > 0)
+            {
+                var fmtClassIds = taxFilingCases.Select(c => c.FMTClassId).Distinct();
+                var fmtClasses = await _fmtClassRepository.GetByIdsAsync(fmtClassIds, cancellationToken);
+                var fmtClassDict = fmtClasses.ToDictionary(f => f.Id);
+
+                var caseIds = taxFilingCases.Select(c => c.Id).ToHashSet();
+                var profileDataList = await _taxFilingProfileDataRepository.FindAsync(
+                    p => caseIds.Contains(p.TaxFilingCaseId), cancellationToken);
+                var profileDataDict = profileDataList.ToDictionary(p => p.TaxFilingCaseId);
+
+                userDto.TaxProfileInfo = taxFilingCases.Select(c =>
+                {
+                    fmtClassDict.TryGetValue(c.FMTClassId, out var fmtClass);
+                    profileDataDict.TryGetValue(c.Id, out var profile);
+
+                    return new TaxProfileInfoDto
+                    {
+                        TaxFilingCaseId = c.Id,
+                        TaxCategoryName = fmtClass?.TaxCategoryName,
+                        InternalReferenceNo = c.InternalReferenceNo,
+                        NIN = profile?.NIN,
+                        CACRegistrationNo = profile?.CACRegistrationNo,
+                        TIN = profile?.TIN,
+                        Address = profile != null
+                            ? string.Join(", ", new[] { profile.Address, profile.City, profile.State, profile.Country, profile.ZipCode }
+                                .Where(s => !string.IsNullOrWhiteSpace(s)))
+                            : null
+                    };
+                }).ToList();
             }
         }
 

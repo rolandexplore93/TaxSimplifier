@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Common.Validators;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
@@ -28,7 +29,7 @@ public class UpdateUserCommand : IRequest<Unit>
     public string? LastName { get; set; }
 
     [Phone(ErrorMessage = "Invalid phone number format")]
-    [MaxLength(20)]
+    [MaxLength(16)]
     public string? PhoneNumber { get; set; }
 
     [EmailAddress(ErrorMessage = "Invalid email format")]
@@ -64,9 +65,8 @@ public class UpdateUserCommandValidator : AbstractValidator<UpdateUserCommand>
             .When(x => !string.IsNullOrWhiteSpace(x.LastName));
 
         RuleFor(x => x.PhoneNumber)
-            .Matches(@"^\+?[1-9]\d{1,14}$")
-            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber))
-            .WithMessage("Phone number must be in valid international format");
+            .IsValidOptionalE164PhoneNumber()
+            .When(x => !string.IsNullOrWhiteSpace(x.PhoneNumber));
 
         RuleFor(x => x.Email)
             .EmailAddress()

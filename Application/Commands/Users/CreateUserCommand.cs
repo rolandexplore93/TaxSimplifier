@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.Common.Validators;
 using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
@@ -36,12 +37,8 @@ public class CreateUserCommand : IRequest<CreateUserResult>
     public string LastName { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Phone number is required")]
-    [MaxLength(20)]
+    [MaxLength(16)]
     public string? PhoneNumber { get; set; }
-
-    [Required(ErrorMessage = "Country code is required")]
-    [MaxLength(5)]
-    public string? CountryCode { get; set; }
 
     /// <summary>
     /// Admin role cannot be assigned through this endpoint.
@@ -106,18 +103,7 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
             .MaximumLength(100);
 
         RuleFor(x => x.PhoneNumber)
-            .NotEmpty()
-            .WithMessage("Phone number is required")
-            .Matches(@"^\d+$")
-            .WithMessage("Phone number must contain only digits")
-            .MinimumLength(7)
-            .MaximumLength(15);
-
-        RuleFor(x => x.CountryCode)
-            .NotEmpty()
-            .WithMessage("Country code is required")
-            .Matches(@"^\d{1,4}$")
-            .WithMessage("Country code must be 1-4 digits");
+            .IsValidE164PhoneNumber();
 
         RuleFor(x => x.Role)
             .IsInEnum()
@@ -173,7 +159,6 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             request.FirstName,
             request.LastName,
             request.PhoneNumber,
-            request.CountryCode,
             roleString,
             request.SkipEmailConfirmation
         );
