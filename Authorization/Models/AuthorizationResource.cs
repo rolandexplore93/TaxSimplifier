@@ -19,10 +19,14 @@ public enum AuthorizationResource
     Documents = 80,
     BankStatements = 81,
 
+    // Entitlements
+    FeatureEntitlements = 90,
+
     // Financial
     Payments = 100,
     ServiceIntents = 101,
     CouponCodes = 102,
     Referrals = 103,
     ExchangeRates = 104
+
 }

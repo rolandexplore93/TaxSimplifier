@@ -16,9 +16,9 @@ public class FreeTrialFeatureConfiguration
        new FreeTrialFeature
        {
             FeatureKey = FeatureKey.BankStatementUpload,
-            IsEnabled = false,
-            UsageLimit = null,
-            Description = "Bank statement upload is not allowed in free trial"
+            IsEnabled = true,
+            UsageLimit = 5,
+            Description = "Upload up to 5 bank statements in free trial"
        },
        new FreeTrialFeature
         {

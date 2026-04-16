@@ -31,6 +31,7 @@ public class DeleteBankStatementCommandValidator : AbstractValidator<DeleteBankS
 public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankStatementCommand, Unit>
 {
     private readonly IBankStatementRepository _bankStatementRepository;
+    private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
     private readonly ICloudStorageService _cloudStorageService;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
@@ -38,12 +39,14 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
 
     public DeleteBankStatementCommandHandler(
         IBankStatementRepository bankStatementRepository,
+        IFeatureEntitlementRepository featureEntitlementRepository,
         ICloudStorageService cloudStorageService,
         ICurrentUserService currentUserService,
         ILoggerManager logger,
         IAuditService auditService)
     {
         _bankStatementRepository = bankStatementRepository;
+        _featureEntitlementRepository = featureEntitlementRepository;
         _cloudStorageService = cloudStorageService;
         _currentUserService = currentUserService;
         _logger = logger;
@@ -87,6 +90,15 @@ public class DeleteBankStatementCommandHandler : IRequestHandler<DeleteBankState
         }
 
         await _bankStatementRepository.DeleteAsync(bankStatement);
+
+        var entitlement = await _featureEntitlementRepository.GetByTaxFilingCaseAndFeatureTrackedAsync(bankStatement.TaxFilingCaseId, FeatureKey.BankStatementUpload, cancellationToken);
+        if (entitlement != null && entitlement.UsedCount > 0)
+        {
+            entitlement.UsedCount--;
+            entitlement.UpdatedAt = DateTime.UtcNow;
+            await _featureEntitlementRepository.UpdateAsync(entitlement);
+        }
+
         _logger.LogInfo("Bank statement deleted: {Id} for {Month}/{Year}", bankStatement.Id, bankStatement.Month, bankStatement.Year);
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.BANK_STATEMENT_DELETED,

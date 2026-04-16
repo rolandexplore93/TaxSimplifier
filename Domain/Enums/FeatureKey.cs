@@ -14,7 +14,7 @@ public enum FeatureKey
     //Extra = 10,
     //VATRecordsDisplay = 13,
     BookkeepingUpload = 11, // allowed 10 entries in free trial
-    BankStatementUpload = 12, // disallowed in free trial
+    BankStatementUpload = 12, // allowed 5 uploads in free trial
     ExportFinancialReport = 13 // disallowed in free trial
 
 

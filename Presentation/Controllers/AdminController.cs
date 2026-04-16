@@ -1,3 +1,4 @@
+using Application.Commands.FeatureEntitlements;
 using Application.Commands.Payments;
 using Application.Commands.Referrals;
 using Application.Common.Logging;
@@ -161,4 +162,32 @@ public class AdminController : ControllerBase
     //        return StatusCode(500, new BaseResponse<GetReferralAccountBalanceResult>(false, "An error occurred", null));
     //    }
     //}
+
+    /// <summary>
+    /// Bulk update feature entitlement usage limit for all entitlements matching a feature key and plan type
+    /// </summary>
+    [HttpPatch("feature-entitlements/bulk-update-limit")]
+    public async Task<ActionResult<BaseResponse<UpdateFeatureEntitlementLimitBulkResult>>> BulkUpdateFeatureEntitlementLimit([FromBody] UpdateFeatureEntitlementLimitBulkCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(new BaseResponse<UpdateFeatureEntitlementLimitBulkResult>(true, $"Updated {result.UpdatedCount} entitlements", result));
+    }
+
+    /// <summary>
+    /// Update feature entitlement usage limit for a specific tax profile
+    /// </summary>
+    [HttpPatch("feature-entitlements/{taxFilingCaseId}")]
+    public async Task<ActionResult<BaseResponse<object>>> UpdateTaxProfileFeatureEntitlement(Guid taxFilingCaseId, [FromBody] UpdateTaxProfileFeatureEntitlementCommand command)
+    {
+        command.TaxFilingCaseId = taxFilingCaseId;
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Feature entitlement updated successfully", null));
+    }
+
+    [HttpPost("feature-entitlements/backfill-tax-filing-case")]
+    public async Task<ActionResult<BaseResponse<BackfillEntitlementTaxFilingCaseResult>>> BackfillEntitlementTaxFilingCase()
+    {
+        var result = await _mediator.Send(new BackfillEntitlementTaxFilingCaseCommand());
+        return Ok(new BaseResponse<BackfillEntitlementTaxFilingCaseResult>(true, $"Backfill completed: {result.UpdatedCount} updated, {result.SkippedCount} skipped", result));
+    }
 }

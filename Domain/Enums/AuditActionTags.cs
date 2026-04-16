@@ -36,17 +36,17 @@ public static class AuditActionTags
     public const string BANK_STATEMENT_UPLOADED = "BANK_STATEMENT_UPLOADED";
     public const string BANK_STATEMENT_DELETED = "BANK_STATEMENT_DELETED";
 
-    // Exchange Rate Management (Admin)
+    // Exchange Rate Management (internal)
     public const string EXCHANGE_RATE_ADDED = "EXCHANGE_RATE_ADDED";
     public const string EXCHANGE_RATE_UPDATED = "EXCHANGE_RATE_UPDATED";
     public const string EXCHANGE_RATES_BULK_ADDED = "EXCHANGE_RATES_BULK_ADDED";
 
-    // Tax Category Management (Admin)
+    // Tax Category Management (internal)
     public const string TAX_CATEGORY_CREATED = "TAX_CATEGORY_CREATED";
     public const string TAX_CATEGORY_UPDATED = "TAX_CATEGORY_UPDATED";
     public const string TAX_CATEGORY_DELETED = "TAX_CATEGORY_DELETED";
 
-    // FMT Class Management (Admin)
+    // FMT Class Management (internal)
     public const string FMT_CLASS_CREATED = "FMT_CLASS_CREATED";
     public const string FMT_CLASS_UPDATED = "FMT_CLASS_UPDATED";
     public const string FMT_CLASS_DELETED = "FMT_CLASS_DELETED";
@@ -70,4 +70,9 @@ public static class AuditActionTags
 
     // Referral & Withdrawals
     public const string REFERRAL_WITHDRAWAL_REQUESTED = "REFERRAL_WITHDRAWAL_REQUESTED";
+
+    // Feature Entitlement Management (internal)
+    public const string FEATURE_ENTITLEMENT_LIMIT_UPDATED = "FEATURE_ENTITLEMENT_LIMIT_UPDATED";
+    public const string FEATURE_ENTITLEMENT_LIMIT_BULK_UPDATED = "FEATURE_ENTITLEMENT_LIMIT_BULK_UPDATED";
+    public const string FEATURE_ENTITLEMENT_BACKFILL_COMPLETED = "FEATURE_ENTITLEMENT_BACKFILL_COMPLETED";
 }

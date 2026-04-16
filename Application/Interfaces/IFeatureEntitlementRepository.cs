@@ -7,4 +7,6 @@ public interface IFeatureEntitlementRepository : IRepositoryCrud<FeatureEntitlem
 {
     Task<IEnumerable<FeatureEntitlement>> GetBySubscriptionIdAsync(Guid subscriptionId);
     Task<FeatureEntitlement?> GetBySubscriptionAndFeatureAsync(Guid subscriptionId, FeatureKey featureKey);
+    Task<FeatureEntitlement?> GetByTaxFilingCaseAndFeatureTrackedAsync(Guid taxFilingCaseId, FeatureKey featureKey, CancellationToken cancellationToken = default);
+    Task<IEnumerable<FeatureEntitlement>> GetByFeatureKeyAndPlanTypeTrackedAsync(FeatureKey featureKey, PlanType planType, CancellationToken cancellationToken = default);
 }

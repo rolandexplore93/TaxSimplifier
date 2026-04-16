@@ -18,6 +18,9 @@ public class FeatureEntitlementConfiguration : IEntityTypeConfiguration<FeatureE
         builder.Property(x => x.SubscriptionId)
             .IsRequired();
 
+        builder.Property(x => x.TaxFilingCaseId)
+            .IsRequired(false);
+
         builder.Property(x => x.FeatureKey)
             .IsRequired()
             .HasConversion<string>()
@@ -52,6 +55,10 @@ public class FeatureEntitlementConfiguration : IEntityTypeConfiguration<FeatureE
         builder.HasIndex(x => x.SubscriptionId)
             .HasDatabaseName("IX_FeatureEntitlements_SubscriptionId");
 
+        builder.HasIndex(x => x.TaxFilingCaseId)
+            .HasDatabaseName("IX_FeatureEntitlements_TaxFilingCaseId")
+            .HasFilter("[TaxFilingCaseId] IS NOT NULL");
+
         builder.HasIndex(x => x.FeatureKey)
             .HasDatabaseName("IX_FeatureEntitlements_FeatureKey");
 
@@ -73,5 +80,6 @@ public class FeatureEntitlementConfiguration : IEntityTypeConfiguration<FeatureE
         // Ignore navigation properties
         builder.Ignore(x => x.User);
         builder.Ignore(x => x.Subscription);
+        builder.Ignore(x => x.TaxFilingCase);
     }
 }

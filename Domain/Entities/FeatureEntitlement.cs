@@ -20,6 +20,11 @@ public class FeatureEntitlement : BaseEntity<Guid>
     public Guid SubscriptionId { get; set; }
 
     /// <summary>
+    /// Tax filing case this entitlement applies to (operational context)
+    /// </summary>
+    public Guid? TaxFilingCaseId { get; set; }
+
+    /// <summary>
     /// Feature identifier
     /// </summary>
     public FeatureKey FeatureKey { get; set; }
@@ -68,4 +73,9 @@ public class FeatureEntitlement : BaseEntity<Guid>
     /// Navigation property to Subscription
     /// </summary>
     public virtual Subscription? Subscription { get; set; }
+
+    /// <summary>
+    /// Navigation property to TaxFilingCase
+    /// </summary>
+    public virtual TaxFilingCase? TaxFilingCase { get; set; }
 }

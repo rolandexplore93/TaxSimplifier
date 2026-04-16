@@ -614,6 +614,9 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("SubscriptionId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("TaxFilingCaseId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<DateTime?>("UpdatedAt")
                         .HasColumnType("datetime2");
 
@@ -642,6 +645,10 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("SubscriptionId")
                         .HasDatabaseName("IX_FeatureEntitlements_SubscriptionId");
+
+                    b.HasIndex("TaxFilingCaseId")
+                        .HasDatabaseName("IX_FeatureEntitlements_TaxFilingCaseId")
+                        .HasFilter("[TaxFilingCaseId] IS NOT NULL");
 
                     b.HasIndex("UserId")
                         .HasDatabaseName("IX_FeatureEntitlements_UserId");

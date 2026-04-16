@@ -99,7 +99,11 @@ public static class RolePermissions
 
                 // Payments
                  new(AuthorizationMethod.Read, AuthorizationResource.Payments),
-                new(AuthorizationMethod.Write, AuthorizationResource.Payments)
+                new(AuthorizationMethod.Write, AuthorizationResource.Payments),
+
+                // Feature Entitlements
+                new(AuthorizationMethod.Read, AuthorizationResource.FeatureEntitlements),
+                new(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements)
             }
         },
 

@@ -83,7 +83,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
 {
     private readonly IBankStatementRepository _bankStatementRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
-    private readonly ISubscriptionRepository _subscriptionRepository;
+    private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
     private readonly ICloudStorageService _cloudStorageService;
     private readonly IFileEncryptionService _fileEncryptionService;
     private readonly ICurrentUserService _currentUserService;
@@ -93,7 +93,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     public UploadBankStatementCommandHandler(
         IBankStatementRepository bankStatementRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
-        ISubscriptionRepository subscriptionRepository,
+        IFeatureEntitlementRepository featureEntitlementRepository,
         ICloudStorageService cloudStorageService,
         IFileEncryptionService fileEncryptionService,
         ICurrentUserService currentUserService,
@@ -102,7 +102,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     {
         _bankStatementRepository = bankStatementRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
-        _subscriptionRepository = subscriptionRepository;
+        _featureEntitlementRepository = featureEntitlementRepository;
         _cloudStorageService = cloudStorageService;
         _fileEncryptionService = fileEncryptionService;
         _currentUserService = currentUserService;
@@ -137,22 +137,23 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 statusCode: StatusCodes.Forbidden);
         }
 
-        // Check if subscription is on free trial - bank statement upload not allowed
-        var subscription = await _subscriptionRepository.GetByIdAsync(taxFilingCase.SubscriptionId);
-        if (subscription == null)
+        // Validate feature entitlement for bank statement upload
+        var entitlement = await _featureEntitlementRepository.GetByTaxFilingCaseAndFeatureTrackedAsync(request.TaxFilingCaseId, FeatureKey.BankStatementUpload, cancellationToken);
+        if (entitlement == null || !entitlement.IsEnabled)
         {
             throw new DomainException(
-                userMessage: UserMessages.SubscriptionNotFound,
-                logMessage: $"Subscription {taxFilingCase.SubscriptionId} not found",
-                errorCode: ErrorCodes.ResourceNotFound,
-                statusCode: StatusCodes.NotFound);
+                userMessage: "Bank statement upload is not available on your current plan. Please upgrade your plan to upload bank statements.",
+                logMessage: $"User {userId} does not have BankStatementUpload entitlement for TaxFilingCase {request.TaxFilingCaseId}",
+                errorCode: ErrorCodes.FeatureNotEntitled,
+                statusCode: StatusCodes.Forbidden);
         }
-        if (subscription.PlanType == PlanType.FreeTrial)
+
+        if (entitlement.UsageLimit.HasValue && entitlement.UsedCount >= entitlement.UsageLimit.Value)
         {
             throw new DomainException(
-                userMessage: "Bank statement upload is not available on free trial. Please upgrade your plan to upload bank statements.",
-                logMessage: $"User {userId} attempted to upload bank statement on free trial for TaxFilingCase {request.TaxFilingCaseId}",
-                errorCode: ErrorCodes.FreeTrialRestriction,
+                userMessage: $"You have reached your bank statement upload limit of {entitlement.UsageLimit.Value} for your current plan. Please upgrade to upload more bank statements.",
+                logMessage: $"User {userId} exceeded bank statement upload limit: {entitlement.UsedCount}/{entitlement.UsageLimit.Value} for TaxFilingCase {request.TaxFilingCaseId}",
+                errorCode: ErrorCodes.UploadLimitExceeded,
                 statusCode: StatusCodes.Forbidden);
         }
 
@@ -233,6 +234,10 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         };
 
         await _bankStatementRepository.CreateAsync(bankStatement);
+
+        entitlement.UsedCount++;
+        entitlement.UpdatedAt = DateTime.UtcNow;
+        await _featureEntitlementRepository.UpdateAsync(entitlement);
 
         _logger.LogInfo("Bank statement uploaded: {Id} for {BankName} Account {AccountNumber}, {Month}/{Year}", bankStatement.Id, request.BankName, request.AccountNumber, monthName, request.Year);
 

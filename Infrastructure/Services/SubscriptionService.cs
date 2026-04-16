@@ -114,6 +114,7 @@ public class SubscriptionService : ISubscriptionService
                 Id = UUID.CreateVersion7(),
                 UserId = userId,
                 SubscriptionId = subscription.Id,
+                TaxFilingCaseId = taxFilingCase.Id,
                 FeatureKey = feature.FeatureKey,
                 IsEnabled = feature.IsEnabled,
                 UsageLimit = feature.UsageLimit,
