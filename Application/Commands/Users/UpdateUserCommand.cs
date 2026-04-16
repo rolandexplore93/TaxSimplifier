@@ -17,6 +17,8 @@ namespace Application.Commands.Users;
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class UpdateUserCommand : IRequest<Unit>
 {
+    //public UpdateUserCommand() { }
+
     [JsonIgnore]
     public Guid UserId { get; set; }
 

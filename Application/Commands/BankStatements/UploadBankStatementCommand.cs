@@ -128,7 +128,6 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
-
         if (taxFilingCase.UserId != userId)
         {
             throw new DomainException(
@@ -148,7 +147,6 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: StatusCodes.NotFound);
         }
-
         if (subscription.PlanType == PlanType.FreeTrial)
         {
             throw new DomainException(
@@ -158,34 +156,52 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
                 statusCode: StatusCodes.Forbidden);
         }
 
-        // Check if statement with same account number already exists for this month/year
+        // Validate: user must not upload for current or future months.
+        // A month's statement can only be uploaded after that month has fully concluded.
         var monthName = request.Month.ToString();
-        var existing = await _bankStatementRepository.GetByTaxFilingCaseAccountAndMonthYearAsync(
-            request.TaxFilingCaseId,
-            request.AccountNumber.Trim(),
-            monthName,
-            request.Year);
+        var now = DateTime.UtcNow;
+        var requestedMonthInt = (int)request.Month;
 
+        if (request.Year > now.Year)
+        {
+            throw new DomainException(
+                userMessage: $"You cannot upload bank statements for a future year ({request.Year}). Please wait until the month has concluded.",
+                logMessage: $"User {userId} attempted to upload bank statement for future year {request.Year}",
+                errorCode: ErrorCodes.InvalidOperation,
+                statusCode: StatusCodes.BadRequest);
+        }
+        if (request.Year == now.Year && requestedMonthInt >= now.Month)
+        {
+            throw new DomainException(
+                userMessage: $"{monthName} {request.Year} has not concluded yet. You can only upload bank statements for completed months.",
+                logMessage: $"User {userId} attempted to upload bank statement for current/future month {monthName}/{request.Year}",
+                errorCode: ErrorCodes.InvalidOperation,
+                statusCode: StatusCodes.BadRequest);
+        }
+        // Validate: the requested month/year must fall within the tax filing case's tax year
+        if (request.Year != taxFilingCase.TaxYear)
+        {
+            throw new DomainException(
+                userMessage: $"Bank statements must match the tax year ({taxFilingCase.TaxYear}) of this tax filing case.",
+                logMessage: $"User {userId} attempted to upload bank statement for year {request.Year} on TaxFilingCase {request.TaxFilingCaseId} with TaxYear {taxFilingCase.TaxYear}",
+                errorCode: ErrorCodes.InvalidOperation,
+                statusCode: StatusCodes.BadRequest);
+        }
+
+        // Check for duplicate: same BankName + AccountNumber + Month + Year
+        var existing = await _bankStatementRepository.GetByTaxFilingCaseBankAccountAndMonthYearAsync(request.TaxFilingCaseId, request.BankName.Trim(), request.AccountNumber.Trim(), monthName, request.Year);
         if (existing != null)
         {
             throw new DomainException(
-                userMessage: $"You have previously uploaded this bank statement for {monthName}. If this statement is wrong, please email us asap.",
-                logMessage: $"Duplicate bank statement upload attempt for Account {request.AccountNumber}, {monthName}/{request.Year}",
+                userMessage: $"A bank statement for {request.BankName} (Account: {request.AccountNumber}) has already been uploaded for {monthName} {request.Year}. If this statement is wrong, please email us asap.",
+                logMessage: $"Duplicate bank statement upload attempt for {request.BankName} Account {request.AccountNumber}, {monthName}/{request.Year}",
                 errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 
-        var folderPath = _cloudStorageService.BuildBankStatementPath(
-            userId,
-            taxFilingCase.TaxYear,
-            request.TaxFilingCaseId);
-
+        var folderPath = _cloudStorageService.BuildBankStatementPath(userId, taxFilingCase.TaxYear, request.TaxFilingCaseId);
         var encryptedStream = await _fileEncryptionService.EncryptAsync(request.FileStream!);
-        var uploadResult = await _cloudStorageService.UploadFileAsync(
-            encryptedStream,
-            request.FileName!,
-            folderPath);
-
+        var uploadResult = await _cloudStorageService.UploadFileAsync(encryptedStream, request.FileName!, folderPath);
         if (!uploadResult.Success)
         {
             throw new DomainException(
@@ -227,7 +243,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
             userContext.Roles,
             userContext.IpAddress,
             null,
-            null,
+            taxFilingCase.Id,
             new { request.TaxFilingCaseId, request.BankName, request.AccountNumber, request.Month, request.Year },
             AuditSeverity.Information);
 

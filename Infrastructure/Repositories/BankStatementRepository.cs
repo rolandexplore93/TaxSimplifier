@@ -62,6 +62,17 @@ public class BankStatementRepository : RepositoryCrud<BankStatement, Guid>, IBan
                 && x.Year == year);
     }
 
+    public async Task<BankStatement?> GetByTaxFilingCaseBankAccountAndMonthYearAsync(Guid taxFilingCaseId, string bankName, string accountNumber, string month, int year)
+    {
+        return await _dbSet
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.TaxFilingCaseId == taxFilingCaseId
+                && x.BankName == bankName
+                && x.AccountNumber == accountNumber
+                && x.Month == month
+                && x.Year == year);
+    }
+
     public async Task<IEnumerable<BankStatement>> GetUnreconciledStatementsAsync(Guid taxFilingCaseId)
     {
         return await _dbSet
