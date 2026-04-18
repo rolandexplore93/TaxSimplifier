@@ -86,6 +86,11 @@ public class Bookkeeping : BaseEntity<Guid>
     public DateTime TransactionDate { get; set; }
 
     /// <summary>
+    /// How this entry was created (Manual or AIAssisted)
+    /// </summary>
+    public EntryMethod EntryMethod { get; set; } = EntryMethod.Manual;
+
+    /// <summary>
     /// Whether file/receipt has been uploaded
     /// </summary>
     public bool IsFileUploaded { get; set; }

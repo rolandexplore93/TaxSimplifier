@@ -25,6 +25,9 @@ public class CreateBookkeepingCommand : IRequest<BookkeepingResult>
     public BookkeepingType BookkeepingType { get; set; }
 
     [Required]
+    public EntryMethod EntryMethod { get; set; }
+
+    [Required]
     [MaxLength(50)]
     public string Category { get; set; }
 
@@ -94,6 +97,9 @@ public class CreateBookkeepingCommandValidator : AbstractValidator<CreateBookkee
 
         RuleFor(x => x.BookkeepingType)
             .IsInEnum().WithMessage("Invalid bookkeeping type");
+
+        RuleFor(x => x.EntryMethod)
+            .IsInEnum().WithMessage("Invalid entry method.");
 
         RuleFor(x => x.Category)
             .NotEmpty().WithMessage("Category is required")
@@ -244,6 +250,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             UserId = userId,
             TaxFilingCaseId = request.TaxFilingCaseId,
             BookkeepingType = request.BookkeepingType,
+            EntryMethod = request.EntryMethod,
             Category = request.Category.Trim(),
             Description = request.Description?.Trim(),
             NumberOfItems = request.NumberOfItems,

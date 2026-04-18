@@ -86,6 +86,7 @@ public class BookkeepingResult
 {
     public Guid Id { get; set; }
     public BookkeepingType BookkeepingType { get; set; }
+    public EntryMethod EntryMethod { get; set; }
     public string Category { get; set; }
     public string? Description { get; set; }
     public string Currency { get; set; }
@@ -135,9 +136,12 @@ public class FeatureLimitResult
     public bool IsFreeTrial { get; set; }
     public int? MaxIncomeEntries { get; set; }
     public int? MaxExpenseEntries { get; set; }
+    public int? MaxBankStatements { get; set; }
     public int CurrentIncomeCount { get; set; }
     public int CurrentExpenseCount { get; set; }
+    public int CurrentBankStatementCount { get; set; }
     public bool CanAddIncome { get; set; }
     public bool CanAddExpense { get; set; }
+    public bool CanUploadBankStatement { get; set; }
     public string Message { get; set; }
 }

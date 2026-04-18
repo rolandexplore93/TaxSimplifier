@@ -5,7 +5,7 @@ public class CloudStorageSettings
     /// <summary>
     /// Supported providers: "Cloudinary", "GoogleCloudStorage"
     /// </summary>
-    public string Provider { get; set; } = "Cloudinary";
+    public string Provider { get; set; } = "GoogleCloudStorage";
 
     // Shared
     public string Folder { get; set; } = "fmt";

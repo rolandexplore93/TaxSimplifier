@@ -180,7 +180,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             NetAmount = incomeEntries.Sum(x => x.TotalAmount) - expenseEntries.Sum(x => x.TotalAmount)
         };
 
-        var featureLimits = await GetFeatureLimitsAsync(subscription.Id, summary);
+        var featureLimits = await GetFeatureLimitsAsync(subscription.Id, summary, bankStatementResults.Count);
 
         _logger.LogInfo("Retrieved tax return detail for TaxFilingCase {TaxFilingCaseId}", request.TaxFilingCaseId);
 
@@ -261,6 +261,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         {
             Id = entry.Id,
             BookkeepingType = entry.BookkeepingType,
+            EntryMethod = entry.EntryMethod,
             Category = entry.Category,
             Description = entry.Description,
             Currency = entry.Currency,
@@ -285,53 +286,71 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         };
     }
 
-    private async Task<FeatureLimitResult> GetFeatureLimitsAsync(Guid subscriptionId, BookkeepingSummary summary)
+    private async Task<FeatureLimitResult> GetFeatureLimitsAsync(Guid subscriptionId, BookkeepingSummary summary, int bankStatementCount)
     {
-        var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
+        var bookkeepingEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
             subscriptionId,
             FeatureKey.BookkeepingUpload);
 
-        if (entitlement == null || !entitlement.IsEnabled)
+        var bankStatementEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
+            subscriptionId,
+            FeatureKey.BankStatementUpload);
+
+        if (bookkeepingEntitlement == null || !bookkeepingEntitlement.IsEnabled)
         {
             return new FeatureLimitResult
             {
                 IsFreeTrial = false,
-                MaxIncomeEntries = null,
-                MaxExpenseEntries = null,
                 CurrentIncomeCount = summary.TotalInflowCount,
                 CurrentExpenseCount = summary.TotalExpenseCount,
+                CurrentBankStatementCount = bankStatementCount,
+                MaxIncomeEntries = null,
+                MaxExpenseEntries = null,
+                CanUploadBankStatement = false,
                 CanAddIncome = false,
                 CanAddExpense = false,
+                MaxBankStatements = null,
                 Message = "Bookkeeping feature not available on your current plan"
             };
         }
 
-        if (!entitlement.UsageLimit.HasValue)
+        var hasBankStatementLimit = bankStatementEntitlement is { IsEnabled: true, UsageLimit: not null };
+        var bankStatementLimit = hasBankStatementLimit ? bankStatementEntitlement!.UsageLimit : null;
+        var canUploadBankStatement = bankStatementEntitlement is { IsEnabled: true }
+            && (!bankStatementEntitlement.UsageLimit.HasValue || bankStatementCount < bankStatementEntitlement.UsageLimit.Value);
+
+        if (!bookkeepingEntitlement.UsageLimit.HasValue)
         {
             return new FeatureLimitResult
             {
                 IsFreeTrial = false,
-                MaxIncomeEntries = null,
-                MaxExpenseEntries = null,
                 CurrentIncomeCount = summary.TotalInflowCount,
                 CurrentExpenseCount = summary.TotalExpenseCount,
+                CurrentBankStatementCount = bankStatementCount,
+                MaxIncomeEntries = null,
+                MaxExpenseEntries = null,
+                MaxBankStatements = bankStatementLimit,
                 CanAddIncome = true,
                 CanAddExpense = true,
+                CanUploadBankStatement = canUploadBankStatement,
                 Message = "Unlimited bookkeeping entries"
             };
         }
 
-        var limitPerType = entitlement.UsageLimit.Value / 2;
+        var limitPerType = bookkeepingEntitlement.UsageLimit.Value / 2;
 
         return new FeatureLimitResult
         {
             IsFreeTrial = true,
-            MaxIncomeEntries = limitPerType,
-            MaxExpenseEntries = limitPerType,
             CurrentIncomeCount = summary.TotalInflowCount,
             CurrentExpenseCount = summary.TotalExpenseCount,
+            CurrentBankStatementCount = bankStatementCount,
+            MaxIncomeEntries = limitPerType,
+            MaxExpenseEntries = limitPerType,
+            MaxBankStatements = bankStatementLimit,
             CanAddIncome = summary.TotalInflowCount < limitPerType,
             CanAddExpense = summary.TotalExpenseCount < limitPerType,
+            CanUploadBankStatement = canUploadBankStatement,
             Message = $"Free trial: {limitPerType} income + {limitPerType} expense entries"
         };
     }
