@@ -33,4 +33,6 @@ public static class UserMessages
     // Invalid Pricing
     public const string InvalidPricingPlan = "Invalid pricing plan";
     public const string InvalidPricingPlanSelected = "Invalid pricing plan selected";
+
+    public const string ResourceNotEnabled = "This resource is not enabled for your account. Please contact support.";
 }

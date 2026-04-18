@@ -25,6 +25,7 @@
 
 <ItemGroup>
   <PackageReference Include="CloudinaryDotNet" Version="1.27.9" />
+  <PackageReference Include="Docnet.Core" Version="2.6.0" />
   <PackageReference Include="Google.Cloud.Storage.V1" Version="4.14.0" />
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.21" />
     <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.21" />
@@ -43,6 +44,7 @@
     <PackageReference Include="Resend" Version="0.2.1" />
     <PackageReference Include="SendGrid" Version="9.29.3" />
     <PackageReference Include="Serilog" Version="4.3.0" />
+    <PackageReference Include="SixLabors.ImageSharp" Version="3.1.9" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.0.2" />
   </ItemGroup>
 

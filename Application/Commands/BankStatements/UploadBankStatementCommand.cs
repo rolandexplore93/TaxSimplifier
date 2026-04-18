@@ -83,6 +83,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
 {
     private readonly IBankStatementRepository _bankStatementRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
+    private readonly IBankStatementEntitlementService _entitlementService;
     private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
     private readonly ICloudStorageService _cloudStorageService;
     private readonly IFileEncryptionService _fileEncryptionService;
@@ -93,6 +94,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     public UploadBankStatementCommandHandler(
         IBankStatementRepository bankStatementRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
+        IBankStatementEntitlementService entitlementService,
         IFeatureEntitlementRepository featureEntitlementRepository,
         ICloudStorageService cloudStorageService,
         IFileEncryptionService fileEncryptionService,
@@ -102,6 +104,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
     {
         _bankStatementRepository = bankStatementRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
+        _entitlementService = entitlementService;
         _featureEntitlementRepository = featureEntitlementRepository;
         _cloudStorageService = cloudStorageService;
         _fileEncryptionService = fileEncryptionService;
@@ -138,24 +141,7 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         }
 
         // Validate feature entitlement for bank statement upload
-        var entitlement = await _featureEntitlementRepository.GetByTaxFilingCaseAndFeatureTrackedAsync(request.TaxFilingCaseId, FeatureKey.BankStatementUpload, cancellationToken);
-        if (entitlement == null || !entitlement.IsEnabled)
-        {
-            throw new DomainException(
-                userMessage: "Bank statement upload is not available on your current plan. Please upgrade your plan to upload bank statements.",
-                logMessage: $"User {userId} does not have BankStatementUpload entitlement for TaxFilingCase {request.TaxFilingCaseId}",
-                errorCode: ErrorCodes.FeatureNotEntitled,
-                statusCode: StatusCodes.Forbidden);
-        }
-
-        if (entitlement.UsageLimit.HasValue && entitlement.UsedCount >= entitlement.UsageLimit.Value)
-        {
-            throw new DomainException(
-                userMessage: $"You have reached your bank statement upload limit of {entitlement.UsageLimit.Value} for your current plan. Please upgrade to upload more bank statements.",
-                logMessage: $"User {userId} exceeded bank statement upload limit: {entitlement.UsedCount}/{entitlement.UsageLimit.Value} for TaxFilingCase {request.TaxFilingCaseId}",
-                errorCode: ErrorCodes.UploadLimitExceeded,
-                statusCode: StatusCodes.Forbidden);
-        }
+        var entitlement = await _entitlementService.ValidateAsync(userId, request.TaxFilingCaseId, cancellationToken);
 
         // Validate: user must not upload for current or future months.
         // A month's statement can only be uploaded after that month has fully concluded.
@@ -235,9 +221,12 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
 
         await _bankStatementRepository.CreateAsync(bankStatement);
 
-        entitlement.UsedCount++;
-        entitlement.UpdatedAt = DateTime.UtcNow;
-        await _featureEntitlementRepository.UpdateAsync(entitlement);
+        if (entitlement != null)
+        {
+            entitlement.UsedCount++;
+            entitlement.UpdatedAt = DateTime.UtcNow;
+            await _featureEntitlementRepository.UpdateAsync(entitlement);
+        }
 
         _logger.LogInfo("Bank statement uploaded: {Id} for {BankName} Account {AccountNumber}, {Month}/{Year}", bankStatement.Id, request.BankName, request.AccountNumber, monthName, request.Year);
 

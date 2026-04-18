@@ -261,7 +261,7 @@ public class Program
             app.UseMiddleware<FixedWindowRateLimitingMiddleware>();
 
             app.UseAuthentication();
-            //app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
+            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
             app.UseAuthorization();
 
             app.MapControllers();

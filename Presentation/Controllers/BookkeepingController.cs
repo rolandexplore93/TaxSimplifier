@@ -3,6 +3,7 @@ using Application.Commands.Media;
 using Application.DTOs.TaxReturn;
 using Application.Queries.Bookkeeping;
 using Application.Queries.Media;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -259,6 +260,33 @@ public class BookkeepingController : ControllerBase
             null));
     }
 
+    /// <summary>
+    /// Scan a receipt using AI to extract bookkeeping data.
+    /// Returns extracted data for user review.
+    /// </summary>
+    [HttpPost("scan-receipt")]
+    [Consumes("multipart/form-data")]
+    public async Task<ActionResult<BaseResponse<ScannedReceiptResult>>> ScanReceipt(
+        [FromForm] ScanReceiptRequest request)
+    {
+        var command = new ScanReceiptCommand
+        {
+            TaxFilingCaseId = request.TaxFilingCaseId,
+            BookkeepingType = request.BookkeepingType,
+            FileStream = request.File.OpenReadStream(),
+            FileName = request.File.FileName,
+            FileSizeInBytes = request.File.Length
+        };
+
+        var result = await _mediator.Send(command);
+
+        var message = result.IsLowConfidence
+            ? "Receipt processed with low confidence. Please review carefully."
+            : "Receipt processed successfully. Please review before saving.";
+
+        return Ok(new BaseResponse<ScannedReceiptResult>(true, message, result));
+    }
+
     private static List<BookkeepingItemInput>? ParseBookkeepingItems(string? itemsJson)
     {
         if (string.IsNullOrWhiteSpace(itemsJson))
@@ -391,4 +419,16 @@ public class UpdateBookkeepingRequest
     public string? Items { get; set; }
 
     public IFormFile? File { get; set; }
+}
+
+public class ScanReceiptRequest
+{
+    [Required]
+    public Guid TaxFilingCaseId { get; set; }
+
+    [Required]
+    public BookkeepingType BookkeepingType { get; set; }
+
+    [Required]
+    public IFormFile File { get; set; } = null!;
 }

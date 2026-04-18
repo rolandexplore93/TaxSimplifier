@@ -39,6 +39,12 @@ public enum ErrorCodes
 
     // Media / File (7500 - 7599)
     UploadLimitExceeded = 7500,
+    UnsupportedFileFormat = 7501,
+    FileProcessingFailed = 7502,
+
+    // AI / Receipt Scanning (8000 - 8099)
+    ReceiptScanFailed = 8000,
+    ReceiptScanTimeout = 8001,
 
     // Feature / Entitlement (9500 - 9599)
     FeatureNotEntitled = 9500,

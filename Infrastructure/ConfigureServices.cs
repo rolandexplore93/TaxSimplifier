@@ -10,6 +10,7 @@ using Infrastructure.Services;
 using Infrastructure.Services.CloudStorage;
 using Infrastructure.Services.Email;
 using Infrastructure.Services.PaymentProviders;
+using Infrastructure.Services.ReceiptScanner;
 using Infrastructure.Services.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
@@ -60,6 +61,7 @@ public static class ConfigureServices
         services.Configure<PaymentSettings>(configuration.GetSection("PaymentSettings"));
         services.Configure<CloudStorageSettings>(configuration.GetSection("CloudStorageSettings"));
         services.Configure<ReferralSettings>(configuration.GetSection("ReferralSettings"));
+        services.Configure<ReceiptScannerSettings>(configuration.GetSection("ReceiptScannerSettings"));
 
         // Email Provider Registration
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();
@@ -178,8 +180,17 @@ public static class ConfigureServices
         services.AddScoped<FlutterwaveService>();
         services.AddScoped<IPaymentProviderFactory, PaymentProviderFactory>();
 
+        services.AddScoped<OpenAIReceiptScannerService>();
+        services.AddScoped<GoogleVisionReceiptScannerService>();
+        services.AddScoped<IReceiptScannerFactory, ReceiptScannerFactory>();
+        services.AddScoped<IBookkeepingEntitlementService, BookkeepingEntitlementService>();
+        services.AddScoped<IBankStatementEntitlementService, BankStatementEntitlementService>();
+        services.AddScoped<IImagePreprocessingService, ImagePreprocessingService>();
+        services.AddScoped<IReceiptValidationService, ReceiptValidationService>();
+
         services.AddHttpClient("Paystack");
         services.AddHttpClient("Flutterwave");
+        services.AddHttpClient("OpenAI");
 
         services.AddUserIdentityServer();
         services.AddHttpContextAccessor();

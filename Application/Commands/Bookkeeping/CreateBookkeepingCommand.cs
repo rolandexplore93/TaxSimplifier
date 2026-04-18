@@ -180,7 +180,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
     private readonly IBookkeepingRepository _bookkeepingRepository;
     private readonly IBookkeepingItemRepository _bookkeepingItemRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
-    private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
+    private readonly IBookkeepingEntitlementService _entitlementService;
     private readonly IMediaRepository _mediaRepository;
     private readonly ICloudStorageService _cloudStorageService;
     private readonly IExchangeRateService _exchangeRateService;
@@ -192,7 +192,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         IBookkeepingRepository bookkeepingRepository,
         IBookkeepingItemRepository bookkeepingItemRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
-        IFeatureEntitlementRepository featureEntitlementRepository,
+        IBookkeepingEntitlementService entitlementService,
         IMediaRepository mediaRepository,
         ICloudStorageService cloudStorageService,
         IExchangeRateService exchangeRateService,
@@ -203,7 +203,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
         _bookkeepingRepository = bookkeepingRepository;
         _bookkeepingItemRepository = bookkeepingItemRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
-        _featureEntitlementRepository = featureEntitlementRepository;
+        _entitlementService = entitlementService;
         _mediaRepository = mediaRepository;
         _cloudStorageService = cloudStorageService;
         _exchangeRateService = exchangeRateService;
@@ -240,7 +240,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
                 statusCode: StatusCodes.Forbidden);
         }
 
-        await ValidateFeatureEntitlementAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType);
+        await _entitlementService.ValidateAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType);
 
         var currencyCode = request.Currency.ToUpperInvariant();
 
@@ -416,38 +416,5 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             CreatedAt = bookkeeping.CreatedAt,
             ModifiedAt = bookkeeping.ModifiedAt
         };
-    }
-
-    private async Task ValidateFeatureEntitlementAsync(Guid subscriptionId, Guid taxFilingCaseId, BookkeepingType type)
-    {
-        var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
-            subscriptionId,
-            FeatureKey.BookkeepingUpload);
-
-        if (entitlement == null || !entitlement.IsEnabled)
-        {
-            throw new DomainException(
-                userMessage: "You do not have permission to upload bookkeeping records",
-                logMessage: $"User does not have DocumentUpload entitlement for subscription {subscriptionId}",
-                errorCode: ErrorCodes.FeatureNotEntitled,
-                statusCode: StatusCodes.Forbidden);
-        }
-
-        if (entitlement.UsageLimit.HasValue)
-        {
-            var currentCount = await _bookkeepingRepository.GetRecordCountByTaxFilingCaseAsync(taxFilingCaseId, type);
-
-            var limitPerType = entitlement.UsageLimit.Value / 2;
-
-            if (currentCount >= limitPerType)
-            {
-                var typeName = type == BookkeepingType.Inflow ? "income" : "expense";
-                throw new DomainException(
-                    userMessage: $"You have reached your {typeName} upload limit of {limitPerType} records for your current plan",
-                    logMessage: $"User exceeded {type} upload limit: {currentCount}/{limitPerType}",
-                    errorCode: ErrorCodes.UploadLimitExceeded,
-                    statusCode: StatusCodes.Forbidden);
-            }
-        }
     }
 }
