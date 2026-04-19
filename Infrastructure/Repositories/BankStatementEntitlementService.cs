@@ -14,14 +14,17 @@ public class BankStatementEntitlementService : IBankStatementEntitlementService
         _featureEntitlementRepository = featureEntitlementRepository;
     }
 
-    public async Task<FeatureEntitlement?> ValidateAsync(Guid userId, Guid taxFilingCaseId, CancellationToken cancellationToken)
+    public async Task<FeatureEntitlement> ValidateAsync(Guid userId, Guid taxFilingCaseId, CancellationToken cancellationToken)
     {
         var entitlement = await _featureEntitlementRepository.GetByTaxFilingCaseAndFeatureTrackedAsync(taxFilingCaseId, FeatureKey.BankStatementUpload, cancellationToken);
-
-        // No entitlement row means no restriction (paid users)
         if (entitlement == null)
-            return null;
-
+        {
+            throw new DomainException(
+                userMessage: "This feature is not available on your current plan",
+                logMessage: $"User {userId}: No BankStatementUpload entitlement found for TaxFilingCase {taxFilingCaseId}",
+                errorCode: ErrorCodes.FeatureNotEntitled,
+                statusCode: StatusCodes.Forbidden);
+        }
         if (!entitlement.IsEnabled)
         {
             throw new DomainException(
@@ -30,11 +33,14 @@ public class BankStatementEntitlementService : IBankStatementEntitlementService
                 errorCode: ErrorCodes.FeatureNotEntitled,
                 statusCode: StatusCodes.Forbidden);
         }
+        // No usage limit means unlimited (paid users)
+        if (!entitlement.UsageLimit.HasValue)
+            return entitlement;
 
-        if (entitlement.UsageLimit.HasValue && entitlement.UsedCount >= entitlement.UsageLimit.Value)
+        if (entitlement.UsedCount >= entitlement.UsageLimit.Value)
         {
             throw new DomainException(
-                userMessage: $"You have reached your bank statement upload limit of {entitlement.UsageLimit.Value} for your current plan. Please upgrade to upload more bank statements.",
+                userMessage: $"You have reached your bank statement upload limit of {entitlement.UsageLimit.Value} for your current plan. Please upgrade to increase your limit.",
                 logMessage: $"User {userId} exceeded bank statement upload limit: {entitlement.UsedCount}/{entitlement.UsageLimit.Value} for TaxFilingCase {taxFilingCaseId}",
                 errorCode: ErrorCodes.UploadLimitExceeded,
                 statusCode: StatusCodes.Forbidden);

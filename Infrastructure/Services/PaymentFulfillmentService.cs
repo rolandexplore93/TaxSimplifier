@@ -1,6 +1,7 @@
 using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Settings;
 using Domain.Common;
 using Domain.Entities;
 using Domain.Enums;
@@ -141,7 +142,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         };
 
         await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
-        await CreateFeatureEntitlementsAsync(subscription.Id, userId);
+        await CreateFeatureEntitlementsAsync(subscription.Id, userId, taxFilingCase.Id, fmtClass.TaxReturnsPackageKey);
 
         serviceIntent.Status = ServiceIntentStatus.Converted;
         serviceIntent.ConvertedAt = DateTime.UtcNow;
@@ -297,6 +298,10 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         }
 
         _logger.LogInfo("Subscription {SubscriptionId} upgraded successfully. Status: Active, PlanType: {PlanType}, ServiceValue: {ServiceValue}", subscription.Id, planType, serviceValue);
+
+        // Update entitlements from free trial limits to paid plan limits
+        var taxFilingCase = await _taxFilingCaseRepository.GetBySubscriptionIdAsync(subscription.Id);
+        await UpgradeFeatureEntitlementsAsync(subscription.Id, subscription.UserId, taxFilingCase!.Id, fmtClass.TaxReturnsPackageKey);
     }
 
     private async Task HandleInstallmentPayment(
@@ -431,7 +436,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         };
 
         await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
-        await CreateFeatureEntitlementsAsync(subscription.Id, userId);
+        await CreateFeatureEntitlementsAsync(subscription.Id, userId, taxFilingCase.Id, fmtClass.TaxReturnsPackageKey);
 
         _logger.LogInfo("New tax plan subscription fulfilled for User {UserId}. Subscription: {SubscriptionId}, TaxFilingCase: {TaxFilingCaseId}, TaxYear: {TaxYear}, ServiceValue: {ServiceValue}",
             userId, subscription.Id, taxFilingCase.Id, taxYear, serviceValue);
@@ -446,21 +451,71 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         return $"FMTNG{classPrefix}{taxYear}{sequentialNumber:D6}";
     }
 
-    private async Task CreateFeatureEntitlementsAsync(Guid subscriptionId, Guid userId)
+    private async Task UpgradeFeatureEntitlementsAsync(Guid subscriptionId, Guid userId, Guid taxFilingCaseId, TaxReturnsPackageKey packageKey)
     {
-        var bookkeepingUploadEntitlement = new FeatureEntitlement
+        var existingEntitlements = await _featureEntitlementRepository.GetBySubscriptionIdAsync(subscriptionId);
+        var existingByKey = existingEntitlements.ToDictionary(e => e.FeatureKey);
+
+        var paidFeatures = PlanFeatureConfiguration.GetFeaturesForPaidPlan(packageKey);
+
+        foreach (var feature in paidFeatures)
+        {
+            if (existingByKey.TryGetValue(feature.FeatureKey, out var existing))
+            {
+                // Update existing entitlement to paid limits, preserve UsedCount
+                var tracked = await _featureEntitlementRepository.GetByTaxFilingCaseAndFeatureTrackedAsync(existing.TaxFilingCaseId ?? Guid.Empty, feature.FeatureKey);
+                if (tracked != null)
+                {
+                    tracked.IsEnabled = feature.IsEnabled;
+                    tracked.UsageLimit = feature.UsageLimit;
+                    tracked.UpdatedAt = DateTime.UtcNow;
+                    await _featureEntitlementRepository.UpdateAsync(tracked);
+                }
+            }
+            else
+            {
+                // New feature not available in free trial — create it
+                var entitlement = new FeatureEntitlement
+                {
+                    Id = UUID.CreateVersion7(),
+                    UserId = userId,
+                    SubscriptionId = subscriptionId,
+                    TaxFilingCaseId = taxFilingCaseId,
+                    FeatureKey = feature.FeatureKey,
+                    IsEnabled = feature.IsEnabled,
+                    UsageLimit = feature.UsageLimit,
+                    UsedCount = 0,
+                    PeriodStarts = DateTime.UtcNow,
+                    PeriodEnd = null,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _featureEntitlementRepository.CreateAsync(entitlement);
+            }
+        }
+
+        _logger.LogInfo("Upgraded feature entitlements to paid plan for Subscription {SubscriptionId}", subscriptionId);
+    }
+
+    private async Task CreateFeatureEntitlementsAsync(Guid subscriptionId, Guid userId, Guid taxFilingCaseId, TaxReturnsPackageKey packageKey)
+    {
+        var paidFeatures = PlanFeatureConfiguration.GetFeaturesForPaidPlan(packageKey);
+        var entitlements = paidFeatures.Select(feature => new FeatureEntitlement
         {
             Id = UUID.CreateVersion7(),
             UserId = userId,
             SubscriptionId = subscriptionId,
-            FeatureKey = FeatureKey.BookkeepingUpload,
-            IsEnabled = true,
-            UsageLimit = null,
+            TaxFilingCaseId = taxFilingCaseId,
+            FeatureKey = feature.FeatureKey,
+            IsEnabled = feature.IsEnabled,
+            UsageLimit = feature.UsageLimit,
+            UsedCount = 0,
+            PeriodStarts = DateTime.UtcNow,
+            PeriodEnd = null,
             CreatedAt = DateTime.UtcNow
-        };
+        }).ToList();
 
-        await _featureEntitlementRepository.CreateAsync(bookkeepingUploadEntitlement);
+        await _featureEntitlementRepository.CreateBulkAsync(entitlements);
 
-        _logger.LogInfo("Created feature entitlements for Subscription {SubscriptionId}", subscriptionId);
+        _logger.LogInfo("Created {Count} paid feature entitlements for Subscription {SubscriptionId}", entitlements.Count, subscriptionId);
     }
 }

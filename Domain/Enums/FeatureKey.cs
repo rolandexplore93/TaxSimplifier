@@ -13,9 +13,10 @@ public enum FeatureKey
     //ExpenseUpload = 9,
     //Extra = 10,
     //VATRecordsDisplay = 13,
-    BookkeepingUpload = 11, // allowed 10 entries in free trial
-    BankStatementUpload = 12, // allowed 5 uploads in free trial
-    ExportFinancialReport = 13 // disallowed in free trial
+    BookkeepingUpload = 11, // Manual + AI shared limit in free trial; unlimited manual for paid
+    AIAssistedBookkeepingUpload = 12, // separate AI limit for paid plans (shared with BookkeepingUpload in free trial)
+    BankStatementUpload = 13, // allowed 5 uploads in free trial
+    ExportFinancialReport = 14 // disallowed in free trial
 
 
 }

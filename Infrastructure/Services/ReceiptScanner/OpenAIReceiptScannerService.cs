@@ -1,5 +1,6 @@
 using Application.Common.Logging;
 using Application.DTOs.TaxReturn;
+using Application.Exceptions;
 using Application.Interfaces;
 using Application.Settings;
 using Microsoft.Extensions.Options;
@@ -28,10 +29,18 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
         ILoggerManager logger)
     {
         _settings = settings.Value.OpenAI
-            ?? throw new InvalidOperationException("OpenAI Vision settings are not configured.");
+            ?? throw new DomainException(
+                userMessage: "Receipt scanning service is temporarily unavailable. Please try again later.",
+                logMessage: "OpenAI Vision settings are not configured.",
+                errorCode: ErrorCodes.ReceiptScanFailed,
+                statusCode: StatusCodes.ServiceUnavailable);
 
         if (string.IsNullOrWhiteSpace(_settings.ApiKey))
-            throw new InvalidOperationException("OpenAI API key is not configured.");
+            throw new DomainException(
+                userMessage: "Receipt scanning service is temporarily unavailable. Please try again later.",
+                logMessage: "OpenAI API key is not configured.",
+                errorCode: ErrorCodes.ReceiptScanFailed,
+                statusCode: StatusCodes.ServiceUnavailable);
 
         _preprocessor = preprocessor;
         _validator = validator;
@@ -45,7 +54,11 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
         var imageBytesList = await _preprocessor.PreprocessAsync(fileStream, fileName, cancellationToken);
 
         if (imageBytesList.Count == 0)
-            throw new InvalidOperationException("No images extracted from the uploaded file.");
+            throw new DomainException(
+                userMessage: "No readable images could be extracted from the uploaded file. Please try a different file.",
+                logMessage: $"No images extracted from uploaded file: {fileName}",
+                errorCode: ErrorCodes.FileProcessingFailed,
+                statusCode: StatusCodes.BadRequest);
 
         // Call OpenAI Vision
         var (result, tokensUsed) = await CallOpenAIAsync(imageBytesList, isRetry: false, cancellationToken);
@@ -161,7 +174,11 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
                 // Client error — don't retry
                 var errorBody = await response.Content.ReadAsStringAsync(cancellationToken);
                 _logger.LogError("OpenAI API error {StatusCode}: {Body}", null, statusCode, errorBody);
-                throw new InvalidOperationException($"OpenAI API returned {statusCode}");
+                throw new DomainException(
+                    userMessage: "Receipt scanning failed. Please try again later.",
+                    logMessage: $"OpenAI API returned {statusCode}: {errorBody}",
+                    errorCode: ErrorCodes.ReceiptScanFailed,
+                    statusCode: StatusCodes.ServiceUnavailable);
             }
             catch (TaskCanceledException) when (!cancellationToken.IsCancellationRequested)
             {
@@ -175,7 +192,11 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
         }
 
         if (response == null || !response.IsSuccessStatusCode)
-            throw new InvalidOperationException("OpenAI API failed after all retries");
+            throw new DomainException(
+                userMessage: "Receipt scanning is temporarily unavailable. Please try again later.",
+                logMessage: "OpenAI API failed after all retries",
+                errorCode: ErrorCodes.ReceiptScanFailed,
+                statusCode: StatusCodes.ServiceUnavailable);
 
         var responseJson = await response.Content.ReadAsStringAsync(cancellationToken);
         return ParseResponse(responseJson);

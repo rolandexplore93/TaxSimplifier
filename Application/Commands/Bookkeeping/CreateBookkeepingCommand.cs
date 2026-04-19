@@ -240,7 +240,7 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
                 statusCode: StatusCodes.Forbidden);
         }
 
-        await _entitlementService.ValidateAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType);
+        await _entitlementService.ValidateAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType, request.EntryMethod);
 
         var currencyCode = request.Currency.ToUpperInvariant();
 

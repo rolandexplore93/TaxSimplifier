@@ -116,7 +116,7 @@ public class ScanReceiptCommandHandler : IRequestHandler<ScanReceiptCommand, Sca
         }
 
         // Check entitlement before calling OpenAI to avoid burning API cost for users at their limit
-        await _entitlementService.ValidateAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType);
+        await _entitlementService.ValidateAsync(taxFilingCase.SubscriptionId, request.TaxFilingCaseId, request.BookkeepingType, EntryMethod.AIAssisted);
 
         // Validate file content type (not just extension)
         if (!_preprocessor.IsSupported(request.FileName, request.FileStream))

@@ -107,7 +107,8 @@ public class SubscriptionService : ISubscriptionService
         _logger.LogInfo("User {UserId}: tax filing case created: {InternalRefNo}", userId, taxFilingCase.InternalReferenceNo);
 
         var featureEntitlements = new List<FeatureEntitlement>();
-        foreach (var feature in FreeTrialFeatureConfiguration.Features)
+        var freeTrialFeatures = PlanFeatureConfiguration.FreeTrialFeatures;
+        foreach (var feature in freeTrialFeatures)
         {
             featureEntitlements.Add(new FeatureEntitlement
             {

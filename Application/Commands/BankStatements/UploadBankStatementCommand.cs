@@ -220,13 +220,9 @@ public class UploadBankStatementCommandHandler : IRequestHandler<UploadBankState
         };
 
         await _bankStatementRepository.CreateAsync(bankStatement);
-
-        if (entitlement != null)
-        {
-            entitlement.UsedCount++;
-            entitlement.UpdatedAt = DateTime.UtcNow;
-            await _featureEntitlementRepository.UpdateAsync(entitlement);
-        }
+        entitlement.UsedCount++;
+        entitlement.UpdatedAt = DateTime.UtcNow;
+        await _featureEntitlementRepository.UpdateAsync(entitlement);
 
         _logger.LogInfo("Bank statement uploaded: {Id} for {BankName} Account {AccountNumber}, {Month}/{Year}", bankStatement.Id, request.BankName, request.AccountNumber, monthName, request.Year);
 
