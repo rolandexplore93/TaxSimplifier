@@ -184,10 +184,23 @@ public class AdminController : ControllerBase
         return Ok(new BaseResponse<object>(true, "Feature entitlement updated successfully", null));
     }
 
+    /// <summary>
+    ///  Backfills TaxFilingCaseId on existing entitlement
+    /// </summary>
     [HttpPost("feature-entitlements/backfill-tax-filing-case")]
     public async Task<ActionResult<BaseResponse<BackfillEntitlementTaxFilingCaseResult>>> BackfillEntitlementTaxFilingCase()
     {
         var result = await _mediator.Send(new BackfillEntitlementTaxFilingCaseCommand());
         return Ok(new BaseResponse<BackfillEntitlementTaxFilingCaseResult>(true, $"Backfill completed: {result.UpdatedCount} updated, {result.SkippedCount} skipped", result));
+    }
+
+    /// <summary>
+    /// Creates missing entitlements, updates limits/enabled state, preserves UsedCount. Idempotency.
+    /// </summary>
+    [HttpPost("feature-entitlements/backfill-sync")]
+    public async Task<ActionResult<BaseResponse<SyncFeatureEntitlementsResult>>> SyncFeatureEntitlements()
+    {
+        var result = await _mediator.Send(new SyncFeatureEntitlementsCommand());
+        return Ok(new BaseResponse<SyncFeatureEntitlementsResult>(true, $"Sync completed: {result.SubscriptionsProcessed} processed, {result.EntitlementsCreated} created, {result.EntitlementsUpdated} updated, {result.SubscriptionsSkipped} skipped", result));
     }
 }
