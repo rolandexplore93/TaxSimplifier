@@ -180,7 +180,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             NetAmount = incomeEntries.Sum(x => x.TotalAmount) - expenseEntries.Sum(x => x.TotalAmount)
         };
 
-        var featureLimits = await GetFeatureLimitsAsync(subscription.Id, summary, bankStatementResults.Count);
+        var featureLimits = await GetFeatureLimitsAsync(subscription.Id, request.TaxFilingCaseId, bankStatementResults.Count);
 
         _logger.LogInfo("Retrieved tax return detail for TaxFilingCase {TaxFilingCaseId}", request.TaxFilingCaseId);
 
@@ -286,72 +286,42 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         };
     }
 
-    private async Task<FeatureLimitResult> GetFeatureLimitsAsync(Guid subscriptionId, BookkeepingSummary summary, int bankStatementCount)
+    private async Task<FeatureLimitResult> GetFeatureLimitsAsync(Guid subscriptionId, Guid taxFilingCaseId, int bankStatementCount)
     {
+        var counts = await _bookkeepingRepository.GetBookkeepingCountsAsync(taxFilingCaseId);
+
         var bookkeepingEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
-            subscriptionId,
-            FeatureKey.BookkeepingUpload);
+            subscriptionId, FeatureKey.BookkeepingUpload);
+
+        var aiEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(subscriptionId, FeatureKey.AIAssistedBookkeepingUpload);
 
         var bankStatementEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(
-            subscriptionId,
-            FeatureKey.BankStatementUpload);
+            subscriptionId, FeatureKey.BankStatementUpload);
 
-        if (bookkeepingEntitlement == null || !bookkeepingEntitlement.IsEnabled)
-        {
-            return new FeatureLimitResult
-            {
-                IsFreeTrial = false,
-                CurrentIncomeCount = summary.TotalInflowCount,
-                CurrentExpenseCount = summary.TotalExpenseCount,
-                CurrentBankStatementCount = bankStatementCount,
-                MaxIncomeEntries = null,
-                MaxExpenseEntries = null,
-                CanUploadBankStatement = false,
-                CanAddIncome = false,
-                CanAddExpense = false,
-                MaxBankStatements = null,
-                Message = "Bookkeeping feature not available on your current plan"
-            };
-        }
-
-        var hasBankStatementLimit = bankStatementEntitlement is { IsEnabled: true, UsageLimit: not null };
-        var bankStatementLimit = hasBankStatementLimit ? bankStatementEntitlement!.UsageLimit : null;
         var canUploadBankStatement = bankStatementEntitlement is { IsEnabled: true }
             && (!bankStatementEntitlement.UsageLimit.HasValue || bankStatementCount < bankStatementEntitlement.UsageLimit.Value);
 
-        if (!bookkeepingEntitlement.UsageLimit.HasValue)
-        {
-            return new FeatureLimitResult
-            {
-                IsFreeTrial = false,
-                CurrentIncomeCount = summary.TotalInflowCount,
-                CurrentExpenseCount = summary.TotalExpenseCount,
-                CurrentBankStatementCount = bankStatementCount,
-                MaxIncomeEntries = null,
-                MaxExpenseEntries = null,
-                MaxBankStatements = bankStatementLimit,
-                CanAddIncome = true,
-                CanAddExpense = true,
-                CanUploadBankStatement = canUploadBankStatement,
-                Message = "Unlimited bookkeeping entries"
-            };
-        }
+        var maxBookkeeping = bookkeepingEntitlement is { IsEnabled: true } ? bookkeepingEntitlement.UsageLimit : 0;
+        var maxAI = aiEntitlement is { IsEnabled: true } ? aiEntitlement.UsageLimit : 0;
 
-        var limitPerType = bookkeepingEntitlement.UsageLimit.Value / 2;
+        var canAddBookkeeping = bookkeepingEntitlement is { IsEnabled: true }
+            && (!maxBookkeeping.HasValue || counts.TotalCount < maxBookkeeping.Value);
+
+        var canAddAI = canAddBookkeeping
+            && aiEntitlement is { IsEnabled: true }
+            && (!maxAI.HasValue || counts.AIAssistedCount < maxAI.Value);
 
         return new FeatureLimitResult
         {
-            IsFreeTrial = true,
-            CurrentIncomeCount = summary.TotalInflowCount,
-            CurrentExpenseCount = summary.TotalExpenseCount,
+            MaxBookkeepingEntries = maxBookkeeping,
+            MaxAIAssistedEntries = maxAI,
+            MaxBankStatements = bankStatementEntitlement is { IsEnabled: true } ? bankStatementEntitlement.UsageLimit : 0,
+            CurrentBookkeepingCount = counts.TotalCount,
+            CurrentAIAssistedCount = counts.AIAssistedCount,
             CurrentBankStatementCount = bankStatementCount,
-            MaxIncomeEntries = limitPerType,
-            MaxExpenseEntries = limitPerType,
-            MaxBankStatements = bankStatementLimit,
-            CanAddIncome = summary.TotalInflowCount < limitPerType,
-            CanAddExpense = summary.TotalExpenseCount < limitPerType,
-            CanUploadBankStatement = canUploadBankStatement,
-            Message = $"Free trial: {limitPerType} income + {limitPerType} expense entries"
+            CanAddBookkeeping = canAddBookkeeping,
+            CanAddAIAssistedBookkeeping = canAddAI,
+            CanUploadBankStatement = canUploadBankStatement
         };
     }
 
@@ -366,7 +336,6 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 errorCode: ErrorCodes.PrerequisiteNotMet,
                 statusCode: StatusCodes.PreconditionFailed);
         }
-
         if (isIndividual && string.IsNullOrWhiteSpace(profileData.NIN))
         {
             throw new DomainException(
@@ -375,7 +344,6 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 errorCode: ErrorCodes.PrerequisiteNotMet,
                 statusCode: StatusCodes.PreconditionFailed);
         }
-
         if (!isIndividual && string.IsNullOrWhiteSpace(profileData.CACRegistrationNo))
         {
             throw new DomainException(
@@ -384,7 +352,6 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 errorCode: ErrorCodes.PrerequisiteNotMet,
                 statusCode: StatusCodes.PreconditionFailed);
         }
-
         if (string.IsNullOrWhiteSpace(profileData.TIN))
         {
             throw new DomainException(
@@ -393,7 +360,6 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 errorCode: ErrorCodes.PrerequisiteNotMet,
                 statusCode: StatusCodes.PreconditionFailed);
         }
-
         if (string.IsNullOrWhiteSpace(profileData.Address))
         {
             throw new DomainException(

@@ -19,48 +19,63 @@ public class BookkeepingEntitlementService : IBookkeepingEntitlementService
 
     public async Task ValidateAsync(Guid subscriptionId, Guid taxFilingCaseId, BookkeepingType type, EntryMethod entryMethod)
     {
-        // Determine which feature key to check based on entry method
-        var featureKey = entryMethod == EntryMethod.AIAssisted
-            ? FeatureKey.AIAssistedBookkeepingUpload
-            : FeatureKey.BookkeepingUpload;
+        var counts = await _bookkeepingRepository.GetBookkeepingCountsAsync(taxFilingCaseId);
 
-        var entitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(subscriptionId, featureKey);
-
-        // No entitlement row = feature not configured for this plan
-        if (entitlement == null)
+        // Gate 1: Overall bookkeeping limit (applies to ALL entry methods)
+        var bookkeepingEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(subscriptionId, FeatureKey.BookkeepingUpload);
+        if (bookkeepingEntitlement == null)
         {
             throw new DomainException(
                 userMessage: "This feature is not available on your current plan",
-                logMessage: $"No {featureKey} entitlement found for subscription {subscriptionId}",
+                logMessage: $"No BookkeepingUpload entitlement found for subscription {subscriptionId}",
                 errorCode: ErrorCodes.FeatureNotEntitled,
                 statusCode: StatusCodes.Forbidden);
         }
-
-        if (!entitlement.IsEnabled)
+        if (!bookkeepingEntitlement.IsEnabled)
         {
             throw new DomainException(
                 userMessage: "This feature is not available on your current plan",
-                logMessage: $"{featureKey} entitlement is disabled for subscription {subscriptionId}",
+                logMessage: $"BookkeepingUpload entitlement is disabled for subscription {subscriptionId}",
                 errorCode: ErrorCodes.FeatureNotEntitled,
                 statusCode: StatusCodes.Forbidden);
         }
-
-        if (!entitlement.UsageLimit.HasValue)
-            return; // Unlimited
-
-        // For free trial: BookkeepingUpload limit is shared between Manual and AI (10 total, 5 per type)
-        // For paid plans: BookkeepingUpload is unlimited (no UsageLimit), AIAssistedBookkeepingUpload has its own limit
-        var currentCount = await _bookkeepingRepository.GetRecordCountByTaxFilingCaseAsync(taxFilingCaseId, type);
-        var limitPerType = entitlement.UsageLimit.Value / 2;
-
-        if (currentCount >= limitPerType)
+        if (bookkeepingEntitlement.UsageLimit.HasValue && counts.TotalCount >= bookkeepingEntitlement.UsageLimit.Value)
         {
-            var typeName = type == BookkeepingType.Inflow ? "income" : "expense";
             throw new DomainException(
-                userMessage: $"You have reached your {typeName} upload limit of {limitPerType} records for your current plan. Please upgrade your plan to increase your limit.",
-                logMessage: $"User exceeded {featureKey} {type} upload limit: {currentCount}/{limitPerType}",
+                userMessage: $"You have reached your bookkeeping upload limit of {bookkeepingEntitlement.UsageLimit.Value} records. Please upgrade your plan to increase your limit.",
+                logMessage: $"User exceeded BookkeepingUpload limit: {counts.TotalCount}/{bookkeepingEntitlement.UsageLimit.Value}",
                 errorCode: ErrorCodes.UploadLimitExceeded,
                 statusCode: StatusCodes.Forbidden);
+        }
+
+        // Gate 2: AI-specific limit (only when entry method is AI-Assisted)
+        if (entryMethod == EntryMethod.AIAssisted)
+        {
+            var aiEntitlement = await _featureEntitlementRepository.GetBySubscriptionAndFeatureAsync(subscriptionId, FeatureKey.AIAssistedBookkeepingUpload);
+            if (aiEntitlement == null)
+            {
+                throw new DomainException(
+                    userMessage: "AI-Assisted bookkeeping is not available on your current plan",
+                    logMessage: $"No AIAssistedBookkeepingUpload entitlement found for subscription {subscriptionId}",
+                    errorCode: ErrorCodes.FeatureNotEntitled,
+                    statusCode: StatusCodes.Forbidden);
+            }
+            if (!aiEntitlement.IsEnabled)
+            {
+                throw new DomainException(
+                    userMessage: "AI-Assisted bookkeeping is not available on your current plan",
+                    logMessage: $"AIAssistedBookkeepingUpload entitlement is disabled for subscription {subscriptionId}",
+                    errorCode: ErrorCodes.FeatureNotEntitled,
+                    statusCode: StatusCodes.Forbidden);
+            }
+            if (aiEntitlement.UsageLimit.HasValue && counts.AIAssistedCount >= aiEntitlement.UsageLimit.Value)
+            {
+                throw new DomainException(
+                    userMessage: $"You have reached your AI-Assisted bookkeeping limit of {aiEntitlement.UsageLimit.Value} records. Please upgrade your plan to increase your limit.",
+                    logMessage: $"User exceeded AIAssistedBookkeepingUpload limit: {counts.AIAssistedCount}/{aiEntitlement.UsageLimit.Value}",
+                    errorCode: ErrorCodes.UploadLimitExceeded,
+                    statusCode: StatusCodes.Forbidden);
+            }
         }
     }
 }

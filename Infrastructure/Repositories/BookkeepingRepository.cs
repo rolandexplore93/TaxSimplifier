@@ -39,10 +39,17 @@ public class BookkeepingRepository : RepositoryCrud<Bookkeeping, Guid>, IBookkee
             .ToListAsync();
     }
 
-    public async Task<int> GetRecordCountByTaxFilingCaseAsync(Guid taxFilingCaseId, BookkeepingType type)
+    public async Task<BookkeepingCounts> GetBookkeepingCountsAsync(Guid taxFilingCaseId)
     {
-        return await _dbSet
-        .AsNoTracking()
-        .CountAsync(x => x.TaxFilingCaseId == taxFilingCaseId && x.BookkeepingType == type);
+        var counts = await _dbSet
+            .AsNoTracking()
+            .Where(x => x.TaxFilingCaseId == taxFilingCaseId)
+            .GroupBy(_ => 1)
+            .Select(g => new BookkeepingCounts(
+                g.Count(),
+                g.Count(x => x.EntryMethod == EntryMethod.AIAssisted)))
+            .FirstOrDefaultAsync();
+
+        return counts ?? new BookkeepingCounts(0, 0);
     }
 }

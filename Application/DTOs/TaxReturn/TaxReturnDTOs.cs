@@ -133,15 +133,13 @@ public class BankStatementResult
 
 public class FeatureLimitResult
 {
-    public bool IsFreeTrial { get; set; }
-    public int? MaxIncomeEntries { get; set; }
-    public int? MaxExpenseEntries { get; set; }
+    public int? MaxBookkeepingEntries { get; set; }
+    public int? MaxAIAssistedEntries { get; set; }
     public int? MaxBankStatements { get; set; }
-    public int CurrentIncomeCount { get; set; }
-    public int CurrentExpenseCount { get; set; }
+    public int CurrentBookkeepingCount { get; set; }
+    public int CurrentAIAssistedCount { get; set; }
     public int CurrentBankStatementCount { get; set; }
-    public bool CanAddIncome { get; set; }
-    public bool CanAddExpense { get; set; }
+    public bool CanAddBookkeeping { get; set; }
+    public bool CanAddAIAssistedBookkeeping { get; set; }
     public bool CanUploadBankStatement { get; set; }
-    public string Message { get; set; }
 }

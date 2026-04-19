@@ -16,10 +16,10 @@ public static class PlanFeatureConfiguration
     private static readonly List<PlanFeatureTemplate> FreePlanFeatures = new()
     {
         new(FeatureKey.BookkeepingUpload, true, 10,
-            "Upload up to 10 bookkeeping records (5 income + 5 expenses). Shared limit between Manual and AI-Assisted."),
+            "Upload up to 10 bookkeeping records (any combination of income and expenses). Shared limit between Manual and AI-Assisted."),
 
-        new(FeatureKey.AIAssistedBookkeepingUpload, true, 10,
-            "AI-Assisted bookkeeping shares the same 10-record limit (5 per type) with manual bookkeeping in free trial."),
+        new(FeatureKey.AIAssistedBookkeepingUpload, true, 5,
+            "AI-Assisted bookkeeping limited to 5 records in free trial (within the overall 10-record bookkeeping limit)."),
 
         new(FeatureKey.BankStatementUpload, true, 5,
             "Upload up to 5 bank statements in free trial."),
