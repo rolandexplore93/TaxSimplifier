@@ -82,15 +82,32 @@ public class PaymentController : ControllerBase
     /// It only redirects to frontend - verification is handled via webhook.
     /// </remarks>
     [AllowAnonymous]
-    [HttpGet("dashboard/callback")]
-    public async Task<IActionResult> PaymentCallback([FromQuery] string reference)
+    [HttpGet("callback")]
+    public async Task<IActionResult> PaymentCallback(
+        [FromQuery] string reference,
+        [FromServices] Application.Interfaces.IPaymentProviderFactory paymentProviderFactory)
     {
         if (string.IsNullOrEmpty(reference))
         {
             return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?error=invalid_reference");
         }
 
-        return Redirect($"{GetFrontendUrl()}/dashboard/payment/success?reference={reference}");
+        try
+        {
+            var provider = paymentProviderFactory.GetProvider(Domain.Enums.ProviderChannel.Paystack);
+            var verification = await provider.VerifyPaymentAsync(reference);
+
+            if (verification.Success && verification.Status == "success")
+            {
+                return Redirect($"{GetFrontendUrl()}/dashboard/payment/success?reference={reference}");
+            }
+
+            return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?reference={reference}&error=verification_failed");
+        }
+        catch
+        {
+            return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?reference={reference}&error=verification_error");
+        }
     }
 
     private string GetFrontendUrl()

@@ -115,6 +115,33 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 return false;
             }
 
+            // AMOUNT VALIDATION: Block fulfillment if amount doesn't match to prevent financial loss
+            var amountPaidInKobo = webhookData.Data.Amount;
+            var amountPaid = amountPaidInKobo / 100m;
+
+            if (Math.Abs(amountPaid - paymentSession.FinalAmount) > 0.01m)
+            {
+                _logger.LogWarning("BLOCKED: Amount mismatch for {PaymentReference}. Expected: {Expected}, Received: {Received}. Marking as FAILED.",
+                    paymentSession.PaymentReference, paymentSession.FinalAmount, amountPaid);
+
+                paymentSession.PaymentStatus = PaymentStatus.Failed;
+                paymentSession.ErrorCode = "AMOUNT_MISMATCH";
+                paymentSession.ErrorMessage = $"Expected {paymentSession.FinalAmount:F2} but received {amountPaid:F2}";
+                await _paymentSessionRepository.UpdateAsync(paymentSession);
+                return true; // Return true so webhook controller returns 200 to Paystack
+            }
+            if (webhookData.Data.Currency?.ToUpper() != "NGN")
+            {
+                _logger.LogWarning("BLOCKED: Invalid currency for {PaymentReference}: {Currency}. Expected NGN. Marking as FAILED.",
+                    paymentSession.PaymentReference, webhookData.Data.Currency);
+
+                paymentSession.PaymentStatus = PaymentStatus.Failed;
+                paymentSession.ErrorCode = "INVALID_CURRENCY";
+                paymentSession.ErrorMessage = $"Expected NGN but received {webhookData.Data.Currency}";
+                await _paymentSessionRepository.UpdateAsync(paymentSession);
+                return true;
+            }
+
             // ATOMIC IDEMPOTENCY CHECK: Try to mark as successful atomically
             // This prevents race conditions when Paystack sends multiple webhook retries simultaneously
             var wasUpdated = await _paymentSessionRepository.TryMarkAsSuccessfulAsync(
@@ -136,25 +163,6 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             {
                 _logger.LogWarning("Failed to re-fetch PaymentSession {PaymentReference} after atomic update", paymentReference);
                 return false;
-            }
-
-            var amountPaidInKobo = webhookData.Data.Amount;
-            var amountPaid = amountPaidInKobo / 100m;
-
-
-
-
-            if (Math.Abs(amountPaid - paymentSession.FinalAmount) > 0.01m)
-            {
-                _logger.LogWarning("Amount mismatch. Expected: {Expected}, Received: {Received}",
-                    paymentSession.FinalAmount, amountPaid);
-                // Note: We've already marked as successful, but this shouldn't happen in production
-                // Log for investigation but don't fail the webhook
-            }
-
-            if (webhookData.Data.Currency?.ToUpper() != "NGN")
-            {
-                _logger.LogWarning("Invalid currency: {Currency}. Expected NGN.", webhookData.Data.Currency);
             }
 
             var transaction = new Transaction

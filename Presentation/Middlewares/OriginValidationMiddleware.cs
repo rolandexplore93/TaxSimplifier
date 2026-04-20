@@ -32,6 +32,19 @@ public class OriginValidationMiddleware
             return;
         }
 
+        // Exempt webhook endpoints — external providers (Paystack) cannot send X-Api-Key
+        if (path.StartsWith("/api/webhooks/", StringComparison.OrdinalIgnoreCase))
+        {
+            await _next(context);
+            return;
+        }
+        // Exempt payment callback — browser redirect from Paystack cannot send X-Api-Key
+        if (path.StartsWith("/api/payment/callback", StringComparison.OrdinalIgnoreCase))
+        {
+            await _next(context);
+            return;
+        }
+
         // Allow CORS preflight requests (browser sends OPTIONS without custom headers)
         if (HttpMethods.IsOptions(context.Request.Method))
         {

@@ -26,9 +26,7 @@ public class PaymentWebhookController : ControllerBase
     [HttpPost("paystack")]
     public async Task<IActionResult> PaystackWebhook()
     {
-        
         _logger.LogInfo("Received Paystack webhook");
-
         try
         {
             var payload = await ReadRequestBodyAsync();
@@ -37,7 +35,7 @@ public class PaymentWebhookController : ControllerBase
             if (string.IsNullOrEmpty(signature))
             {
                 _logger.LogWarning("Missing Paystack webhook signature");
-                return BadRequest(new BaseResponse<object>(false, "Invalid signature", null));
+                return Ok(); // Return 200 to stop Paystack retries on unsigned requests
             }
 
             var command = new ProcessPaymentWebhookCommand
@@ -49,14 +47,12 @@ public class PaymentWebhookController : ControllerBase
 
             var result = await _mediator.Send(command);
 
-            return result
-                ? Ok(new BaseResponse<object>(true, "Webhook processed successfully", null))
-                : BadRequest(new BaseResponse<object>(false, "Webhook processing failed", null));
+            return Ok(new BaseResponse<object>(true, "Webhook processed successfully", null));
         }
         catch (Exception ex)
         {
             _logger.LogError("Error processing Paystack webhook", ex);
-            return BadRequest(new BaseResponse<object>(false, "Webhook processing failed", null));
+            return Ok(); // Always return 200 to stop Paystack retries — failures are logged for investigation
         }
     }
 
@@ -82,7 +78,7 @@ public class PaymentWebhookController : ControllerBase
 
             var command = new ProcessPaymentWebhookCommand
             {
-                ProviderChannel = ProviderChannel.Paystack,
+                ProviderChannel = ProviderChannel.Flutterwave,
                 Payload = payload,
                 Signature = signature
             };
