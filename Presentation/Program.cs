@@ -42,20 +42,17 @@ public class Program
             builder.Services.AddInfrastructure(builder.Configuration);
 
             // CORS Configuration for HttpOnly Cookie Support
+            var allowedOrigins = builder.Configuration.GetSection("AllowedOrigins").Get<string[]>() ?? Array.Empty<string>();
             builder.Services.AddCors(options =>
             {
                 options.AddPolicy("AllowFileMyTax", policy =>
                 {
-                    policy.WithOrigins(
-                        "https://filemytax-staging.vercel.app", // fe staging
-                        "https://filemytax.ng", // fe prod
-                        "http://localhost:3000" // fe local (must be disabled in production due to security implications)
-                    )
+                    policy.WithOrigins(allowedOrigins)
                     .AllowCredentials()  // Required for HttpOnly cookies
                     .AllowAnyHeader()
                     .AllowAnyMethod()
-                    //.SetIsOriginAllowedToAllowWildcardSubdomains()
                     .SetPreflightMaxAge(TimeSpan.FromMinutes(20))
+                    //.SetIsOriginAllowedToAllowWildcardSubdomains()
                     //.WithExposedHeaders("X-Total-Count")
                     ;
                 });
@@ -114,6 +111,15 @@ public class Program
                     Description = "JWT Authorization header using Bearer scheme. Paste ONLY the JWT token here (Swagger adds 'Bearer' automatically)."
                 });
 
+                // X-Api-Key header for frontend API key validation
+                options.AddSecurityDefinition("ApiKey", new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                {
+                    Name = "X-Api-Key",
+                    Type = Microsoft.OpenApi.Models.SecuritySchemeType.ApiKey,
+                    In = Microsoft.OpenApi.Models.ParameterLocation.Header,
+                    Description = "Frontend API key. Enter the key value."
+                });
+
                 options.AddSecurityRequirement(new Microsoft.OpenApi.Models.OpenApiSecurityRequirement
                 {
                     {
@@ -123,6 +129,17 @@ public class Program
                             {
                                 Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
                                 Id = "Bearer"
+                            }
+                        },
+                        Array.Empty<string>()
+                    },
+                    {
+                        new Microsoft.OpenApi.Models.OpenApiSecurityScheme
+                        {
+                            Reference = new Microsoft.OpenApi.Models.OpenApiReference
+                            {
+                                Type = Microsoft.OpenApi.Models.ReferenceType.SecurityScheme,
+                                Id = "ApiKey"
                             }
                         },
                         Array.Empty<string>()
@@ -249,6 +266,9 @@ public class Program
             // Add Security Headers (first, before everything)
             //app.UseMiddleware<SecurityHeadersMiddleware>();
 
+            // Server-side API key validation (blocks requests without valid X-Api-Key)
+            app.UseMiddleware<OriginValidationMiddleware>();
+
             app.UseCors("AllowFileMyTax");
 
             // Add Input Sanitization Middleware (before authentication)
@@ -261,7 +281,7 @@ public class Program
             app.UseMiddleware<FixedWindowRateLimitingMiddleware>();
 
             app.UseAuthentication();
-            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
+            //app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
             app.UseAuthorization();
 
             app.MapControllers();
