@@ -178,14 +178,12 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
         if (isIndividual && !string.IsNullOrWhiteSpace(request.NIN))
         {
             profileData!.NIN = request.NIN;
-            taxFilingCase.NIN = request.NIN;
             taxFilingCaseChanged = true;
         }
 
         if (!isIndividual && !string.IsNullOrWhiteSpace(request.CACRegistrationNo))
         {
             profileData!.CACRegistrationNo = request.CACRegistrationNo;
-            taxFilingCase.CACNo = request.CACRegistrationNo;
             taxFilingCaseChanged = true;
         }
 
@@ -207,7 +205,6 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
             }
 
             profileData!.TIN = request.TIN;
-            taxFilingCase.TIN = request.TIN;
             taxFilingCaseChanged = true;
         }
 

@@ -52,19 +52,6 @@ public class TaxFilingCaseConfiguration : IEntityTypeConfiguration<TaxFilingCase
             .IsRequired(false)
             .HasMaxLength(200);
 
-        builder.Property(x => x.TIN)
-            .IsRequired(false)
-            .HasMaxLength(20);
-
-        builder.Property(x => x.CACNo)
-            .HasMaxLength(20);
-
-        builder.Property(x => x.NIN)
-            .HasMaxLength(20);
-
-        builder.Property(x => x.BVN)
-            .HasMaxLength(20);
-
         builder.Property(x => x.AssignedTo)
             .IsRequired(false);
 
@@ -110,9 +97,6 @@ public class TaxFilingCaseConfiguration : IEntityTypeConfiguration<TaxFilingCase
         builder.HasIndex(x => x.AssignedTo)
             .HasDatabaseName("IX_TaxFilingCases_AssignedTo")
             .HasFilter("[AssignedTo] IS NOT NULL");
-
-        builder.HasIndex(x => x.TIN)
-            .HasDatabaseName("IX_TaxFilingCases_TIN");
 
         // Composite indexes
         builder.HasIndex(x => new { x.UserId, x.TaxYear })

@@ -67,26 +67,6 @@ public class TaxFilingCase : BaseEntity<Guid>
     public string? BusinessName { get; set; }
 
     /// <summary>
-    /// Tax Identification Number (nullable) - To be collected after profile activation
-    /// </summary>
-    public string? TIN { get; set; }
-
-    /// <summary>
-    /// CAC Registration Number (nullable - for companies)
-    /// </summary>
-    public string? CACNo { get; set; }
-
-    /// <summary>
-    /// National Identification Number (nullable)
-    /// </summary>
-    public string? NIN { get; set; }
-
-    /// <summary>
-    /// Bank Verification Number (nullable)
-    /// </summary>
-    public string? BVN { get; set; }
-
-    /// <summary>
     /// Tax expert assigned to this case (nullable)
     /// </summary>
     public Guid? AssignedTo { get; set; }

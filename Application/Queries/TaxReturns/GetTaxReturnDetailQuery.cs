@@ -35,6 +35,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
 {
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ISubscriptionRepository _subscriptionRepository;
+    private readonly ISubscriptionBillingRepository _subscriptionBillingRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly ITaxFilingProfileDataRepository _profileDataRepository;
     private readonly IBookkeepingRepository _bookkeepingRepository;
@@ -48,6 +49,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
     public GetTaxReturnDetailQueryHandler(
         ITaxFilingCaseRepository taxFilingCaseRepository,
         ISubscriptionRepository subscriptionRepository,
+        ISubscriptionBillingRepository subscriptionBillingRepository,
         IFMTClassRepository fmtClassRepository,
         ITaxFilingProfileDataRepository profileDataRepository,
         IBookkeepingRepository bookkeepingRepository,
@@ -60,6 +62,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
     {
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _subscriptionRepository = subscriptionRepository;
+        _subscriptionBillingRepository = subscriptionBillingRepository;
         _fmtClassRepository = fmtClassRepository;
         _profileDataRepository = profileDataRepository;
         _bookkeepingRepository = bookkeepingRepository;
@@ -110,6 +113,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         }
 
         var fmtClass = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
+        var billing = await _subscriptionBillingRepository.GetBySubscriptionIdAsync(subscription.Id);
 
         var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)(fmtClass?.TaxReturnsPackageKey ?? 0));
         var profileType = categoryGroup switch
@@ -190,16 +194,25 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             {
                 Id = taxFilingCase.Id,
                 SubscriptionId = subscription.Id,
-                ReferenceNumber = taxFilingCase.InternalReferenceNo,
-                Type = subscription.ServiceType.ToString(),
-                TypeDisplayName = fmtClass?.TaxCategoryName ?? subscription.ServiceType.ToString(),
+                InternalReferenceNo = taxFilingCase.InternalReferenceNo,
+                ServiceType = subscription.ServiceType.ToString(),
+                TaxCategoryName = fmtClass?.TaxCategoryName ?? subscription.ServiceType.ToString(),
+                PlanType = subscription.PlanType.ToString(),
                 SubscriptionStatus = subscription.SubscriptionStatus.ToString(),
                 TaxFilingStatus = taxFilingCase.TaxFilingStatus.ToString(),
+                ClearedForTaxFiling = taxFilingCase.ClearedForTaxFiling.ToString(),
                 TaxYear = subscription.TaxYear,
                 IsFreeTrial = subscription.PlanType == PlanType.FreeTrial,
                 FmtClass = fmtClass?.ClassName ?? "N/A",
-                CreatedAt = taxFilingCase.CreatedAt,
-                ModifiedAt = taxFilingCase.UpdatedAt
+                BusinessName = taxFilingCase.BusinessName,
+                ActivatedOn = taxFilingCase.CreatedAt,
+                ModifiedAt = taxFilingCase.UpdatedAt,
+                IsAssigned = taxFilingCase.AssignedTo.HasValue,
+                PlanCost = billing?.Price ?? 0,
+                AmountPaid = billing?.AmountPaid ?? 0,
+                BalanceRemaining = billing?.BalanceRemaining ?? 0,
+                NextPaymentDueDate = billing?.NextPaymentDueAt,
+                BillingStatus = billing?.BillingStatus.ToString() ?? BillingStatus.OnTrack.ToString()
             },
             ProfileType = profileType,
             NIN = profileData?.NIN,

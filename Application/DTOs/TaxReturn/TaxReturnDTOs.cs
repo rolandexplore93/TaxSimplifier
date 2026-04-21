@@ -28,6 +28,7 @@ public class TaxProfileSummary
     public string SubscriptionStatus { get; set; }
     public decimal SubscriptionBalance { get; set; }
     public string TaxFilingStatus { get; set; }
+    public DateTime? ActivatedOn { get; set; }
     public DateTime? NextPaymentDueDate { get; set; }
     public string FMTClassName { get; set; }
 }
@@ -60,16 +61,26 @@ public class TaxProfileDetailResult
 {
     public Guid Id { get; set; }
     public Guid SubscriptionId { get; set; }
-    public string ReferenceNumber { get; set; }
-    public string Type { get; set; }
-    public string TypeDisplayName { get; set; }
+    public string InternalReferenceNo { get; set; }
+    public string ServiceType { get; set; }
+    public string TaxCategoryName { get; set; }
+    public string PlanType { get; set; }
     public string SubscriptionStatus { get; set; }
     public string TaxFilingStatus { get; set; }
+    public string ClearedForTaxFiling { get; set; }
     public int TaxYear { get; set; }
     public bool IsFreeTrial { get; set; }
     public string FmtClass { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public string? BusinessName { get; set; }
+    public DateTime ActivatedOn { get; set; }
     public DateTime? ModifiedAt { get; set; }
+    public bool IsAssigned { get; set; }
+    // Billing fields
+    public decimal PlanCost { get; set; }
+    public decimal AmountPaid { get; set; }
+    public decimal BalanceRemaining { get; set; }
+    public DateTime? NextPaymentDueDate { get; set; }
+    public string BillingStatus { get; set; }
 }
 
 public class BookkeepingSummary

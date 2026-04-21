@@ -40,11 +40,12 @@ public class SubscriptionRepository : RepositoryCrud<Subscription, Guid>, ISubsc
 
     public async Task<Subscription?> GetActiveSubscriptionByUserIdYearAndTinAsync(Guid userId, int taxYear, string tin)
     {
-        // Find subscription joined with TaxFilingCase by subscription id and matching TIN
+        // Find subscription joined with TaxFilingProfileData by TaxFilingCaseId and matching TIN
         return await _dbContext.Set<Subscription>()
             .AsNoTracking()
             .Join(_dbContext.Set<TaxFilingCase>(), s => s.Id, t => t.SubscriptionId, (s, t) => new { s, t })
-            .Where(x => x.s.UserId == userId && x.s.TaxYear == taxYear && x.t.TIN == tin && (x.s.SubscriptionStatus == SubscriptionStatus.Active || x.s.SubscriptionStatus == SubscriptionStatus.FreeTrial))
+            .Join(_dbContext.Set<TaxFilingProfileData>(), st => st.t.Id, p => p.TaxFilingCaseId, (st, p) => new { st.s, p })
+            .Where(x => x.s.UserId == userId && x.s.TaxYear == taxYear && x.p.TIN == tin && (x.s.SubscriptionStatus == SubscriptionStatus.Active || x.s.SubscriptionStatus == SubscriptionStatus.FreeTrial))
             .Select(x => x.s)
             .FirstOrDefaultAsync();
     }

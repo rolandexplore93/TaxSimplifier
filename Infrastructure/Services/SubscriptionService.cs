@@ -99,7 +99,6 @@ public class SubscriptionService : ISubscriptionService
             ClearedForTaxFiling = ClearedForTaxFiling.NotCleared,
             IsFromFreeTrial = true,
             BusinessName = businessName,
-            TIN = null,
             CreatedAt = DateTime.UtcNow
         };
 

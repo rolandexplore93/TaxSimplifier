@@ -1531,17 +1531,9 @@ namespace Infrastructure.Migrations
                     b.Property<Guid?>("AssignedTo")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("BVN")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<string>("BusinessName")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
-
-                    b.Property<string>("CACNo")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("ClearedForTaxFiling")
                         .IsRequired()
@@ -1571,20 +1563,12 @@ namespace Infrastructure.Migrations
                     b.Property<Guid?>("LastUpdatedBy")
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("NIN")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
-
                     b.Property<string>("SirsReferenceNo")
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
 
                     b.Property<Guid>("SubscriptionId")
                         .HasColumnType("uniqueidentifier");
-
-                    b.Property<string>("TIN")
-                        .HasMaxLength(20)
-                        .HasColumnType("nvarchar(20)");
 
                     b.Property<string>("TaxFilingStatus")
                         .IsRequired()
@@ -1618,9 +1602,6 @@ namespace Infrastructure.Migrations
 
                     b.HasIndex("SubscriptionId")
                         .HasDatabaseName("IX_TaxFilingCases_SubscriptionId");
-
-                    b.HasIndex("TIN")
-                        .HasDatabaseName("IX_TaxFilingCases_TIN");
 
                     b.HasIndex("TaxFilingStatus")
                         .HasDatabaseName("IX_TaxFilingCases_TaxFilingStatus");

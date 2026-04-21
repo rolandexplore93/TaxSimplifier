@@ -101,6 +101,7 @@ public class GetTaxReturnsSummaryQueryHandler : IRequestHandler<GetTaxReturnsSum
                 SubscriptionStatus = subscription.SubscriptionStatus.ToString(),
                 SubscriptionBalance = await GetSubscriptionBalanceAsync(subscription.Id),
                 TaxFilingStatus = taxFilingCase?.TaxFilingStatus.ToString() ?? TaxFilingStatus.NotStarted.ToString(),
+                ActivatedOn = taxFilingCase?.CreatedAt,
                 NextPaymentDueDate = nextBilling?.NextPaymentDueAt,
                 FMTClassName = fmtClass?.ClassName ?? "N/A"
             };
