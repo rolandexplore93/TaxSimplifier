@@ -89,7 +89,7 @@ public class PaymentController : ControllerBase
     {
         if (string.IsNullOrEmpty(reference))
         {
-            return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?error=invalid_reference");
+            return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference=none&status=failed&reason=invalid_reference");
         }
 
         try
@@ -99,14 +99,14 @@ public class PaymentController : ControllerBase
 
             if (verification.Success && verification.Status == "success")
             {
-                return Redirect($"{GetFrontendUrl()}/dashboard/payment/success?reference={reference}");
+                return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference={reference}&status=success");
             }
 
-            return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?reference={reference}&error=verification_failed");
+            return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference={reference}&status=failed&reason=verification_failed");
         }
         catch
         {
-            return Redirect($"{GetFrontendUrl()}/dashboard/payment/failed?reference={reference}&error=verification_error");
+            return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference={reference}&status=failed&reason=verification_error");
         }
     }
 
