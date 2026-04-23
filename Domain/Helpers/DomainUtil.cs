@@ -151,7 +151,7 @@ public static class DomainUtil
     }
 
     /// <summary>
-    /// Gets a user-friendly display name for PaymentForService enum.
+    /// Returns a user-readable display string for PaymentForService enum.
     /// </summary>
     public static string GetPaymentForServiceDisplayName(PaymentForService paymentFor)
     {
@@ -277,7 +277,7 @@ public static class DomainUtil
     }
 
     /// <summary>
-    /// Maps SubscriptionStatus enum to a user-friendly display string
+    /// Returns a user-readable display string for SubscriptionStatus enum.
     /// </summary>
     public static string GetSubscriptionStatusDisplayName(SubscriptionStatus status)
     {
@@ -298,7 +298,7 @@ public static class DomainUtil
     }
 
     /// <summary>
-    /// Maps TaxFilingStatus enum to a user-friendly display string
+    /// Returns a user-readable display string for TaxFilingStatus enum.
     /// </summary>
     public static string GetTaxFilingStatusDisplayName(TaxFilingStatus status)
     {
@@ -318,7 +318,7 @@ public static class DomainUtil
     }
 
     /// <summary>
-    /// Maps ClearedForTaxFiling enum to a user-friendly display string
+    /// Returns a user-readable display string for ClearedForTaxFiling enum.
     /// </summary>
     public static string GetClearedForTaxFilingDisplayName(ClearedForTaxFiling status)
     {
@@ -329,5 +329,45 @@ public static class DomainUtil
             ClearedForTaxFiling.Cleared => "Cleared",
             _ => "Unknown"
         };
+    }
+
+    /// <summary>
+    /// Returns a user-readable display string for PlanType.
+    /// </summary>
+    public static string GetPlanTypeDisplayName(PlanType planType) => planType switch
+    {
+        PlanType.FreeTrial => "Free Trial",
+        PlanType.PayOnce => "Pay Once",
+        PlanType.TwoInstallments => "2 Installments",
+        PlanType.FourInstallments => "4 Installments",
+        _ => planType.ToString()
+    };
+
+    /// <summary>
+    /// Returns a user-readable display string for BillingStatus.
+    /// </summary>
+    public static string GetBillingStatusDisplayName(BillingStatus status) => status switch
+    {
+        BillingStatus.None => "No Billing",
+        BillingStatus.OnTrack => "On Track",
+        BillingStatus.PastDue => "Past Due",
+        BillingStatus.Settled => "Settled",
+        _ => status.ToString()
+    };
+
+    /// <summary>
+    /// Calculates the amount due for the next installment payment.
+    /// For installment plans: per-installment amount (handles rounding on last installment).
+    /// For all other plans (PayOnce, FreeTrial): the full balance remaining.
+    /// </summary>
+    public static decimal CalculateNextInstallmentAmount(decimal price, decimal balanceRemaining, PlanType planType)
+    {
+        if (balanceRemaining <= 0) return 0;
+
+        var totalInstallments = GetTotalInstallments(planType);
+        if (totalInstallments <= 1) return balanceRemaining;
+
+        var perInstallmentAmount = Math.Round(price / totalInstallments, 2);
+        return Math.Min(perInstallmentAmount, balanceRemaining);
     }
 }

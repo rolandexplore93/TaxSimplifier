@@ -75,8 +75,6 @@ public class AuthController : ControllerBase
     [HttpPost("login")]
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> Login([FromBody] LoginCommand command)
     {
-        _loggerManager.LogInfo("Login attempt for email: {Email}", command.Email);
-
         var result = await _mediator.Send(command);
 
         AuthCookieHelper.SetRefreshTokenCookie(

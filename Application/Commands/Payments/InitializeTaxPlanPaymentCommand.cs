@@ -291,11 +291,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException("Pricing plan not found", "FMTClass missing", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
         // Calculate per-installment amount
-        var totalInstallments = DomainUtil.GetTotalInstallments(subscription.PlanType);
-        var perInstallmentAmount = Math.Round(billing.Price / totalInstallments, 2);
-
-        // This handles the last installment which may be less than per-installment if there's rounding
-        var nextInstallmentAmount = Math.Min(perInstallmentAmount, billing.BalanceRemaining);
+        var nextInstallmentAmount = DomainUtil.CalculateNextInstallmentAmount(billing.Price, billing.BalanceRemaining, subscription.PlanType);
 
         // Get paid installment count to determine next installment number
         var paidInstallmentCount = await _paymentSessionRepository.GetPaidInstallmentCountAsync(subscription.Id);

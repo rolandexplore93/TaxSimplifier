@@ -87,8 +87,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var ipAddress = userContext?.IpAddress;
 
-        _loggerManager.LogInfo("Login attempt for email: {Email} from IP: {IpAddress}",
-            request.Email, ipAddress);
+        _loggerManager.LogInfo("User {Email}: Login attempt from IP: {IpAddress}", request.Email, ipAddress);
 
         var userDto = await _userIdentityService.AuthenticateUserAsync(request.Email, request.Password, ipAddress);
 
@@ -107,8 +106,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
             );
 
             throw new DomainException(
-                userMessage: "Invalid email or password",
-                logMessage: $"Login failed for {request.Email}: Invalid credentials",
+                userMessage: "Invalid credentials",
+                logMessage: $"User {request.Email}: Login failed: Invalid credentials",
                 errorCode: ErrorCodes.AuthInvalidCredentials,
                 statusCode: StatusCodes.Unauthorized);
         }
@@ -123,7 +122,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
             userDto.UserId,
             ipAddress);
 
-        _loggerManager.LogInfo("User logged in successfully: {Email}", request.Email);
+        _loggerManager.LogInfo("User {Email}: login successful", request.Email);
 
         await _auditService.LogWithPayloadAsync(
                 AuditActionTags.USER_LOGIN_SUCCESS,

@@ -115,11 +115,7 @@ public class IdentityService : IUserIdentityService
     {
         var user = await _userManager.FindByEmailAsync(email);
 
-        if (user == null)
-        {
-            return null;
-        }
-
+        if (user == null) return null;
         if (!user.EmailConfirmed)
         {
             var hoursSinceCreation = DateTime.UtcNow - user.CreatedAt;
@@ -127,7 +123,7 @@ public class IdentityService : IUserIdentityService
             {
                 throw new DomainException(
                     userMessage: "Please verify your email address and activate your account. Check your inbox and spam folder for the verification email sent to you in the last 24 hours.",
-                    logMessage: $"Unconfirmed email login attempt: {email}",
+                    logMessage: $"User {user.Id} ({email}): login failed - email not confirmed.",
                     errorCode: ErrorCodes.AuthEmailNotConfirmed,
                     statusCode: 401);
             }
@@ -135,12 +131,12 @@ public class IdentityService : IUserIdentityService
             {
                 throw new DomainException(
                     userMessage: "Your email address has not been verified. Please request a new verification email and activate your account.",
-                    logMessage: $"Login denied: Email not confirmed for {email}",
+                    logMessage: $"User {user.Id} ({email}): login failed - email not confirmed.",
                     errorCode: ErrorCodes.AuthRequiresResendConfirmationEmail,
                     statusCode: 401);
             }
         }
-        var result = await _signInManager.PasswordSignInAsync(user, password, false, lockoutOnFailure: true);
+        var result = await _signInManager.PasswordSignInAsync(user, password, isPersistent: false, lockoutOnFailure: true);
         if (result.Succeeded)
         {
             user.LastLoginAt = DateTime.UtcNow;
@@ -170,7 +166,7 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Two-factor authentication code required",
-                logMessage: $"2FA required for login: {email}",
+                logMessage: $"User {user.Id} ({email}): login failed - 2FA required",
                 errorCode: ErrorCodes.Auth2FARequired,
                 statusCode: 401);
         }
@@ -178,11 +174,10 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Account locked due to multiple failed login attempts. Please try again later",
-                logMessage: $"Account locked: {email}",
+                logMessage: $"User {user.Id} ({email}): login failed - account locked due to multiple failed login attempts",
                 errorCode: ErrorCodes.AuthAccountLocked,
                 statusCode: 403);
         }
-
         return null;
     }
 
@@ -209,7 +204,7 @@ public class IdentityService : IUserIdentityService
             {
                 throw new DomainException(
                     userMessage: "Email confirmation failed. Invalid confirmation link",
-                    logMessage: $"Email confirmation failed: User {userId} not found",
+                    logMessage: $"User {userId}: email confirmation failed - user not found",
                     errorCode: ErrorCodes.AuthEmailConfirmationFailed,
                     statusCode: StatusCodes.NotFound);
             }
@@ -246,7 +241,7 @@ public class IdentityService : IUserIdentityService
             {
                 throw new DomainException(
                     userMessage: "Email confirmation failed. The link may be invalid or expired",
-                    logMessage: $"Email confirmation failed for user {userId}: {string.Join(", ", result.Errors.Select(e => e.Description))}",
+                    logMessage: $"User {userId}: email confirmation failed - {string.Join(", ", result.Errors.Select(e => e.Description))}",
                     errorCode: ErrorCodes.AuthEmailConfirmationFailed);
             }
 
@@ -279,7 +274,7 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Email confirmation failed. Invalid confirmation link",
-                logMessage: $"Email confirmation failed for user {userId}: {ex.Message}",
+                logMessage: $"User {userId}: email confirmation failed - {ex.Message}",
                 errorCode: ErrorCodes.AuthEmailConfirmationFailed);
         }
     }
@@ -291,7 +286,7 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Email does not exist. Please go to our registration page and create your account",
-                logMessage: $"Email confirmation requested for non-existent email: {email}",
+                logMessage: $"User {user?.Id ?? Guid.Empty} ({email}): email confirmation requested for non-existent email",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
@@ -300,7 +295,7 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Your email address has already been verified. Proceed to login and access your account",
-                logMessage: $"Email confirmation requested for already confirmed email: {email}",
+                logMessage: $"User {user.Id} ({email}): email confirmation requested for already confirmed email",
                 errorCode: ErrorCodes.EmailAlreadyConfirmed);
         }
 
@@ -321,7 +316,7 @@ public class IdentityService : IUserIdentityService
                     throw new DomainException(
                         userMessage: $"Verification email was recently sent. Please check your inbox and spam messages or try again in { (cooldownHours > 0 ? $"{cooldownHours} hour{(cooldownHours > 1 ? "s" : "")} {(cooldownMinutes > 0 ? $"and {cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}" : "")}"
                         : $"{cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}") }.",
-                        logMessage: $"Email confirmation cooldown active for {email}. Last sent: {user.LastEmailConfirmationSentAt}",
+                        logMessage: $"User {user.Id} ({email}): email confirmation cooldown active. Last sent: {user.LastEmailConfirmationSentAt}",
                         errorCode: ErrorCodes.EmailConfirmationCooldown,
                         statusCode: StatusCodes.TooManyRequests);
                 }
@@ -356,7 +351,7 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Password reset failed. Invalid or expired reset link",
-                logMessage: $"Password reset attempted for non-existent email: {email}",
+                logMessage: $"User {email}: password reset attempted for non-existent email",
                 errorCode: ErrorCodes.OperationFailed,
                 statusCode: 404);
         }
@@ -369,7 +364,7 @@ public class IdentityService : IUserIdentityService
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
             throw new DomainException(
                 userMessage: "Password reset failed. The link may be invalid or expired",
-                logMessage: $"Password reset failed for {email}. Identity errors: {errors}",
+                logMessage: $"User {email}: password reset failed. Identity errors: {errors}",
                 errorCode: ErrorCodes.OperationFailed);
         }
     }
@@ -380,8 +375,8 @@ public class IdentityService : IUserIdentityService
         if (user == null)
         {
             throw new DomainException(
-                userMessage: "Unable to change password. User account not found",
-                logMessage: $"Password change attempted for non-existent user: {userId}",
+                userMessage: "Unable to change password. Try again or contact support",
+                logMessage: $"User {userId}: password change attempted for non-existent user",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
@@ -393,7 +388,7 @@ public class IdentityService : IUserIdentityService
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
             throw new DomainException(
                 userMessage: "Password change failed. Please check your current password",
-                logMessage: $"Password change failed for user {userId}. Identity errors: {errors}",
+                logMessage: $"User {userId}: password change failed. Identity errors: {errors}",
                 errorCode: ErrorCodes.OperationFailed);
         }
         await _emailService.SendPasswordResetConfirmationAsync(user.Email, user.FirstName);

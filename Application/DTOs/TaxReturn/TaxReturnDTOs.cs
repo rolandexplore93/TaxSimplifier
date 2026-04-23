@@ -79,6 +79,7 @@ public class TaxProfileDetailResult
     public decimal PlanCost { get; set; }
     public decimal AmountPaid { get; set; }
     public decimal BalanceRemaining { get; set; }
+    public decimal AmountDue { get; set; }
     public DateTime? NextPaymentDueDate { get; set; }
     public string BillingStatus { get; set; }
 }
