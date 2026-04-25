@@ -36,7 +36,6 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<BaseResponse<object>>> Register([FromBody] RegisterUserCommand command)
     {
         await _mediator.Send(command);
-
         return Ok(new BaseResponse<object>(true, "Account creation is successful. Please check your email for the confirmation link sent to you and activate your account.", null));
     }
 
@@ -44,13 +43,7 @@ public class AuthController : ControllerBase
     public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
         var result = await _mediator.Send(command);
-
-
-        AuthCookieHelper.SetRefreshTokenCookie(
-            Response,
-            result.RefreshToken,
-            result.RefreshTokenExpiration,
-            _isDevelopment);
+        AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
 
         var userDtoMinimal = new UserDtoMinimal
         {
@@ -58,17 +51,13 @@ public class AuthController : ControllerBase
             AccessTokenExpiration = result.AccessTokenExpiration
         };
 
-        return Ok(new BaseResponse<UserDtoMinimal>(
-            true,
-            "Email confirmed successfully! Redirecting to your dashboard...",
-            userDtoMinimal));
+        return Ok(new BaseResponse<UserDtoMinimal>(true, "Email confirmed successfully! Redirecting to your dashboard...", userDtoMinimal));
     }
 
     [HttpPost("resend-confirmation")]
     public async Task<ActionResult<BaseResponse<object>>> ResendConfirmation([FromBody] ResendEmailConfirmationCommand command)
     {
         await _mediator.Send(command);
-
         return Ok(new BaseResponse<object>(true, "We have sent a new confirmation link to your email address.", null));
     }
 
@@ -77,11 +66,7 @@ public class AuthController : ControllerBase
     {
         var result = await _mediator.Send(command);
 
-        AuthCookieHelper.SetRefreshTokenCookie(
-            Response,
-            result.RefreshToken,
-            result.RefreshTokenExpiration,
-            _isDevelopment);
+        AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
 
         var userDtoMinimal = new UserDtoMinimal
         {
@@ -102,10 +87,7 @@ public class AuthController : ControllerBase
 
         if (string.IsNullOrEmpty(refreshToken))
         {
-            return Unauthorized(new BaseResponse<RefreshTokenResult>(
-                false,
-                "Refresh token not found. Please login again.",
-                null));
+            return Unauthorized(new BaseResponse<RefreshTokenResult>(false, "Refresh token not found. Please login again.", null));
         }
 
         var command = new RefreshTokenCommand
@@ -114,12 +96,7 @@ public class AuthController : ControllerBase
         };
 
         var result = await _mediator.Send(command);
-
-        AuthCookieHelper.SetRefreshTokenCookie(
-            Response,
-            result.RefreshToken,
-            result.RefreshTokenExpiration,
-            _isDevelopment);
+        AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
 
         var userDtoMinimal = new UserDtoMinimal
         {
@@ -127,10 +104,7 @@ public class AuthController : ControllerBase
             AccessTokenExpiration = result.AccessTokenExpiration
         };
 
-        return Ok(new BaseResponse<UserDtoMinimal>(
-            true,
-            "Token refreshed successfully",
-            userDtoMinimal));
+        return Ok(new BaseResponse<UserDtoMinimal>(true, "Token refreshed successfully", userDtoMinimal));
     }
 
     [Authorize]
@@ -150,13 +124,11 @@ public class AuthController : ControllerBase
         };
 
         var result = await _mediator.Send(command);
-
         if (result)
         {
             AuthCookieHelper.ClearRefreshTokenCookie(Response);
             return Ok(new BaseResponse<object>(true, "Logged out successfully", null));
         }
-
         return BadRequest(new BaseResponse<object>(false, "Logout failed", null));
     }
 
@@ -170,10 +142,10 @@ public class AuthController : ControllerBase
 
         if (result)
         {
-            return Ok(new BaseResponse<object>(true, "We have sent a password reset link to your email.", null));
+            return Ok(new BaseResponse<object>(true, "If the email address you entered matched an existing account, please check your email for instructions on what to do next.", null));
         }
 
-        return BadRequest(new BaseResponse<object>(false, "We are sorry, the requested action cannot be completed at this time. Please contact our support team for assistance.", null));
+        return BadRequest(new BaseResponse<object>(false, "If the email address you entered matched an existing account, please check your email for instructions on what to do next.", null));
     }
 
     [HttpPost("reset-password")]
@@ -348,6 +320,6 @@ public class AuthController : ControllerBase
         }
 
         // For other roles (Admin, Support, Developer, Sales), return a generic message
-        return Ok(new BaseResponse<object>(true, "Dashboard not available for your role", new { DashboardType = "Unsupported" }));
+        return Ok(new BaseResponse<object>(true, "Dashboard not available for this role", new { DashboardType = "Unsupported" }));
     }
 }

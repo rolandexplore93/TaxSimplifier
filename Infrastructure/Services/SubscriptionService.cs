@@ -53,7 +53,7 @@ public class SubscriptionService : ISubscriptionService
         {
             throw new DomainException(
                 userMessage: $"You have already used your free trial for this tax category",
-                logMessage: $"User {userId} attempted to use free trial again in category {categoryGroup}",
+                logMessage: $"User {userId}: attempted to use free trial again in {categoryGroup} tax category",
                 errorCode: ErrorCodes.FreeTrialAlreadyUsed,
                 statusCode: StatusCodes.Conflict);
         }
@@ -84,7 +84,7 @@ public class SubscriptionService : ISubscriptionService
         await _subscriptionRepository.CreateAsync(subscription);
         _logger.LogInfo("User {UserId}: subscription entry created: {SubscriptionId}", userId, subscription.Id);
 
-        // No billing record for free trial subscriptions. Billing is only created for paid subscriptions.
+        // No billing record for free trial subscriptions. Billing is only created for paid subscriptions. Proceed to create tax filing case and feature entitlements entries.
 
         var internalRefNo = await GenerateInternalReferenceNoAsync(taxYear);
         var taxFilingCase = new TaxFilingCase
@@ -103,7 +103,7 @@ public class SubscriptionService : ISubscriptionService
         };
 
         await _taxFilingCaseRepository.CreateWithUniqueRefNoAsync(taxFilingCase, taxYear);
-        _logger.LogInfo("User {UserId}: tax filing case created: {InternalRefNo}", userId, taxFilingCase.InternalReferenceNo);
+        _logger.LogInfo("User {UserId}: tax filing case {TaxFilingCaseId} with internal reference number {InternalRefNo} created", userId, taxFilingCase.Id, taxFilingCase.InternalReferenceNo);
 
         var featureEntitlements = new List<FeatureEntitlement>();
         var freeTrialFeatures = PlanFeatureConfiguration.FreeTrialFeatures;
@@ -127,7 +127,7 @@ public class SubscriptionService : ISubscriptionService
 
         await _featureEntitlementRepository.CreateBulkAsync(featureEntitlements);
         _logger.LogInfo("User {UserId}: feature entitlements created - {Count} features", userId, featureEntitlements.Count);
-        _logger.LogInfo("User {UserId}: free trial tax profiile subscription creation completed", userId);
+        _logger.LogInfo("User {UserId}: free trial tax profile creation completed", userId);
         return subscription;
     }
 

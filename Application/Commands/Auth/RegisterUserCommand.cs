@@ -12,7 +12,6 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
-
 public class RegisterUserCommand : IRequest<RegisterUserResult>
 {
     [Required]
@@ -227,7 +226,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
 
-        _loggerManager.LogInfo("Starting account creation for email: {Email}", request.Email);
+        _loggerManager.LogInfo("User {Email}: Starting account creation", request.Email);
 
         Guid? serviceIntentId = null;
         FMTClass? fmtClass = new();
@@ -244,7 +243,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             {
                 throw new DomainException(
                     userMessage: "Invalid referral code",
-                    logMessage: $"Referral code validation failed. Email: {request.Email}, Code: '{request.ReferralCode}', Reason: Code not found or expired",
+                    logMessage: $"User {request.Email}: Referral code validation failed. Code: '{request.ReferralCode}', Reason: Code not found or expired",
                     errorCode: ErrorCodes.InvalidReferralCode);
             }
             referralCodeId = referralCode.Id;
@@ -283,26 +282,25 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
                 }
 
                 serviceIntentId = await CreateServiceIntentAsync(userId, request);
-                _loggerManager.LogInfo("User {UserId}: ServiceIntent {ServiceIntentId} created", userId, serviceIntentId);
+                _loggerManager.LogInfo("User {UserId} - email {Email}: ServiceIntent {ServiceIntentId} created.", userId, request.Email, serviceIntentId);
 
-                if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial 
-                    && request.TaxYear.HasValue && fmtClass != null)
+                if (request.FromPath == RegistrationPath.TaxCategory && request.PlanType.Value == PlanType.FreeTrial && request.TaxYear.HasValue && fmtClass != null)
                 {
                     try
                     {
                         await _subscriptionService.CreateFreeTrialSubscriptionAsync(userId, fmtClass, request.TaxYear!.Value, request.BusinessName, serviceIntentId);
-                        _loggerManager.LogInfo("User {UserId}: free trial subscription activated.", userId);
+                        _loggerManager.LogInfo("User {UserId} - email {Email}: free trial subscription activated.", userId, request.Email);
                     }
                     catch (Exception ex)
                     {
                         // Fail gracefully without blocking user registration
-                        _loggerManager.LogWarning("User {UserId}: free trial activation failed. {ExceptionMessage}", userId, ex.Message);
+                        _loggerManager.LogWarning("User {UserId} - email {Email}: free trial activation failed. {ExceptionMessage}", userId, request.Email, ex.Message);
                     }
                 }
             }
             catch (Exception ex)
             {
-                _loggerManager.LogError("Failed to create service intent for user {UserId}", ex, userId);
+                _loggerManager.LogError("User {UserId} - email {Email}: Failed to create service intent.", ex, userId, request.Email);
             }
         }
 
@@ -329,7 +327,6 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
         //        : (DateTime?)null;
 
         ServiceIntentStatus initialStatus = (request.PlanType.HasValue && request.PlanType.Value == PlanType.FreeTrial) ? ServiceIntentStatus.FreeTrialStarted : ServiceIntentStatus.Pending;
-
         var serviceIntent = new ServiceIntent
         {
             Id = Domain.Common.UUID.CreateVersion7(),
@@ -342,7 +339,6 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             ExpiresAt = null,
             CreatedAt = DateTime.UtcNow
         };
-
         await _serviceIntentRepository.CreateAsync(serviceIntent);
         return serviceIntent.Id;
     }

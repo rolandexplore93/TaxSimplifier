@@ -90,7 +90,6 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
         _loggerManager.LogInfo("User {Email}: Login attempt from IP: {IpAddress}", request.Email, ipAddress);
 
         var userDto = await _userIdentityService.AuthenticateUserAsync(request.Email, request.Password, ipAddress);
-
         if (userDto == null)
         {
             await _auditService.LogWithPayloadAsync(
@@ -111,16 +110,8 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 errorCode: ErrorCodes.AuthInvalidCredentials,
                 statusCode: StatusCodes.Unauthorized);
         }
-
-        var accessToken = _tokenService.GenerateAccessToken(
-            userDto.UserId,
-            userDto.Email,
-            userDto.Roles,
-            ipAddress);
-
-        var refreshToken = await _tokenService.CreateRefreshTokenAsync(
-            userDto.UserId,
-            ipAddress);
+        var accessToken = _tokenService.GenerateAccessToken(userDto.UserId, userDto.Email, userDto.Roles, ipAddress);
+        var refreshToken = await _tokenService.CreateRefreshTokenAsync(userDto.UserId, ipAddress);
 
         _loggerManager.LogInfo("User {Email}: login successful", request.Email);
 

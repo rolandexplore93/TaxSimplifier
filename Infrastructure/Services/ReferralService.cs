@@ -47,7 +47,7 @@ public class ReferralService : IReferralService
         var existingCode = await _codeRepository.GetByUserIdAsync(userId);
         if (existingCode != null)
         {
-            throw new InvalidOperationException("User already has a referral code");
+            throw new InvalidOperationException($"User {userId} already has a referral code");
         }
 
         // Generate unique code
@@ -62,7 +62,7 @@ public class ReferralService : IReferralService
 
             if (attempts >= maxAttempts)
             {
-                throw new InvalidOperationException("Failed to generate unique referral code after multiple attempts");
+                throw new InvalidOperationException($"User {userId}: failed to generate unique referral code after multiple attempts");
             }
         }
         while (await _codeRepository.CodeExistsAsync(code));
@@ -79,6 +79,7 @@ public class ReferralService : IReferralService
         };
 
         await _codeRepository.CreateAsync(referralCode);
+        _logger.LogInfo("User {UserId}: referral code {Code} created", userId, code);
 
         // Create referral account
         var account = new ReferralAccount
@@ -95,8 +96,7 @@ public class ReferralService : IReferralService
         };
 
         await _accountRepository.CreateAsync(account);
-
-        _logger.LogInfo("Generated referral code {Code} for user {UserId}", code, userId);
+        _logger.LogInfo("User {UserId}: referral account created", userId);
 
         return referralCode;
     }
@@ -133,14 +133,13 @@ public class ReferralService : IReferralService
     {
         if (!_referralSettings.CreditActivationBonus)
         {
-            _logger.LogInfo("Activation bonus is disabled in settings. Skipping bonus for referrer {ReferrerId}", referrerId);
+            _logger.LogInfo("User {ReferrerId}: activation bonus is disabled in settings by Support. Skipping bonus credit", referrerId);
             return;
         }
 
         if (await _trackingRepository.IsActivationBonusAlreadyCreditedAsync(referrerId, refereeId))
         {
-            _logger.LogWarning("Activation bonus already credited for referrer {ReferrerId} from referee {RefereeId}", 
-                referrerId, refereeId);
+            _logger.LogWarning("User {RefereeId}: account activation bonus already credited referrer {ReferrerId}", refereeId, referrerId);
             return;
         }
 
@@ -148,7 +147,7 @@ public class ReferralService : IReferralService
         var tier = await _tierRepository.GetByServiceTypeAsync(ServiceType.Activation);
         if (tier == null || !tier.IsActive || tier.RewardAmount <= 0)
         {
-            _logger.LogInfo("Activation bonus not configured or inactive in DB");
+            _logger.LogInfo("Account activation bonus not configured or inactive in DB");
             return;
         }
 
@@ -166,6 +165,7 @@ public class ReferralService : IReferralService
             CreatedAt = DateTime.UtcNow
         };
         await _trackingRepository.CreateAsync(tracking);
+        _logger.LogInfo("User {RefereeId}: referral tracking record created for Referrer {ReferrerId}", refereeId, referrerId);
 
         try
         {
@@ -187,7 +187,7 @@ public class ReferralService : IReferralService
             getUpdatedTracking.BonusCreditedAt = DateTime.UtcNow;
             getUpdatedTracking.UpdatedAt = DateTime.UtcNow;
             await _trackingRepository.UpdateAsync(tracking);
-            _logger.LogInfo("Processed activation bonus for referral trackingId {TrackingId}: {Amount} NGN credited to user {UserId}", tracking.Id, tracking.BonusAmountEarned, tracking.UserId);
+            _logger.LogInfo("Referrer {ReferrerId}: account activation bonus of NGN {Amount} credited for referring User {RefereeId}", tracking.UserId, tracking.BonusAmountEarned, tracking.ReferThisUser);
         }
         catch (Exception ex)
         {
@@ -197,11 +197,8 @@ public class ReferralService : IReferralService
             await _trackingRepository.UpdateAsync(tracking);
             _logger.LogError("Failed to process activation bonus for referral trackingId {TrackingId}", ex, tracking.Id);
         }
-
-        _logger.LogInfo("Created activation bonus of {Amount} NGN for referrer {ReferrerId} from referee {RefereeId}", tier.RewardAmount, referrerId, refereeId);
     }
     
-
     public async Task CreditSubscriptionBonusAsync(Guid referrerId, Guid refereeId, string referralCode, ServiceType serviceType, Guid subscriptionId)
     {
         //// Check if subscription bonus already credited

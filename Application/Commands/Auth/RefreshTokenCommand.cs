@@ -73,45 +73,34 @@ public class RefreshTokenCommandHandler : IRequestHandler<RefreshTokenCommand, R
 
         // Validate refresh token
         var existingToken = await _refreshTokenRepository.GetByTokenAsync(request.RefreshToken);
-
         if (existingToken == null || !existingToken.IsActive)
         {
             throw new DomainException(
-                userMessage: "Invalid or expired refresh token. Please login again",
-                logMessage: $"Invalid refresh token attempt from IP: {ipAddress}",
+                userMessage: "Invalid or expired token. Please login again",
+                logMessage: $"User {existingToken?.UserId}: Invalid refresh token from IP: {ipAddress}",
                 errorCode: ErrorCodes.AuthInvalidRefreshToken,
                 statusCode: StatusCodes.Unauthorized);
         }
 
-        // Get user details
         var userDetails = await _userIdentityService.GetUserByIdAsync(existingToken.UserId);
         if (userDetails == null)
         {
             throw new DomainException(
-                userMessage: "Invalid or expired refresh token. Please login again",
-                logMessage: $"Refresh token valid but user {existingToken.UserId} not found",
+                userMessage: "Invalid or expired token. Please login again",
+                logMessage: $"User {existingToken.UserId}: Refresh token valid but user not found",
                 errorCode: ErrorCodes.AuthInvalidRefreshToken,
                 statusCode: StatusCodes.Unauthorized);
         }
 
-        // Generate new tokens
-        var accessToken = _tokenService.GenerateAccessToken(
-            userDetails.UserId,
-            userDetails.Email,
-            userDetails.Roles,
-            ipAddress);
-
-        var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(
-             userDetails.UserId,
-             ipAddress);
+        var accessToken = _tokenService.GenerateAccessToken(userDetails.UserId, userDetails.Email, userDetails.Roles, ipAddress);
+        var newRefreshToken = await _tokenService.CreateRefreshTokenAsync(userDetails.UserId, ipAddress);
 
         // Revoke old token and create new one
         existingToken.RevokedAt = DateTime.UtcNow;
         existingToken.RevokedByIp = ipAddress;
         existingToken.ReplacedByToken = newRefreshToken;
         await _refreshTokenRepository.UpdateAsync(existingToken);
-
-        _loggerManager.LogInfo("Tokens refreshed successfully for user: {Email}", userDetails.Email);
+        _loggerManager.LogInfo("User {UserId} {Email}: Tokens refreshed successfully", userDetails.UserId, userDetails.Email);
 
         return new RefreshTokenResult
         {

@@ -59,7 +59,6 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, bool>
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var ipAddress = userContext?.IpAddress;
-
         try
         {
             var userId = await _tokenService.RevokeTokenAsync(request.RefreshToken, ipAddress, "User logout");
@@ -70,7 +69,7 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, bool>
                 _tokenBlacklistService.BlacklistToken(userContext.AccessTokenJti, TimeSpan.FromMinutes(_jwtSettings.AccessTokenExpirationMinutes));
             }
 
-            _loggerManager.LogInfo("User logged out successfully from IP: {IpAddress}", ipAddress);
+            _loggerManager.LogInfo("User {UserId}: Logged out from IP: {IpAddress}", userId, ipAddress);
             await _auditService.LogWithPayloadAsync(
                     AuditActionTags.USER_LOGOUT,
                     userId,
@@ -86,12 +85,12 @@ public class LogoutCommandHandler : IRequestHandler<LogoutCommand, bool>
         }
         catch (UnauthorizedAccessException)
         {
-            _loggerManager.LogWarning("Logout attempted with invalid token from IP: {IpAddress}", ipAddress);
+            _loggerManager.LogWarning("User {UserId}: Logout attempted with invalid token from IP: {IpAddress}", userContext?.UserId, ipAddress);
             return false;
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Error during logout from IP: {IpAddress}", ex, ipAddress);
+            _loggerManager.LogError("User {UserId}: Error during logout from IP: {IpAddress}", ex, userContext?.UserId, ipAddress);
             return false;
         }
     }

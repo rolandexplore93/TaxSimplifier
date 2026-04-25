@@ -11,7 +11,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
-
 public class ConfirmEmailCommand : IRequest<ConfirmEmailResult>
 {
     [Required]
@@ -94,15 +93,14 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         var accessToken = _tokenService.GenerateAccessToken(userDto.UserId, userDto.Email, userDto.Roles, ipAddress);
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(userDto.UserId, ipAddress ?? "unknown");
 
-        // Generate referral code for the user
+        // Generate referral code for new user
         try
         {
             var referralCode = await _referralService.GenerateReferralCodeAsync(userDto.UserId);
-            _loggerManager.LogInfo("Generated referral code {Code} for new user {UserId}", referralCode.Code, userDto.UserId);
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Failed to generate referral code after email confirmation", ex);
+            _loggerManager.LogError($"User {userDto.UserId}: failed to generate referral code after email confirmation", ex);
             // Don't fail confirmation if referral code generation fails
         }
 
@@ -111,15 +109,12 @@ public class ConfirmEmailCommandHandler : IRequestHandler<ConfirmEmailCommand, C
         {
             if (userDto.ReferredBy.HasValue && !string.IsNullOrEmpty(userDto.ReferralCode))
             {
-                await _referralService.CreditActivationBonusToReferrerAsync(
-                    userDto.ReferredBy.Value,
-                    userDto.UserId,
-                    userDto.ReferralCode);
+                await _referralService.CreditActivationBonusToReferrerAsync(userDto.ReferredBy.Value, userDto.UserId, userDto.ReferralCode);
             }
         }
         catch (Exception ex)
         {
-            _loggerManager.LogError("Failed to credit activation bonus", ex);
+            _loggerManager.LogError($"User {userDto.UserId}: failed to credit activation bonus", ex);
         }
 
         await _auditService.LogWithPayloadAsync(

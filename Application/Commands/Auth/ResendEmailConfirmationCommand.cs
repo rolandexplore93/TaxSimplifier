@@ -9,11 +9,6 @@ using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
-
-/// <summary>
-/// Command to resend email confirmation
-/// This class now serves as BOTH the DTO and Command
-/// </summary>
 public class ResendEmailConfirmationCommand : IRequest<bool>
 {
     [Required]
@@ -54,11 +49,9 @@ public class ResendEmailConfirmationCommandHandler : IRequestHandler<ResendEmail
     public async Task<bool> Handle(ResendEmailConfirmationCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
-
-        _loggerManager.LogInfo("Resend email confirmation requested for: {Email}", request.Email);
-
+        _loggerManager.LogInfo("User {email}: Resending email confirmation", request.Email);
         await _userIdentityService.SendEmailConfirmationAsync(request.Email);
-        _loggerManager.LogInfo("Confirmation email resent successfully to: {Email}", request.Email);
+        _loggerManager.LogInfo("User {email}: Confirmation email resent successfully", request.Email);
 
         await _auditService.LogAsync(
             AuditActionTags.RESENT_EMAIL_CONFIRMATION_LINK,

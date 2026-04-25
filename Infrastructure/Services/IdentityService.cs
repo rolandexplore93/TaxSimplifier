@@ -48,19 +48,17 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "An account with this email already exists",
-                logMessage: $"User registration failed. Email: {request.Email} already exists in the system",
+                logMessage: $"User {existingUser.Id} - email {request.Email}: registration failed. Email already exists in the system",
                 errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
 
-        var existingPhoneUser = _userManager.Users
-            .FirstOrDefault(u => u.PhoneNumber == request.PhoneNumber);
-
+        var existingPhoneUser = _userManager.Users.FirstOrDefault(u => u.PhoneNumber == request.PhoneNumber);
         if (existingPhoneUser != null)
         {
             throw new DomainException(
                 userMessage: "An account with this phone number already exists",
-                logMessage: $"User registration failed. Phone: {request.PhoneNumber} already exists in the system",
+                logMessage: $"User {existingPhoneUser.Id} - phone {request.PhoneNumber}: registration failed. Phone number already exists in the system",
                 errorCode: ErrorCodes.ResourceAlreadyExists,
                 statusCode: StatusCodes.Conflict);
         }
@@ -84,13 +82,12 @@ public class IdentityService : IUserIdentityService
         };
 
         var result = await _userManager.CreateAsync(user, request.Password);
-
         if (!result.Succeeded)
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
             throw new DomainException(
-                userMessage: "Unable to create your account. Please try again or contact support",
-                logMessage: $"User creation failed for {request.Email}. Identity errors: {errors}",
+                userMessage: "We are unable to create your account at this time. Please try again or contact support.",
+                logMessage: $"User {user.Id} - email {request.Email}: User creation failed. Identity errors: {errors}",
                 errorCode: ErrorCodes.OperationFailed,
                 statusCode: StatusCodes.InternalServerError);
         }
@@ -286,7 +283,7 @@ public class IdentityService : IUserIdentityService
         {
             throw new DomainException(
                 userMessage: "Email does not exist. Please go to our registration page and create your account",
-                logMessage: $"User {user?.Id ?? Guid.Empty} ({email}): email confirmation requested for non-existent email",
+                logMessage: $"User {email}: email confirmation requested for non-existent email",
                 errorCode: ErrorCodes.ResourceNotFound,
                 statusCode: 404);
         }
