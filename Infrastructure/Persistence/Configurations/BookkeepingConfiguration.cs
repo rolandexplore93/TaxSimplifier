@@ -28,6 +28,7 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
             .IsRequired()
             .HasConversion<string>()
             .HasMaxLength(20)
+            .HasSentinel((EntryMethod)(-1)) // Sentinel value for uninitialized state
             .HasDefaultValue(EntryMethod.Manual);
 
         builder.Property(x => x.Category)

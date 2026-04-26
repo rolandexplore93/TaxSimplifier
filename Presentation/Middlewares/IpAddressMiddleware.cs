@@ -22,17 +22,17 @@ public class IpAddressMiddleware(RequestDelegate _next, ILogger<IpAddressMiddlew
         {
             // Highest priority: real browser IP forwarded by Next.js
             ipAddress = clientIpHeader.Trim();
-            _logger.LogInformation(
-                "[IpMiddleware] Path: {Path} | ClientIP XCI: {ClientIp} | RemoteIpAddress (proxy): {RemoteIp}",
-                context.Request.Path, ipAddress, remoteIpAddress);
+            //_logger.LogInformation(
+            //    "[IpMiddleware] Path: {Path} | ClientIP XCI: {ClientIp} | RemoteIpAddress (proxy): {RemoteIp}",
+            //    context.Request.Path, ipAddress, remoteIpAddress);
         }
         else if (!string.IsNullOrEmpty(rawForwardedFor))
         {
             // Fallback: first entry of X-Forwarded-For
             ipAddress = rawForwardedFor.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)[0];
-            _logger.LogInformation(
-                "[IpMiddleware] Path: {Path} | ClientIP XFF: {ClientIp} | RemoteIpAddress: {RemoteIp}",
-                context.Request.Path, ipAddress, remoteIpAddress);
+            //_logger.LogInformation(
+            //    "[IpMiddleware] Path: {Path} | ClientIP XFF: {ClientIp} | RemoteIpAddress: {RemoteIp}",
+            //    context.Request.Path, ipAddress, remoteIpAddress);
         }
         else
         {

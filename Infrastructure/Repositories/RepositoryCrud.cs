@@ -110,7 +110,8 @@ public abstract class RepositoryCrudBase<TContext, TEntity, TKey> : RepositoryBa
 
     public virtual async Task<TEntity?> FirstOrDefaultTrackedAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
     {
-        return await _dbSet.FirstOrDefaultAsync(predicate, cancellationToken);
+        return await _dbSet.Where(predicate).FirstOrDefaultAsync(cancellationToken);
+        //return await _dbSet.FirstOrDefaultAsync(predicate, cancellationToken);
     }
 
     public virtual async Task<TEntity?> SingleOrDefaultTrackedAsync(Expression<Func<TEntity, bool>> predicate, CancellationToken cancellationToken = default)
