@@ -56,10 +56,8 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
 
     public async Task<UserDto?> Handle(GetCurrentUserQuery request, CancellationToken cancellationToken)
     {
-        _loggerManager.LogInfo("Getting current user details for userId: {UserId}", request.UserId);
-
+        //_loggerManager.LogInfo("Getting current user details for userId: {UserId}", request.UserId);
         var userDto = await _userIdentityService.GetUserByIdAsync(request.UserId);
-
         if (userDto != null)
         {
             var subscriptions = await _subscriptionRepository.GetUserSubscriptionsAsync(request.UserId);
@@ -70,6 +68,7 @@ public class GetCurrentUserQueryHandler : IRequestHandler<GetCurrentUserQuery, U
             if (pendingServiceIntent != null && pendingServiceIntent.Status == ServiceIntentStatus.Pending)
             {
                 userDto.PendingServiceIntentId = pendingServiceIntent.Id;
+                userDto.PendingServiceIntentStatus = pendingServiceIntent.Status.ToString();
             }
 
             // Build tax profile info from TaxFilingCases + FMTClass + TaxFilingProfileData

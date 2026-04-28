@@ -18,6 +18,7 @@ public class UserDto
     public bool IsActive { get; set; }
     public int TotalTaxReturnsSubscriptions { get; set; }
     public Guid? PendingServiceIntentId { get; set; }
+    public string? PendingServiceIntentStatus { get; set; }
     public DateTime MemberSince { get; set; }
     public DateTime? LastLogin { get; set; }
     public List<TaxProfileInfoDto> TaxProfileInfo { get; set; } = new();

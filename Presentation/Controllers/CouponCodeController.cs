@@ -1,6 +1,7 @@
 using Application.Commands.CouponCodes;
 using Application.Queries.CouponCodes;
 using Authorization.Behaviors;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -22,6 +23,30 @@ public class CouponCodeController : ControllerBase
     {
         _mediator = mediator;
         _currentUserService = currentUserService;
+    }
+
+    /// <summary>
+    /// Validate a coupon code.
+    /// Returns coupon details (discount type and value) so the frontend can calculate the discounted price.
+    /// </summary>
+    [AllowAnonymous]
+    [Authorize]
+    [HttpGet("validate")]
+    public async Task<ActionResult<BaseResponse<CouponValidationQueryResult>>> ValidateCouponCode(
+        [FromQuery] string code,
+        [FromQuery] ServiceType? applicableService)
+    {
+        if (string.IsNullOrWhiteSpace(code))
+            return BadRequest(new BaseResponse<CouponValidationQueryResult>(false, "Coupon code is required", null));
+
+        var query = new ValidateCouponCodeQuery
+        {
+            Code = code.Trim().ToUpperInvariant(),
+            ApplicableService = applicableService
+        };
+
+        var result = await _mediator.Send(query);
+        return Ok(new BaseResponse<CouponValidationQueryResult>(result.IsValid, result.Message, result));
     }
 
     /// <summary>

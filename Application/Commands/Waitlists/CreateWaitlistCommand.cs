@@ -16,7 +16,7 @@ public class CreateWaitlistCommand : IRequest<bool>
     public string Email { get; set; }
 
     [JsonIgnore]
-    public DateTime CreatedOn { get; set; } = DateTime.Now;
+    public DateTime CreatedOn { get; set; } = DateTime.UtcNow;
 }
 
 public class CreateWaitlistCommandValidator : AbstractValidator<CreateWaitlistCommand>

@@ -1,5 +1,6 @@
 using Application.Commands.Payments;
 using Application.Queries.Payments;
+using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -21,6 +22,23 @@ public class PaymentController : ControllerBase
     {
         _mediator = mediator;
         _configuration = configuration;
+    }
+
+    [HttpGet("checkout-summary")]
+    public async Task<ActionResult<BaseResponse<CheckoutSummaryResult>>> GetCheckoutSummary(
+        [FromQuery] TaxReturnsPackageKey? packageKey,
+        [FromQuery] PlanType? planType,
+        [FromQuery] Guid? subscriptionId)
+    {
+        var query = new GetCheckoutSummaryQuery
+        {
+            PackageKey = packageKey,
+            PlanType = planType,
+            SubscriptionId = subscriptionId
+        };
+
+        var result = await _mediator.Send(query);
+        return Ok(new BaseResponse<CheckoutSummaryResult>(true, "Checkout summary retrieved successfully", result));
     }
 
     /// <summary>
@@ -62,17 +80,17 @@ public class PaymentController : ControllerBase
     /// <summary>
     /// Get payment session details by ID
     /// </summary>
-    [HttpGet("{paymentSessionId}")]
-    public async Task<ActionResult<BaseResponse<GetPaymentSessionResult>>> GetPaymentSession(Guid paymentSessionId)
-    {
-        var query = new GetPaymentSessionQuery { PaymentSessionId = paymentSessionId };
-        var result = await _mediator.Send(query);
+    //[HttpGet("{paymentSessionId}")]
+    //public async Task<ActionResult<BaseResponse<GetPaymentSessionResult>>> GetPaymentSession(Guid paymentSessionId)
+    //{
+    //    var query = new GetPaymentSessionQuery { PaymentSessionId = paymentSessionId };
+    //    var result = await _mediator.Send(query);
 
-        return Ok(new BaseResponse<GetPaymentSessionResult>(
-            true,
-            "Payment session retrieved successfully",
-            result));
-    }
+    //    return Ok(new BaseResponse<GetPaymentSessionResult>(
+    //        true,
+    //        "Payment session retrieved successfully",
+    //        result));
+    //}
 
     /// <summary>
     /// Payment callback endpoint (redirect from payment provider)
