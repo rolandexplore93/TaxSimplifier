@@ -115,7 +115,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
-                new(AuthorizationMethod.Read, AuthorizationResource.Waitlists)
+                new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
             }
         },
 
@@ -129,7 +131,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Import, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists)
+                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
             }
         },
 
@@ -140,7 +144,9 @@ public static class RolePermissions
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
-                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists)
+                new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
             }
         },
 
@@ -161,7 +167,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Delete, AuthorizationResource.BankStatements),
 
                 new(AuthorizationMethod.Read, AuthorizationResource.Payments),
-                new(AuthorizationMethod.Write, AuthorizationResource.Payments)
+                new(AuthorizationMethod.Write, AuthorizationResource.Payments),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
             }
         },
 
@@ -176,7 +184,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
-                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements)
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
             }
         },
 
@@ -189,7 +199,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
-                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements)
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
             }
         }
     };

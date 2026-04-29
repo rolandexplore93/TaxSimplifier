@@ -12,6 +12,7 @@ public enum ErrorCodes
     ResourceAlreadyExists = 1006,
     UnauthorizedAccess = 1007,
     InsufficientPermissions = 1008,
+    ExternalServiceError = 1009,
 
     // Auth (2000 - 2099)
     AuthInvalidCredentials = 2000,

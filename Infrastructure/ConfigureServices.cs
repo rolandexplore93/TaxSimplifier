@@ -62,6 +62,13 @@ public static class ConfigureServices
         services.Configure<CloudStorageSettings>(configuration.GetSection("CloudStorageSettings"));
         services.Configure<ReferralSettings>(configuration.GetSection("ReferralSettings"));
         services.Configure<ReceiptScannerSettings>(configuration.GetSection("ReceiptScannerSettings"));
+        services.Configure<GoogleSheetsSettings>(configuration.GetSection("GoogleSheets"));
+
+        services.AddHttpClient<IGoogleSheetService, GoogleSheetService>()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler
+            {
+                AllowAutoRedirect = false
+            });
 
         // Email Provider Registration
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();

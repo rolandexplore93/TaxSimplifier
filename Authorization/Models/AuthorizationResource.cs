@@ -27,6 +27,9 @@ public enum AuthorizationResource
     ServiceIntents = 101,
     CouponCodes = 102,
     Referrals = 103,
-    ExchangeRates = 104
+    ExchangeRates = 104,
+
+    // User Engagement
+    Feedback = 110
 
 }
