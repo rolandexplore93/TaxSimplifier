@@ -52,4 +52,52 @@ public class BookkeepingRepository : RepositoryCrud<Bookkeeping, Guid>, IBookkee
 
         return counts ?? new BookkeepingCounts(0, 0);
     }
+
+    public async Task<(IEnumerable<Bookkeeping> items, int totalCount)> GetVatRecordsAsync(
+        Guid taxFilingCaseId,
+        int month,
+        int pageNumber,
+        int pageSize,
+        CancellationToken cancellationToken = default)
+    {
+        var query = _dbSet
+            .AsNoTracking()
+            .Where(x => x.TaxFilingCaseId == taxFilingCaseId
+                     && x.TransactionDate.Month == month
+                     && x.VATAmountNaira != 0);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+
+        var items = await query
+            .OrderByDescending(x => x.TransactionDate)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
+            .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
+    public async Task<IEnumerable<VatMonthTotals>> GetVatYearTotalsAsync(
+        Guid taxFilingCaseId,
+        int taxYear,
+        CancellationToken cancellationToken = default)
+    {
+        var results = await _dbSet
+            .AsNoTracking()
+            .Where(x => x.TaxFilingCaseId == taxFilingCaseId
+                     && x.TransactionDate.Year == taxYear
+                     && x.VATAmountNaira != 0)
+            .GroupBy(x => x.TransactionDate.Month)
+            .Select(g => new
+            {
+                Month     = g.Key,
+                OutputVat = g.Where(x => x.BookkeepingType == BookkeepingType.Inflow)
+                             .Sum(x => (decimal?)(x.VATAmountNaira)) ?? 0m,
+                InputVat  = g.Where(x => x.BookkeepingType == BookkeepingType.Expense)
+                             .Sum(x => (decimal?)(x.VATAmountNaira)) ?? 0m
+            })
+            .ToListAsync(cancellationToken);
+
+        return results.Select(x => new VatMonthTotals(x.Month, x.OutputVat, x.InputVat, x.OutputVat - x.InputVat));
+    }
 }

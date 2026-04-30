@@ -105,7 +105,10 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.FeatureEntitlements),
                 new(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements),
 
-                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
             }
         },
 
@@ -120,6 +123,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
 
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
             }
         },
 
@@ -135,7 +141,10 @@ public static class RolePermissions
                 new(AuthorizationMethod.Import, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
 
-                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
             }
         },
 
@@ -148,7 +157,10 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Export, AuthorizationResource.Waitlists),
 
-                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
             }
         },
 
@@ -171,7 +183,12 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.Payments),
                 new(AuthorizationMethod.Write, AuthorizationResource.Payments),
 
-                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+
+
             }
         },
 
@@ -188,7 +205,10 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
 
-                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
             }
         },
 
@@ -203,7 +223,10 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
 
-                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
             }
         }
     };

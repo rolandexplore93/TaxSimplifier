@@ -14,6 +14,7 @@ public enum AuthorizationResource
 
     // Tax Management
     TaxReturns = 50,
+    VATRecords = 51,
 
     // Documents & Files
     Documents = 80,

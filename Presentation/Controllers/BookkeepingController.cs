@@ -288,6 +288,32 @@ public class BookkeepingController : ControllerBase
         return Ok(new BaseResponse<ScannedReceiptResult>(true, message, result));
     }
 
+    /// <summary>
+    /// Get VAT totals for all 12 months of a tax year
+    /// </summary>
+    /// <remarks>
+    [HttpGet("vat-summary/year")]
+    public async Task<ActionResult<BaseResponse<GetVatYearSummaryResult>>> GetVatYearSummary(
+        [FromQuery] GetVatYearSummaryQuery query,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<GetVatYearSummaryResult>(true, "VAT year summary retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Get VAT detail and paginated transaction rows for a specific month
+    /// </summary>
+    /// <remarks>
+    [HttpGet("vat-summary/month")]
+    public async Task<ActionResult<BaseResponse<GetVatMonthDetailResult>>> GetVatMonthDetail(
+        [FromQuery] GetVatMonthDetailQuery query,
+        CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<GetVatMonthDetailResult>(true, "VAT month detail retrieved successfully", result));
+    }
+
     private static List<BookkeepingItemInput>? ParseBookkeepingItems(string? itemsJson)
     {
         if (string.IsNullOrWhiteSpace(itemsJson))
