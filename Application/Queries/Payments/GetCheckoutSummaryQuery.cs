@@ -192,7 +192,7 @@ public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummary
 
         return new CheckoutSummaryResult
         {
-            PlanTitle = $"FMT {fmtClass.ClassName} — {fmtClass.PlanName}",
+            PlanTitle = $"FMT {fmtClass.ClassName} - {fmtClass.PlanName}",
             PlanType = DomainUtil.GetPlanTypeDisplayName(planType),
             SubtotalAmount = subtotalAmount,
             VATAmount = breakdown.VATAmount,

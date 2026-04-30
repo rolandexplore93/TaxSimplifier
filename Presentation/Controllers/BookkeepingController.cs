@@ -75,6 +75,7 @@ public class BookkeepingController : ControllerBase
         {
             TaxFilingCaseId = request.TaxFilingCaseId,
             BookkeepingType = request.BookkeepingType,
+            EntryMethod = request.EntryMethod,
             Category = request.Category,
             Description = request.Description,
             SubtotalAmount = request.SubtotalAmount,
@@ -339,7 +340,10 @@ public class CreateBookkeepingRequest
     public Guid TaxFilingCaseId { get; set; }
 
     [Required]
-    public Domain.Enums.BookkeepingType BookkeepingType { get; set; }
+    public BookkeepingType BookkeepingType { get; set; }
+
+    [Required]
+    public EntryMethod EntryMethod { get; set; }
 
     [Required]
     [MaxLength(50)]

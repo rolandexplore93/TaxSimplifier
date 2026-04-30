@@ -103,7 +103,9 @@ public static class RolePermissions
 
                 // Feature Entitlements
                 new(AuthorizationMethod.Read, AuthorizationResource.FeatureEntitlements),
-                new(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements)
+                new(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback)
             }
         },
 
