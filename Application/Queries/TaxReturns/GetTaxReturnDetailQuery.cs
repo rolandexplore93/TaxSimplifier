@@ -213,7 +213,8 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 BalanceRemaining = billing?.BalanceRemaining ?? 0,
                 AmountDue = billing != null ? DomainUtil.CalculateNextInstallmentAmount(billing.Price, billing.BalanceRemaining, subscription.PlanType) : 0,
                 NextPaymentDueDate = billing?.NextPaymentDueAt,
-                BillingStatus = DomainUtil.GetBillingStatusDisplayName(billing?.BillingStatus ?? BillingStatus.None)
+                BillingStatus = DomainUtil.GetBillingStatusDisplayName(billing?.BillingStatus ?? BillingStatus.None),
+                VATRegistrationStatus = DomainUtil.GetVATRegistrationStatusDisplayName(taxFilingCase.VATRegistrationStatus)
             },
             ProfileType = profileType,
             NIN = profileData?.NIN,

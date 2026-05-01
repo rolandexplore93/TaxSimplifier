@@ -108,7 +108,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
             }
         },
 
@@ -125,7 +126,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
             }
         },
 
@@ -144,7 +146,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
             }
         },
 
@@ -160,7 +163,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
             }
         },
 
@@ -186,7 +190,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
 
 
             }
@@ -208,7 +213,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
             }
         },
 
@@ -226,7 +232,8 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
-                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
             }
         }
     };

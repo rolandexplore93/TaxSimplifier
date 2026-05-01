@@ -82,6 +82,7 @@ public class TaxProfileDetailResult
     public decimal AmountDue { get; set; }
     public DateTime? NextPaymentDueDate { get; set; }
     public string BillingStatus { get; set; }
+    public string VATRegistrationStatus { get; set; }
 }
 
 public class BookkeepingSummary

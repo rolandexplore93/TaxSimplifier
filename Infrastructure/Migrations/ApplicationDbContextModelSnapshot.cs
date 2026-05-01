@@ -1584,6 +1584,13 @@ namespace Infrastructure.Migrations
                     b.Property<Guid>("UserId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("VATRegistrationStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("NotSet");
+
                     b.HasKey("Id");
 
                     b.HasIndex("AssignedTo")
@@ -1796,6 +1803,61 @@ namespace Infrastructure.Migrations
                         .HasDatabaseName("IX_Transactions_UserId_Status");
 
                     b.ToTable("Transactions", (string)null);
+                });
+
+            modelBuilder.Entity("Domain.Entities.VATRemittance", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FMTProcessingCutOff")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid?>("LastUpdatedBy")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("RemittanceDeadline")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("TaxFilingCaseId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("TaxYear")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VATRemittanceStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("NotStarted");
+
+                    b.Property<int>("VatMonth")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("WarningThresholdDate")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TaxFilingCaseId")
+                        .HasDatabaseName("IX_VATRemittances_TaxFilingCaseId");
+
+                    b.HasIndex("VATRemittanceStatus")
+                        .HasDatabaseName("IX_VATRemittances_Status");
+
+                    b.HasIndex("TaxFilingCaseId", "TaxYear", "VatMonth")
+                        .IsUnique()
+                        .HasDatabaseName("IX_VATRemittances_CaseId_Year_Month_Unique");
+
+                    b.ToTable("VATRemittances", (string)null);
                 });
 
             modelBuilder.Entity("Domain.Entities.Waitlist", b =>

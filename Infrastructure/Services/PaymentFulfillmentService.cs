@@ -17,6 +17,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
     private readonly ISubscriptionBillingRepository _subscriptionBillingRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
+    private readonly IVATRemittanceRepository _vatRemittanceRepository;
     private readonly ILoggerManager _logger;
 
     public PaymentFulfillmentService(
@@ -26,6 +27,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         ISubscriptionBillingRepository subscriptionBillingRepository,
         IFMTClassRepository fmtClassRepository,
         IFeatureEntitlementRepository featureEntitlementRepository,
+        IVATRemittanceRepository vatRemittanceRepository,
         ILoggerManager logger)
     {
         _serviceIntentRepository = serviceIntentRepository;
@@ -34,6 +36,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         _subscriptionBillingRepository = subscriptionBillingRepository;
         _fmtClassRepository = fmtClassRepository;
         _featureEntitlementRepository = featureEntitlementRepository;
+        _vatRemittanceRepository = vatRemittanceRepository;
         _logger = logger;
     }
 
@@ -143,6 +146,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
 
         await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
         await CreateFeatureEntitlementsAsync(subscription.Id, userId, taxFilingCase.Id, fmtClass.TaxReturnsPackageKey);
+        await CreateVATRemittanceRowsAsync(taxFilingCase.Id, taxYear);
 
         serviceIntent.Status = ServiceIntentStatus.Converted;
         serviceIntent.ConvertedAt = DateTime.UtcNow;
@@ -437,6 +441,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
 
         await _subscriptionBillingRepository.CreateAsync(subscriptionBilling);
         await CreateFeatureEntitlementsAsync(subscription.Id, userId, taxFilingCase.Id, fmtClass.TaxReturnsPackageKey);
+        await CreateVATRemittanceRowsAsync(taxFilingCase.Id, taxYear);
 
         _logger.LogInfo("New tax plan subscription fulfilled for User {UserId}. Subscription: {SubscriptionId}, TaxFilingCase: {TaxFilingCaseId}, TaxYear: {TaxYear}, ServiceValue: {ServiceValue}",
             userId, subscription.Id, taxFilingCase.Id, taxYear, serviceValue);
@@ -517,5 +522,15 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         await _featureEntitlementRepository.CreateBulkAsync(entitlements);
 
         _logger.LogInfo("Created {Count} paid feature entitlements for Subscription {SubscriptionId}", entitlements.Count, subscriptionId);
+    }
+
+    private async Task CreateVATRemittanceRowsAsync(Guid taxFilingCaseId, int taxYear)
+    {
+        var rows = Enumerable.Range(1, 12)
+            .Select(month => new VATRemittance(taxFilingCaseId, taxYear, month))
+            .ToList();
+
+        await _vatRemittanceRepository.CreateBulkAsync(rows);
+        _logger.LogInfo("Created 12 VAT remittance rows for TaxFilingCase {TaxFilingCaseId}, TaxYear {TaxYear}", taxFilingCaseId, taxYear);
     }
 }

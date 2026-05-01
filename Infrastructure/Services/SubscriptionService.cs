@@ -15,6 +15,7 @@ public class SubscriptionService : ISubscriptionService
     private readonly ISubscriptionBillingRepository _subscriptionBillingRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IFeatureEntitlementRepository _featureEntitlementRepository;
+    private readonly IVATRemittanceRepository _vatRemittanceRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly IServiceIntentRepository _serviceIntentRepository;
     private readonly ILoggerManager _logger;
@@ -24,6 +25,7 @@ public class SubscriptionService : ISubscriptionService
         ISubscriptionBillingRepository subscriptionBillingRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
         IFeatureEntitlementRepository featureEntitlementRepository,
+        IVATRemittanceRepository vatRemittanceRepository,
         IFMTClassRepository fmtClassRepository,
         IServiceIntentRepository serviceIntentRepository,
         ILoggerManager logger)
@@ -32,6 +34,7 @@ public class SubscriptionService : ISubscriptionService
         _subscriptionBillingRepository = subscriptionBillingRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _featureEntitlementRepository = featureEntitlementRepository;
+        _vatRemittanceRepository = vatRemittanceRepository;
         _fmtClassRepository = fmtClassRepository;
         _serviceIntentRepository = serviceIntentRepository;
         _logger = logger;
@@ -127,6 +130,10 @@ public class SubscriptionService : ISubscriptionService
 
         await _featureEntitlementRepository.CreateBulkAsync(featureEntitlements);
         _logger.LogInfo("User {UserId}: feature entitlements created - {Count} features", userId, featureEntitlements.Count);
+
+        await CreateVATRemittanceRowsAsync(taxFilingCase.Id, taxYear);
+        _logger.LogInfo("User {UserId}: VAT remittance rows created for TaxYear {TaxYear}", userId, taxYear);
+
         _logger.LogInfo("User {UserId}: free trial tax profile creation completed", userId);
         return subscription;
     }
@@ -266,6 +273,15 @@ public class SubscriptionService : ISubscriptionService
     {
         var nextNumber = await _taxFilingCaseRepository.GetNextSequentialNumberForTaxYearAsync(taxYear);
         return $"FMT{taxYear}NG{nextNumber:D6}";
+    }
+
+    private async Task CreateVATRemittanceRowsAsync(Guid taxFilingCaseId, int taxYear)
+    {
+        var rows = Enumerable.Range(1, 12)
+            .Select(month => new VATRemittance(taxFilingCaseId, taxYear, month))
+            .ToList();
+
+        await _vatRemittanceRepository.CreateBulkAsync(rows);
     }
 
     private List<FeatureEntitlement> CreateFullFeatureEntitlements(Guid userId, Guid subscriptionId)

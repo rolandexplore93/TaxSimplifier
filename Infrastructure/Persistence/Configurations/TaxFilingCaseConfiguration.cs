@@ -1,4 +1,5 @@
 using Domain.Entities;
+using Domain.Enums;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -69,6 +70,12 @@ public class TaxFilingCaseConfiguration : IEntityTypeConfiguration<TaxFilingCase
 
         builder.Property(x => x.LastUpdatedBy)
             .IsRequired(false);
+
+        builder.Property(x => x.VATRegistrationStatus)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(VATRegistrationStatus.NotSet);
 
         // Unique constraint on InternalReferenceNo
         builder.HasIndex(x => x.InternalReferenceNo)

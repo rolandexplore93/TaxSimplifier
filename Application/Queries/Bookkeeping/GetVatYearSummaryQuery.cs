@@ -3,6 +3,8 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -38,6 +40,16 @@ public class VatMonthOverview
     public string NetVATPositiveLabel { get; set; } = "Payable";
     public string NetVATNegativeLabel { get; set; } = "Recoverable";
     public string NetVATDescription { get; set; } = string.Empty;
+    public VATRemittanceInfo? VATRemittance { get; set; }
+}
+
+public class VATRemittanceInfo
+{
+    public VATRemittanceStatus Status { get; set; }
+    public string DisplayStatus { get; set; } = string.Empty;
+    public DateTime RemittanceDeadline { get; set; }
+    public DateTime FMTProcessingCutOff { get; set; }
+    public DateTime WarningThresholdDate { get; set; }
 }
 
 public class GetVatYearSummaryQueryValidator : AbstractValidator<GetVatYearSummaryQuery>
@@ -56,15 +68,18 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
 {
     private readonly IBookkeepingRepository _bookkeepingRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
+    private readonly IVATRemittanceRepository _vatRemittanceRepository;
     private readonly ICurrentUserService _currentUserService;
 
     public GetVatYearSummaryQueryHandler(
         IBookkeepingRepository bookkeepingRepository,
         ITaxFilingCaseRepository taxFilingCaseRepository,
+        IVATRemittanceRepository vatRemittanceRepository,
         ICurrentUserService currentUserService)
     {
         _bookkeepingRepository = bookkeepingRepository;
         _taxFilingCaseRepository = taxFilingCaseRepository;
+        _vatRemittanceRepository = vatRemittanceRepository;
         _currentUserService = currentUserService;
     }
 
@@ -101,6 +116,10 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
             request.TaxYear,
             cancellationToken);
 
+        var remittanceRows = await _vatRemittanceRepository.GetByTaxFilingCaseAndYearAsync(request.TaxFilingCaseId, request.TaxYear, cancellationToken);
+        var remittanceByMonth = remittanceRows.ToDictionary(r => r.VatMonth);
+        var today = DateTime.UtcNow.Date;
+
         // Build a full 12-month grid, filling months with no records as zero.
         var calendar = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat;
         var yearSummaries = Enumerable.Range(1, 12).Select(month =>
@@ -116,6 +135,19 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
                     ? "This is the VAT you need to remit to the government for this period."
                     : "This is excess VAT from your expenses that can be applied to reduce future VAT payments.";
 
+            VATRemittanceInfo? remittanceInfo = null;
+            if (remittanceByMonth.TryGetValue(month, out var remittance))
+            {
+                remittanceInfo = new VATRemittanceInfo
+                {
+                    Status = remittance.VATRemittanceStatus,
+                    DisplayStatus = DomainUtil.GetVATRemittanceStatusDisplayName(remittance.VATRemittanceStatus, today, remittance.FMTProcessingCutOff, remittance.WarningThresholdDate),
+                    RemittanceDeadline = remittance.RemittanceDeadline,
+                    FMTProcessingCutOff = remittance.FMTProcessingCutOff,
+                    WarningThresholdDate = remittance.WarningThresholdDate
+                };
+            }
+
             return new VatMonthOverview
             {
                 Month = month,
@@ -123,7 +155,8 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
                 OutputVAT = outputVat,
                 InputVAT = inputVat,
                 NetVAT = netVat,
-                NetVATDescription = netVatDescription
+                NetVATDescription = netVatDescription,
+                VATRemittance = remittanceInfo
             };
         }).ToList();
 

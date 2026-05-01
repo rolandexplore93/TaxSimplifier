@@ -1,3 +1,4 @@
+using Application.Commands.Admin;
 using Application.Commands.FeatureEntitlements;
 using Application.Commands.Payments;
 using Application.Commands.Referrals;
@@ -202,5 +203,16 @@ public class AdminController : ControllerBase
     {
         var result = await _mediator.Send(new SyncFeatureEntitlementsCommand());
         return Ok(new BaseResponse<SyncFeatureEntitlementsResult>(true, $"Sync completed: {result.SubscriptionsProcessed} processed, {result.EntitlementsCreated} created, {result.EntitlementsUpdated} updated, {result.SubscriptionsSkipped} skipped", result));
+    }
+
+    /// <summary>
+    /// Backfills VATRemittance rows (Jan–Dec) for every tax filing case in the system.
+    /// Idempotent — skips months that already have a record.
+    /// </summary>
+    [HttpPost("vat-remittance/backfill")]
+    public async Task<ActionResult<BaseResponse<BackfillVATRemittanceResult>>> BackfillVATRemittance(CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(new BackfillVATRemittanceCommand(), cancellationToken);
+        return Ok(new BaseResponse<BackfillVATRemittanceResult>(true, $"Backfill completed: {result.TaxProfilesProcessed} profiles processed, {result.RowsCreated} rows created, {result.RowsSkipped} rows skipped, {result.TaxProfilesSkipped} profiles failed", result));
     }
 }

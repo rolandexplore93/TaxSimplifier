@@ -97,6 +97,11 @@ public class TaxFilingCase : BaseEntity<Guid>
     public Guid? LastUpdatedBy { get; set; }
 
     /// <summary>
+    /// Whether the tax profile is registered for VAT.
+    /// </summary>
+    public VATRegistrationStatus VATRegistrationStatus { get; set; } = VATRegistrationStatus.NotSet;
+
+    /// <summary>
     /// Navigation property to Subscription
     /// </summary>
     public virtual Subscription? Subscription { get; set; }

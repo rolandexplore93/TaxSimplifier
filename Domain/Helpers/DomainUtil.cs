@@ -5,6 +5,64 @@ namespace Domain.Helpers;
 
 public static class DomainUtil
 {
+    /// <summary>
+    /// Calculates the next installment due date based on subscription period.
+    /// The subscription period (start to Dec 31) is divided equally by total installments.
+    /// Example: 4 installments from Jan 10 = Jan 10, Apr 10, Jul 10, Oct 10
+    /// </summary>
+    /// <param name="subscriptionStartDate">The date the subscription started (first payment date)</param>
+    /// <param name="taxYear">The tax year (subscription ends Dec 31 of this year)</param>
+    /// <param name="planType">The plan type to determine total installments</param>
+    /// <param name="currentInstallmentNumber">The installment number just paid (1-based)</param>
+    /// <returns>Next installment due date, or null if all installments are paid</returns>
+    public static DateTime? CalculateNextInstallmentDueDate(
+        DateTime subscriptionStartDate,
+        int taxYear,
+        PlanType planType,
+        int currentInstallmentNumber)
+    {
+        var totalInstallments = GetTotalInstallments(planType);
+
+        // No more installments due
+        if (currentInstallmentNumber >= totalInstallments)
+            return null;
+
+        // PayOnce has no future installments
+        if (planType == PlanType.PayOnce)
+            return null;
+
+        var subscriptionEndDate = new DateTime(taxYear, 12, 31);
+        var totalDays = (subscriptionEndDate - subscriptionStartDate).TotalDays;
+
+        // Calculate interval between installments
+        var intervalDays = totalDays / totalInstallments;
+
+        // Next installment is currentInstallmentNumber (0-indexed would be currentInstallmentNumber)
+        // Since currentInstallmentNumber is 1-based and represents "just paid", next is currentInstallmentNumber * interval
+        var nextInstallmentDate = subscriptionStartDate.AddDays(intervalDays * currentInstallmentNumber);
+
+        // Ensure the date doesn't exceed subscription end
+        if (nextInstallmentDate > subscriptionEndDate)
+            return null;
+
+        return nextInstallmentDate;
+    }
+
+    /// <summary>
+    /// Calculates the amount due for the next installment payment.
+    /// For installment plans: per-installment amount (handles rounding on last installment).
+    /// For all other plans (PayOnce, FreeTrial): the full balance remaining.
+    /// </summary>
+    public static decimal CalculateNextInstallmentAmount(decimal price, decimal balanceRemaining, PlanType planType)
+    {
+        if (balanceRemaining <= 0) return 0;
+
+        var totalInstallments = GetTotalInstallments(planType);
+        if (totalInstallments <= 1) return balanceRemaining;
+
+        var perInstallmentAmount = Math.Round(price / totalInstallments, 2);
+        return Math.Min(perInstallmentAmount, balanceRemaining);
+    }
     public static string GetTaxCategoryGroup(TaxReturnsPackageKey key)
     {
         return GetTaxCategoryGroup((int)key);
@@ -199,49 +257,6 @@ public static class DomainUtil
     }
 
     /// <summary>
-    /// Calculates the next installment due date based on subscription period.
-    /// The subscription period (start to Dec 31) is divided equally by total installments.
-    /// Example: 4 installments from Jan 10 = Jan 10, Apr 10, Jul 10, Oct 10
-    /// </summary>
-    /// <param name="subscriptionStartDate">The date the subscription started (first payment date)</param>
-    /// <param name="taxYear">The tax year (subscription ends Dec 31 of this year)</param>
-    /// <param name="planType">The plan type to determine total installments</param>
-    /// <param name="currentInstallmentNumber">The installment number just paid (1-based)</param>
-    /// <returns>Next installment due date, or null if all installments are paid</returns>
-    public static DateTime? CalculateNextInstallmentDueDate(
-        DateTime subscriptionStartDate,
-        int taxYear,
-        PlanType planType,
-        int currentInstallmentNumber)
-    {
-        var totalInstallments = GetTotalInstallments(planType);
-
-        // No more installments due
-        if (currentInstallmentNumber >= totalInstallments)
-            return null;
-
-        // PayOnce has no future installments
-        if (planType == PlanType.PayOnce)
-            return null;
-
-        var subscriptionEndDate = new DateTime(taxYear, 12, 31);
-        var totalDays = (subscriptionEndDate - subscriptionStartDate).TotalDays;
-
-        // Calculate interval between installments
-        var intervalDays = totalDays / totalInstallments;
-
-        // Next installment is currentInstallmentNumber (0-indexed would be currentInstallmentNumber)
-        // Since currentInstallmentNumber is 1-based and represents "just paid", next is currentInstallmentNumber * interval
-        var nextInstallmentDate = subscriptionStartDate.AddDays(intervalDays * currentInstallmentNumber);
-
-        // Ensure the date doesn't exceed subscription end
-        if (nextInstallmentDate > subscriptionEndDate)
-            return null;
-
-        return nextInstallmentDate;
-    }
-
-    /// <summary>
     /// Determines the correct BillingStatus based on payment state
     /// </summary>
     /// <param name="planType">The plan type</param>
@@ -356,18 +371,38 @@ public static class DomainUtil
     };
 
     /// <summary>
-    /// Calculates the amount due for the next installment payment.
-    /// For installment plans: per-installment amount (handles rounding on last installment).
-    /// For all other plans (PayOnce, FreeTrial): the full balance remaining.
+    /// Returns a user-readable display string for VATRemittanceStatus with date-aware logic.
+    /// When the status is NotStarted, the display is derived from today's date relative to
+    /// the FMT processing cut-off and warning threshold dates.
     /// </summary>
-    public static decimal CalculateNextInstallmentAmount(decimal price, decimal balanceRemaining, PlanType planType)
+    /// <param name="status">The stored remittance status</param>
+    /// <param name="today">The current date (UTC) used for date comparisons</param>
+    /// <param name="cutoffDate">FMT processing cut-off date (14th of following month)</param>
+    /// <param name="warningThresholdDate">Warning threshold date (3 days before cutoff, i.e. 11th)</param>
+    public static string GetVATRemittanceStatusDisplayName(VATRemittanceStatus status, DateTime today, DateTime cutoffDate, DateTime warningThresholdDate)
     {
-        if (balanceRemaining <= 0) return 0;
-
-        var totalInstallments = GetTotalInstallments(planType);
-        if (totalInstallments <= 1) return balanceRemaining;
-
-        var perInstallmentAmount = Math.Round(price / totalInstallments, 2);
-        return Math.Min(perInstallmentAmount, balanceRemaining);
+        return status switch
+        {
+            VATRemittanceStatus.Processing => "Processing",
+            VATRemittanceStatus.FiledByUser => "Filed",
+            VATRemittanceStatus.FiledByFMT => "Filed by FMT",
+            VATRemittanceStatus.Overdue => "Overdue",
+            VATRemittanceStatus.NotStarted when today > cutoffDate => "Overdue",
+            VATRemittanceStatus.NotStarted when today > warningThresholdDate => "Due Soon",
+            VATRemittanceStatus.NotStarted => "Not Filed",
+            _ => "Unknown"
+        };
     }
+
+    /// <summary>
+    /// Returns a user-readable display string for VATRegistrationStatus enum.
+    /// </summary>
+    public static string GetVATRegistrationStatusDisplayName(VATRegistrationStatus status) => status switch
+    {
+        VATRegistrationStatus.NotSet => "Not Set",
+        VATRegistrationStatus.Registered => "Registered",
+        VATRegistrationStatus.NotRegistered => "Not Registered",
+        VATRegistrationStatus.NotSure => "Not Sure",
+        _ => "Unknown"
+    };
 }

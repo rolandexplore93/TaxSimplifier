@@ -94,4 +94,18 @@ public class TaxReturnsController : ControllerBase
 
         return Ok(new BaseResponse<object>(true, "Tax filing profile data updated successfully", null));
     }
+
+    /// <summary>
+    /// Update fields on a tax filing case
+    /// </summary>
+    [HttpPatch("{taxFilingCaseId}")]
+    public async Task<ActionResult<BaseResponse<object>>> UpdateTaxFilingCase(
+        Guid taxFilingCaseId,
+        [FromBody] UpdateTaxFilingCaseCommand command,
+        CancellationToken cancellationToken)
+    {
+        command.TaxFilingCaseId = taxFilingCaseId;
+        await _mediator.Send(command, cancellationToken);
+        return Ok(new BaseResponse<object>(true, "Tax filing case updated successfully.", null));
+    }
 }
