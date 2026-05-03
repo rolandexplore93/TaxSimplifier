@@ -108,4 +108,40 @@ public class TaxReturnsController : ControllerBase
         await _mediator.Send(command, cancellationToken);
         return Ok(new BaseResponse<object>(true, "Tax filing case updated successfully.", null));
     }
+
+    /// <summary>
+    /// Get VAT totals for all 12 months of a tax year
+    /// </summary>
+    /// <remarks>
+    [HttpGet("vat-summary/year")]
+    public async Task<ActionResult<BaseResponse<GetVatYearSummaryResult>>> GetVatYearSummary([FromQuery] GetVatYearSummaryQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<GetVatYearSummaryResult>(true, "VAT year summary retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Get VAT detail and paginated transaction records for a specific month
+    /// </summary>
+    /// <remarks>
+    [HttpGet("vat-summary/month")]
+    public async Task<ActionResult<BaseResponse<GetVatMonthDetailResult>>> GetVatMonthDetail([FromQuery] GetVatMonthDetailQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<GetVatMonthDetailResult>(true, "VAT month detail retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Update VAT remittance status for a specific month of a tax filing case.
+    /// </summary>
+    [HttpPatch("{taxFilingCaseId}/vat-remittance")]
+    public async Task<ActionResult<BaseResponse<UpdateVATRemittanceStatusResult>>> UpdateVATRemittanceStatus(
+        Guid taxFilingCaseId,
+        [FromBody] UpdateVATRemittanceStatusCommand command,
+        CancellationToken cancellationToken)
+    {
+        command.TaxFilingCaseId = taxFilingCaseId;
+        var result = await _mediator.Send(command, cancellationToken);
+        return Ok(new BaseResponse<UpdateVATRemittanceStatusResult>(true, "VAT remittance status updated successfully", result));
+    }
 }

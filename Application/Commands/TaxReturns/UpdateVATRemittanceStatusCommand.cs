@@ -10,7 +10,7 @@ using MediatR;
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
 
-namespace Application.Commands.Bookkeeping;
+namespace Application.Commands.TaxReturns;
 
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.VATRecords)]
 public class UpdateVATRemittanceStatusCommand : IRequest<UpdateVATRemittanceStatusResult>

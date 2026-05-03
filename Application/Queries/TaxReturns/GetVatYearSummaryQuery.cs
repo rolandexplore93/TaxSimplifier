@@ -9,7 +9,7 @@ using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
-namespace Application.Queries.Bookkeeping;
+namespace Application.Queries.TaxReturns;
 
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.VATRecords)]
 public class GetVatYearSummaryQuery : IRequest<GetVatYearSummaryResult>
