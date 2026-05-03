@@ -229,6 +229,12 @@ public class Program
                         {
                             await seedingService.SeedFMTClassDataAsync();
                         }
+
+                        var seedParameters = configuration.GetValue<bool>("DatabaseSettings:SeedParametersOnStartup", false);
+                        if (seedParameters)
+                        {
+                            await seedingService.SeedSystemParametersAsync();
+                        }
                     }
                     else
                     {
@@ -281,7 +287,7 @@ public class Program
             app.UseMiddleware<FixedWindowRateLimitingMiddleware>();
 
             app.UseAuthentication();
-            //app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
+            app.UseDevAuthBypass(); // Dev-only: bypasses auth when enabled in appsettings. Ensure to comment out before deploying to production!
             app.UseAuthorization();
 
             app.MapControllers();

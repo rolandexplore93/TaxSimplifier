@@ -29,6 +29,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationIdentityUser, I
     public DbSet<CouponCode> CouponCodes { get; set; }
     public DbSet<TaxFilingProfileData> TaxFilingProfileData { get; set; }
     public DbSet<VATRemittance> VATRemittances { get; set; }
+    public DbSet<Parameter> Parameters { get; set; }
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

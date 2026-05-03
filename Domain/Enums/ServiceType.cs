@@ -12,6 +12,6 @@ public enum ServiceType
     NIN = 4,
     Consultation = 5,
     Trademarking = 6,
-    ReferralBonus = 7
-
+    ReferralBonus = 7,
+    VATRemittance = 8
 }

@@ -270,4 +270,63 @@ public class DataSeedingService : IDataSeedingService
 
         return existing;
     }
+
+    public async Task SeedSystemParametersAsync()
+    {
+        const string seedName = "Parameters_v1";
+
+        try
+        {
+            if (await HasBeenSeededAsync(seedName))
+            {
+                _logger.LogInfo("Parameters already seeded. Skipping...");
+                return;
+            }
+
+            _logger.LogInfo("Seeding Parameters...");
+
+            var defaults = new[]
+            {
+                new Parameter(
+                    "TaxReturns", "VATRemittance",
+                    "VATSinglePricePerMonth",
+                    "10000",
+                    "Price (NGN) per month for single month VAT remittance filing"),
+
+                new Parameter(
+                    "TaxReturns", "VATRemittance",
+                    "VATBundlePricePerMonth",
+                    "9000",
+                    "Price (NGN) per month for bundle month VAT remittance filing"),
+
+                new Parameter(
+                    "TaxReturns", "VATRemittance",
+                    "VATOverduePricePerMonth",
+                    "12000",
+                    "Price (NGN) per month for overdue month VAT remittance filing")
+            };
+
+            foreach (var param in defaults)
+            {
+                var exists = await _context.Parameters
+                    .AnyAsync(p =>
+                        p.Category    == param.Category    &&
+                        p.SubCategory == param.SubCategory &&
+                        p.Name        == param.Name);
+
+                if (!exists)
+                    _context.Parameters.Add(param);
+            }
+
+            await _context.SaveChangesAsync();
+            await RecordSeedingAsync(seedName, true);
+            _logger.LogInfo("Parameters seeding complete");
+        }
+        catch (Exception ex)
+        {
+            await RecordSeedingAsync(seedName, false, ex.Message);
+            _logger.LogError("Error during Parameters seeding", ex);
+            throw;
+        }
+    }
 }

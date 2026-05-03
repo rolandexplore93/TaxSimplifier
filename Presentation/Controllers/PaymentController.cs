@@ -42,6 +42,16 @@ public class PaymentController : ControllerBase
     }
 
     /// <summary>
+    /// Get pricing for all VAT remittance plans (Single, Bundle, Overdue).
+    /// </summary>
+    [HttpGet("vat-remittance-pricing")]
+    public async Task<ActionResult<BaseResponse<VATRemittancePricingResponse>>> GetVATRemittancePricing([FromQuery] GetVATRemittancePricingQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<VATRemittancePricingResponse>(true, "VAT remittance pricing retrieved successfully", result));
+    }
+
+    /// <summary>
     /// Initialize payment for a service intent (from registration flow)
     /// </summary>
     /// <remarks>
@@ -52,11 +62,7 @@ public class PaymentController : ControllerBase
     public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializePayment([FromBody] InitializePaymentCommand command)
     {
         var result = await _mediator.Send(command);
-
-        return Ok(new BaseResponse<InitializePaymentResult>(
-            true,
-            "Payment initialized successfully. Redirect user to authorization URL",
-            result));
+        return Ok(new BaseResponse<InitializePaymentResult>(true, "Payment initialized successfully. Redirect user to authorization URL", result));
     }
 
     /// <summary>
@@ -70,11 +76,17 @@ public class PaymentController : ControllerBase
     public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializeTaxPlanPayment([FromBody] InitializeTaxPlanPaymentCommand command)
     {
         var result = await _mediator.Send(command);
+        return Ok(new BaseResponse<InitializePaymentResult>(true, "Payment initialized successfully. Redirect user to authorization URL", result));
+    }
 
-        return Ok(new BaseResponse<InitializePaymentResult>(
-            true,
-            "Payment initialized successfully. Redirect user to authorization URL",
-            result));
+    /// <summary>
+    /// Initialize payment for VAT remittance (single month, bundle, or overdue months).
+    /// </summary>
+    [HttpPost("initialize-vat-remittance")]
+    public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializeVATRemittancePayment([FromBody] InitializeVATRemittancePaymentCommand command, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(command, cancellationToken);
+        return Ok(new BaseResponse<InitializePaymentResult>(true, "VAT remittance payment initialized successfully. Redirect user to authorization URL", result));
     }
 
     /// <summary>

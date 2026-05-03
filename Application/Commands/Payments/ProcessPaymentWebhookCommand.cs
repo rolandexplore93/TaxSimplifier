@@ -37,6 +37,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
     private readonly IAuditService _auditService;
     private readonly ILoggerManager _logger;
     private readonly ICouponCodeRepository _couponCodeRepository;
+    private readonly IVATRemittanceRepository _vatRemittanceRepository;
 
     public ProcessPaymentWebhookCommandHandler(
         IPaymentSessionRepository paymentSessionRepository,
@@ -45,7 +46,8 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         IPaymentFulfillmentService fulfillmentService,
         IAuditService auditService,
         ILoggerManager logger,
-        ICouponCodeRepository couponCodeRepository)
+        ICouponCodeRepository couponCodeRepository,
+        IVATRemittanceRepository vatRemittanceRepository)
     {
         _paymentSessionRepository = paymentSessionRepository;
         _transactionRepository = transactionRepository;
@@ -54,6 +56,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         _auditService = auditService;
         _logger = logger;
         _couponCodeRepository = couponCodeRepository;
+        _vatRemittanceRepository = vatRemittanceRepository;
     }
 
     public async Task<bool> Handle(ProcessPaymentWebhookCommand request, CancellationToken cancellationToken)
@@ -121,8 +124,8 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
 
             if (Math.Abs(amountPaid - paymentSession.FinalAmount) > 0.01m)
             {
-                _logger.LogWarning("BLOCKED: Amount mismatch for {PaymentReference}. Expected: {Expected}, Received: {Received}. Marking as FAILED.",
-                    paymentSession.PaymentReference, paymentSession.FinalAmount, amountPaid);
+                _logger.LogWarning("User {UserId}: BLOCKED: Amount mismatch for {PaymentReference}. Expected: {Expected}, Received: {Received}. Marking as FAILED.",
+                    paymentSession.UserId, paymentSession.PaymentReference, paymentSession.FinalAmount, amountPaid);
 
                 paymentSession.PaymentStatus = PaymentStatus.Failed;
                 paymentSession.ErrorCode = "AMOUNT_MISMATCH";
@@ -132,8 +135,8 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             }
             if (webhookData.Data.Currency?.ToUpper() != "NGN")
             {
-                _logger.LogWarning("BLOCKED: Invalid currency for {PaymentReference}: {Currency}. Expected NGN. Marking as FAILED.",
-                    paymentSession.PaymentReference, webhookData.Data.Currency);
+                _logger.LogWarning("User {UserId}: BLOCKED: Invalid currency for {PaymentReference}: {Currency}. Expected NGN. Marking as FAILED.",
+                    paymentSession.UserId, paymentSession.PaymentReference, webhookData.Data.Currency);
 
                 paymentSession.PaymentStatus = PaymentStatus.Failed;
                 paymentSession.ErrorCode = "INVALID_CURRENCY";
@@ -151,17 +154,16 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             if (!wasUpdated)
             {
                 // Another request already processed this payment - return success to stop Paystack retries
-                _logger.LogInfo("PaymentSession {PaymentReference} already processed by another request. Skipping (idempotency).", paymentSession.PaymentReference);
+                _logger.LogInfo("User {UserId}: PaymentSession {PaymentReference} already processed by another request. Skipping (idempotency).", paymentSession.UserId, paymentSession.PaymentReference);
                 return true;
             }
 
-            _logger.LogInfo("PaymentSession {PaymentReference} marked as successful. Processing fulfillment...", paymentSession.PaymentReference);
-
+            _logger.LogInfo("User {UserId}: PaymentSession {PaymentReference} marked as successful. Processing fulfillment...", paymentSession.UserId, paymentSession.PaymentReference);
             // Re-fetch the payment session to get updated values
             paymentSession = await _paymentSessionRepository.GetByIdAsync(paymentSession.Id);
             if (paymentSession == null)
             {
-                _logger.LogWarning("Failed to re-fetch PaymentSession {PaymentReference} after atomic update", paymentReference);
+                _logger.LogWarning("User {UserId}: Failed to re-fetch PaymentSession {PaymentReference} after atomic update", paymentSession.UserId, paymentSession.PaymentReference);
                 return false;
             }
 
@@ -191,8 +193,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
 
             await _transactionRepository.CreateAsync(transaction);
 
-            _logger.LogInfo("Transaction {TransactionId} created for PaymentSession {PaymentReference}",
-                transaction.Id, paymentSession.PaymentReference);
+            _logger.LogInfo("User {UserId}: Transaction {TransactionId} created for PaymentSession {PaymentReference}", paymentSession.UserId, transaction.Id, paymentSession.PaymentReference);
 
             // Fulfill based on payment type and capture the SubscriptionId
             Guid? subscriptionId = paymentSession.SubscriptionId; // May already be set for existing subscription payments
@@ -216,6 +217,11 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 // Tax plan subscription flow (from InitializeTaxPlanPaymentCommand)
                 subscriptionId = await FulfillTaxPlanPaymentFromMetadataAsync(paymentSession, webhookData.Data.Metadata, amountPaid);
             }
+            else if (paymentSession.ServiceType == ServiceType.VATRemittance)
+            {
+                // VAT Remittance flow (from InitializeVATRemittancePaymentCommand)
+                await FulfillVATRemittancePaymentAsync(paymentSession, webhookData.Data.Metadata);
+            }
 
             // Update PaymentSession and Transaction with SubscriptionId if it was created/returned
             if (subscriptionId.HasValue)
@@ -224,12 +230,12 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 {
                     paymentSession.SubscriptionId = subscriptionId;
                     await _paymentSessionRepository.UpdateAsync(paymentSession);
-                    _logger.LogInfo("PaymentSession {PaymentReference} updated with SubscriptionId {SubscriptionId}", paymentSession.PaymentReference, subscriptionId);
+                    _logger.LogInfo("User {UserId}: PaymentSession {PaymentReference} updated with SubscriptionId {SubscriptionId}", paymentSession.UserId, paymentSession.PaymentReference, subscriptionId);
                 }
 
                 transaction.SubscriptionId = subscriptionId;
                 await _transactionRepository.UpdateAsync(transaction);
-                _logger.LogInfo("Transaction {TransactionId} updated with SubscriptionId {SubscriptionId}", transaction.Id, subscriptionId);
+                _logger.LogInfo("User {UserId}: Transaction {TransactionId} updated with SubscriptionId {SubscriptionId}", paymentSession.UserId, transaction.Id, subscriptionId);
             }
 
             // Finalize coupon usage count on successful payment
@@ -248,13 +254,13 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                         }
                         else
                         {
-                            _logger.LogWarning("Coupon {Coupon} reached max usage at webhook finalize", paymentSession.CouponCode);
+                            _logger.LogWarning("User {UserId}: Coupon {Coupon} reached max usage at webhook finalize", paymentSession.UserId, paymentSession.CouponCode);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogWarning($"Failed to finalize coupon usage for {paymentSession.CouponCode}: {ex.Message}");
+                    _logger.LogWarning("User {UserId}: Failed to finalize coupon usage for {Coupon}: {ErrorMessage}", paymentSession.UserId, paymentSession.CouponCode, ex.Message);
                 }
 
                 // 14/01/26 - commented out logic to incrementing coupon usage. To be revisited.
@@ -283,8 +289,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 $"Payment successful: {paymentSession.PaymentReference}, Amount: {paymentSession.FinalAmount}",
                 AuditSeverity.Information);
 
-            _logger.LogInfo("Webhook processed successfully for PaymentReference: {PaymentReference}",
-                paymentSession.PaymentReference);
+            _logger.LogInfo("User {UserId}: Webhook processed successfully for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
 
             return true;
         }
@@ -299,23 +304,21 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
     {
         if (metadata == null)
         {
-            _logger.LogWarning("No metadata available for tax plan payment fulfillment. PaymentReference: {PaymentReference}",
-                paymentSession.PaymentReference);
+            _logger.LogWarning("User {UserId}: No metadata available for tax plan payment fulfillment. PaymentReference: {PaymentReference}",
+                paymentSession.UserId, paymentSession.PaymentReference);
             return null;
         }
 
         // Parse required metadata fields
         if (!metadata.TryGetValue("fmt_class_id", out var fmtClassIdStr) || !Guid.TryParse(fmtClassIdStr, out var fmtClassId))
         {
-            _logger.LogWarning("Missing or invalid fmt_class_id in metadata for PaymentReference: {PaymentReference}",
-                paymentSession.PaymentReference);
+            _logger.LogWarning("User {UserId}: Missing or invalid fmt_class_id in metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
             return null;
         }
 
         if (!metadata.TryGetValue("tax_year", out var taxYearStr) || !int.TryParse(taxYearStr, out var taxYear))
         {
-            _logger.LogWarning("Missing or invalid tax_year in metadata for PaymentReference: {PaymentReference}",
-                paymentSession.PaymentReference);
+            _logger.LogWarning("User {UserId}: Missing or invalid tax_year in metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
             return null;
         }
 
@@ -350,10 +353,82 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             paymentSession.InstallmentNumber,
             serviceValue);
 
-        _logger.LogInfo("Tax plan subscription payment fulfilled for PaymentReference: {PaymentReference}, SubscriptionId: {SubscriptionId}, ServiceValue: {ServiceValue}",
-            paymentSession.PaymentReference, resultSubscriptionId, serviceValue);
+        _logger.LogInfo("User {UserId}: Tax plan subscription payment fulfilled for PaymentReference: {PaymentReference}, SubscriptionId: {SubscriptionId}, ServiceValue: {ServiceValue}",
+            paymentSession.UserId, paymentSession.PaymentReference, resultSubscriptionId, serviceValue);
 
         return resultSubscriptionId;
+    }
+
+    private async Task FulfillVATRemittancePaymentAsync(PaymentSession paymentSession, Dictionary<string, string>? metadata)
+    {
+        if (metadata == null)
+        {
+            _logger.LogWarning("User {UserId}: No metadata for VAT remittance fulfillment. PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        if (!metadata.TryGetValue("tax_filing_case_id", out var taxFilingCaseIdStr) || !Guid.TryParse(taxFilingCaseIdStr, out var taxFilingCaseId))
+        {
+            _logger.LogWarning("User {UserId}: Missing or invalid tax_filing_case_id in VAT remittance metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        if (!metadata.TryGetValue("tax_year", out var taxYearStr) || !int.TryParse(taxYearStr, out var taxYear))
+        {
+            _logger.LogWarning("User {UserId}: Missing or invalid tax_year in VAT remittance metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        if (!metadata.TryGetValue("months", out var monthsCsv) || string.IsNullOrWhiteSpace(monthsCsv))
+        {
+            _logger.LogWarning("User {UserId}: Missing months in VAT remittance metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        var monthNumbers = monthsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(m => int.TryParse(m.Trim(), out var n) ? (int?)n : null)
+            .Where(n => n.HasValue)
+            .Select(n => n!.Value)
+            .Distinct()
+            .ToList();
+
+        if (monthNumbers.Count == 0)
+        {
+            _logger.LogWarning("User {UserId}: No valid month numbers parsed from metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        // Determine new status based on payment type
+        var isOverdue = paymentSession.PaymentForService == PaymentForService.VATRemittanceOverdue;
+        var newStatus = isOverdue ? VATRemittanceStatus.ProcessingOverdue : VATRemittanceStatus.Processing;
+
+        var allRemittances = (await _vatRemittanceRepository.GetByTaxFilingCaseAndYearAsync(taxFilingCaseId, taxYear))
+            .ToDictionary(r => r.VatMonth);
+
+        var updatedCount = 0;
+        foreach (var month in monthNumbers)
+        {
+            if (!allRemittances.TryGetValue(month, out var remittance))
+            {
+                _logger.LogWarning("User {UserId}: VATRemittance row not found for TaxFilingCase {CaseId} year {Year} month {Month}", paymentSession.UserId, taxFilingCaseId, taxYear, month);
+                continue;
+            }
+
+            // Only update if still NotStarted — prevent overwriting a manually updated status
+            if (remittance.VATRemittanceStatus != VATRemittanceStatus.NotStarted)
+            {
+                _logger.LogInfo("User {UserId}: Skipping month {Month} — already in status {Status}", paymentSession.UserId, month, remittance.VATRemittanceStatus);
+                continue;
+            }
+
+            remittance.VATRemittanceStatus = newStatus;
+            remittance.UpdatedAt = DateTime.UtcNow;
+            remittance.LastUpdatedBy = paymentSession.UserId;
+            await _vatRemittanceRepository.UpdateAsync(remittance);
+            updatedCount++;
+        }
+
+        _logger.LogInfo("User {UserId}: VAT remittance fulfilled for PaymentReference: {PaymentReference}. Updated {Count} month(s) to {Status}.", paymentSession.UserId, paymentSession.PaymentReference, updatedCount, newStatus);
     }
 
     private class PaystackWebhookPayload

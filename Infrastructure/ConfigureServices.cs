@@ -292,5 +292,6 @@ public static class ConfigureServices
         services.AddScoped<IExchangeRateRepository, ExchangeRateRepository>();
         services.AddScoped<ICouponCodeRepository, CouponCodeRepository>();
         services.AddScoped<IVATRemittanceRepository, VATRemittanceRepository>();
+        services.AddScoped<IParameterRepository, ParameterRepository>();
     }
 }

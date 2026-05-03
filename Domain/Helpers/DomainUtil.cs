@@ -386,6 +386,7 @@ public static class DomainUtil
             VATRemittanceStatus.Processing => "Processing",
             VATRemittanceStatus.FiledByUser => "Filed",
             VATRemittanceStatus.FiledByFMT => "Filed by FMT",
+            VATRemittanceStatus.ProcessingOverdue => "Processing Overdue",
             VATRemittanceStatus.Overdue => "Overdue",
             VATRemittanceStatus.NotStarted when today > cutoffDate => "Overdue",
             VATRemittanceStatus.NotStarted when today > warningThresholdDate => "Due Soon",
@@ -404,5 +405,25 @@ public static class DomainUtil
         VATRegistrationStatus.NotRegistered => "Not Registered",
         VATRegistrationStatus.NotSure => "Not Sure",
         _ => "Unknown"
+    };
+
+    /// <summary>
+    /// Maps a month number (1–12) to the corresponding VATRemittanceSingle PaymentForService enum value.
+    /// </summary>
+    public static PaymentForService GetVATRemittanceSinglePaymentForService(int month) => month switch
+    {
+        1 => PaymentForService.VATRemittanceSingleJanuary,
+        2 => PaymentForService.VATRemittanceSingleFebruary,
+        3 => PaymentForService.VATRemittanceSingleMarch,
+        4 => PaymentForService.VATRemittanceSingleApril,
+        5 => PaymentForService.VATRemittanceSingleMay,
+        6 => PaymentForService.VATRemittanceSingleJune,
+        7 => PaymentForService.VATRemittanceSingleJuly,
+        8 => PaymentForService.VATRemittanceSingleAugust,
+        9 => PaymentForService.VATRemittanceSingleSeptember,
+        10 => PaymentForService.VATRemittanceSingleOctober,
+        11 => PaymentForService.VATRemittanceSingleNovember,
+        12 => PaymentForService.VATRemittanceSingleDecember,
+        _ => throw new ArgumentOutOfRangeException(nameof(month), $"Invalid month number: {month}")
     };
 }
