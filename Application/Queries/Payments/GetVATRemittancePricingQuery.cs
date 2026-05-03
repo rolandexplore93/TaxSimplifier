@@ -22,7 +22,6 @@ public enum VATRemittancePaymentType
 public class GetVATRemittancePricingQuery : IRequest<VATRemittancePricingResponse>
 {
     public Guid TaxFilingCaseId { get; set; }
-
 }
 
 public class VATRemittancePricingResponse
@@ -139,68 +138,50 @@ public class GetVATRemittancePricingQueryHandler : IRequestHandler<GetVATRemitta
         };
     }
 
-    private VATRemittancePricingResult BuildSinglePricing(List<VATRemittance> allRemittances, decimal pricePerMonth, DateTime today)
+    private static VATRemittancePricingResult BuildSinglePricing(List<VATRemittance> allRemittances, decimal pricePerMonth, DateTime today)
     {
-        // Rule: if today is on or before the 14th, the previous month's VAT is still
-        // actionable (deadline hasn't passed). After the 14th the current month opens.
-        int targetMonth = today.Day <= 14 ? today.Month - 1 : today.Month;
-
-        // January edge case: day <= 14 resolves to month 0 (December of the prior year)
-        // which has no record in the current tax year — fall back to January.
-        if (targetMonth == 0) targetMonth = 1;
-
-        var target = allRemittances.FirstOrDefault(r => r.VatMonth == targetMonth && r.VATRemittanceStatus == VATRemittanceStatus.NotStarted);
-
-        if (target == null)
+        try
         {
-            var monthName = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(targetMonth);
-            return Ineligible(VATRemittancePaymentType.Single,
-                $"{monthName} has already been filed or is not available for single month remittance");
+            int eligibleMonth = VATRemittanceMonthResolver.ResolveTargetMonth(today);
+            var months = VATRemittanceMonthResolver.ResolveSingleMonth(allRemittances, today, eligibleMonth);
+            return BuildResult(VATRemittancePaymentType.Single,
+                months.Select(r => VATRemittanceMonthResolver.ToMonthInfo(r, isOverdue: false)).ToList(),
+                pricePerMonth);
         }
-
-        return BuildResult(VATRemittancePaymentType.Single,
-            [ToMonthInfo(target, isOverdue: false)],
-            pricePerMonth);
+        catch (DomainException ex)
+        {
+            return Ineligible(VATRemittancePaymentType.Single, ex.UserMessage);
+        }
     }
 
-    private VATRemittancePricingResult BuildBundlePricing(List<VATRemittance> allRemittances, decimal pricePerMonth, DateTime today)
+    private static VATRemittancePricingResult BuildBundlePricing(List<VATRemittance> allRemittances, decimal pricePerMonth, DateTime today)
     {
-        // Same start-month rule as Single: day <= 14 means previous month's deadline
-        // hasn't passed yet, so it's still actionable. After the 14th, current month opens.
-        int startMonth = today.Day <= 14 ? today.Month - 1 : today.Month;
-
-        // January edge case: day <= 14 resolves to month 0 (December of the prior year)
-        // which has no record in the current tax year — fall back to January.
-        if (startMonth == 0) startMonth = 1;
-
-        // Bundle spans from startMonth through December, NotStarted months only.
-        var bundleMonths = allRemittances
-            .Where(r => r.VatMonth >= startMonth && r.VATRemittanceStatus == VATRemittanceStatus.NotStarted)
-            .OrderBy(r => r.VatMonth)
-            .ToList();
-
-        // December edge case (day > 14): startMonth = 12, only December remains — not enough for a bundle.
-        if (bundleMonths.Count < 2)
-            return Ineligible(VATRemittancePaymentType.Bundle,
-                bundleMonths.Count == 0
-                    ? "No eligible months available for bundle remittance"
-                    : "Only one month remaining in the tax year - use the Single month option instead");
-
-        return BuildResult(VATRemittancePaymentType.Bundle,
-            bundleMonths.Select(r => ToMonthInfo(r, isOverdue: false)).ToList(),
-            pricePerMonth);
+        try
+        {
+            int startMonth = VATRemittanceMonthResolver.ResolveTargetMonth(today);
+            int endMonth   = 12; // pricing page shows the full eligible range up to December
+            var months = VATRemittanceMonthResolver.ResolveBundleMonths(allRemittances, today, startMonth, endMonth);
+            return BuildResult(VATRemittancePaymentType.Bundle,
+                months.Select(r => VATRemittanceMonthResolver.ToMonthInfo(r, isOverdue: false)).ToList(),
+                pricePerMonth);
+        }
+        catch (DomainException ex)
+        {
+            return Ineligible(VATRemittancePaymentType.Bundle, ex.UserMessage);
+        }
     }
 
-    private VATRemittancePricingResult BuildOverduePricing(List<VATRemittance> overdueMonths, decimal pricePerMonth)
+    private static VATRemittancePricingResult BuildOverduePricing(List<VATRemittance> overdueMonths, decimal pricePerMonth)
     {
         if (overdueMonths.Count == 0)
             return Ineligible(VATRemittancePaymentType.Overdue, "No overdue months found");
 
-        var months = overdueMonths.Select(r => ToMonthInfo(r, isOverdue: true)).ToList();
-        return BuildResult(VATRemittancePaymentType.Overdue, months, pricePerMonth);
+        return BuildResult(VATRemittancePaymentType.Overdue,
+            overdueMonths.Select(r => VATRemittanceMonthResolver.ToMonthInfo(r, isOverdue: true)).ToList(),
+            pricePerMonth);
     }
 
-    private VATRemittancePricingResult BuildResult(VATRemittancePaymentType paymentType, List<VATRemittanceMonthPricingInfo> months, decimal pricePerMonth) =>
+    private static VATRemittancePricingResult BuildResult(VATRemittancePaymentType paymentType, List<VATRemittanceMonthPricingInfo> months, decimal pricePerMonth) =>
         new()
         {
             PaymentType   = paymentType.ToString(),
@@ -216,15 +197,5 @@ public class GetVATRemittancePricingQueryHandler : IRequestHandler<GetVATRemitta
             IsEligible          = false,
             IneligibilityReason = reason,
             Months              = []
-        };
-
-    private static VATRemittanceMonthPricingInfo ToMonthInfo(VATRemittance r, bool isOverdue) =>
-        new()
-        {
-            Month     = r.VatMonth,
-            MonthName = System.Globalization.CultureInfo.InvariantCulture.DateTimeFormat.GetMonthName(r.VatMonth),
-            TaxYear   = r.TaxYear,
-            Status    = r.VATRemittanceStatus,
-            IsOverdue = isOverdue
         };
 }

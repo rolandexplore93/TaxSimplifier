@@ -24,8 +24,11 @@ public class PaymentController : ControllerBase
         _configuration = configuration;
     }
 
+    /// <summary>
+    /// Get checkout summary for a selected TAX plan.
+    /// </summary>
     [HttpGet("checkout-summary")]
-    public async Task<ActionResult<BaseResponse<CheckoutSummaryResult>>> GetCheckoutSummary(
+    public async Task<ActionResult<BaseResponse<TaxPlanCheckoutSummaryResult>>> GetCheckoutSummary(
         [FromQuery] TaxReturnsPackageKey? packageKey,
         [FromQuery] PlanType? planType,
         [FromQuery] Guid? subscriptionId)
@@ -38,17 +41,17 @@ public class PaymentController : ControllerBase
         };
 
         var result = await _mediator.Send(query);
-        return Ok(new BaseResponse<CheckoutSummaryResult>(true, "Checkout summary retrieved successfully", result));
+        return Ok(new BaseResponse<TaxPlanCheckoutSummaryResult>(true, "Checkout summary retrieved successfully", result));
     }
 
     /// <summary>
-    /// Get pricing for all VAT remittance plans (Single, Bundle, Overdue).
+    /// Get checkout summary for a selected VAT remittance plan.
     /// </summary>
-    [HttpGet("vat-remittance-pricing")]
-    public async Task<ActionResult<BaseResponse<VATRemittancePricingResponse>>> GetVATRemittancePricing([FromQuery] GetVATRemittancePricingQuery query, CancellationToken cancellationToken)
+    [HttpGet("vat-remittance-checkout-summary")]
+    public async Task<ActionResult<BaseResponse<VATRemittanceCheckoutSummaryResult>>> GetVATRemittanceCheckoutSummary([FromQuery] GetVATRemittanceCheckoutSummaryQuery query, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(query, cancellationToken);
-        return Ok(new BaseResponse<VATRemittancePricingResponse>(true, "VAT remittance pricing retrieved successfully", result));
+        return Ok(new BaseResponse<VATRemittanceCheckoutSummaryResult>(true, "VAT remittance checkout summary retrieved successfully", result));
     }
 
     /// <summary>
@@ -140,6 +143,15 @@ public class PaymentController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Get pricing for all VAT remittance plans (Single, Bundle, Overdue).
+    /// </summary>
+    [HttpGet("vat-remittance-pricing")]
+    public async Task<ActionResult<BaseResponse<VATRemittancePricingResponse>>> GetVATRemittancePricing([FromQuery] GetVATRemittancePricingQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<VATRemittancePricingResponse>(true, "VAT remittance pricing retrieved successfully", result));
+    }
     private string GetFrontendUrl()
     {
         return _configuration.GetValue<string>("EmailSettings:BaseFrontendUrl") ?? "https://filemytax.ng";

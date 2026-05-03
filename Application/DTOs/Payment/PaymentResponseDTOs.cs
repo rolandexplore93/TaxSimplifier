@@ -1,5 +1,20 @@
 namespace Application.DTOs.Payment;
 
+public class CheckoutSummaryResult
+{
+    public string PlanTitle { get; set; } = string.Empty;
+
+    /// <summary>Base amount before discount and VAT.</summary>
+    public decimal SubtotalAmount { get; set; }
+    public decimal DiscountAmount { get; set; }
+
+    /// <summary>VAT amount calculated on (SubtotalAmount − DiscountAmount).</summary>
+    public decimal VATAmount { get; set; }
+    public decimal VATRate { get; set; }
+    public decimal TotalAmount { get; set; }
+    public string? AppliedCouponCode { get; set; }
+}
+
 public class PaymentInitializationResponse
 {
     public bool Success { get; set; }

@@ -1,3 +1,4 @@
+using Application.DTOs.Payment;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Settings;
@@ -14,7 +15,7 @@ using System.Text.Json.Serialization;
 namespace Application.Queries.Payments;
 
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.Payments)]
-public class GetCheckoutSummaryQuery : IRequest<CheckoutSummaryResult>
+public class GetCheckoutSummaryQuery : IRequest<TaxPlanCheckoutSummaryResult>
 {
     /// <summary>
     /// Required when activating a new tax profile (together with PlanType).
@@ -30,41 +31,11 @@ public class GetCheckoutSummaryQuery : IRequest<CheckoutSummaryResult>
     /// Required when upgrading an existing subscription. If provided, PackageKey and PlanType are ignored.
     /// </summary>
     public Guid? SubscriptionId { get; set; }
-
-    [JsonIgnore]
-    public Guid UserId { get; set; }
 }
 
-public class CheckoutSummaryResult
+public class TaxPlanCheckoutSummaryResult : CheckoutSummaryResult
 {
-    /// <summary>
-    /// FMTClass.ClassName + " — " + FMTClass.PlanName (e.g. "Class A — Individual Basic")
-    /// </summary>
-    public string PlanTitle { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Per-installment base amount before any discount or VAT.
-    /// </summary>
-    public decimal SubtotalAmount { get; set; }
-
-    /// <summary>
-    /// VAT amount calculated on SubtotalAmount.
-    /// </summary>
-    public decimal VATAmount { get; set; }
-
-    /// <summary>
-    /// VAT rate applied (e.g. 7.5).
-    /// </summary>
-    public decimal VATRate { get; set; }
-
-    /// <summary>
-    /// Total amount before any coupon discount (SubtotalAmount + VAT).
-    /// </summary>
-    public decimal TotalAmount { get; set; }
-
-    /// <summary>
-    /// Human-readable plan type label.
-    /// </summary>
+    /// <summary>Human-readable plan type label (e.g. "Pay Once", "4 Installments").</summary>
     public string PlanType { get; set; } = string.Empty;
 }
 
@@ -100,7 +71,7 @@ public class GetCheckoutSummaryQueryValidator : AbstractValidator<GetCheckoutSum
     }
 }
 
-public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummaryQuery, CheckoutSummaryResult>
+public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummaryQuery, TaxPlanCheckoutSummaryResult>
 {
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly ISubscriptionRepository _subscriptionRepository;
@@ -122,7 +93,7 @@ public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummary
         _paymentSettings = paymentSettings.Value;
     }
 
-    public async Task<CheckoutSummaryResult> Handle(GetCheckoutSummaryQuery request, CancellationToken cancellationToken)
+    public async Task<TaxPlanCheckoutSummaryResult> Handle(GetCheckoutSummaryQuery request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
@@ -190,14 +161,15 @@ public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummary
         var subtotalAmount = _paymentCalculationService.CalculatePerInstallmentAmount(totalPrice, planType);
         var breakdown = _paymentCalculationService.CalculatePaymentBreakdown(subtotalAmount, 0, _paymentSettings.VATRate);
 
-        return new CheckoutSummaryResult
+        return new TaxPlanCheckoutSummaryResult
         {
-            PlanTitle = $"FMT {fmtClass.ClassName} - {fmtClass.PlanName}",
-            PlanType = DomainUtil.GetPlanTypeDisplayName(planType),
+            PlanTitle      = $"FMT {fmtClass.ClassName} - {fmtClass.PlanName}",
+            PlanType       = DomainUtil.GetPlanTypeDisplayName(planType),
             SubtotalAmount = subtotalAmount,
-            VATAmount = breakdown.VATAmount,
-            VATRate = breakdown.VATRate,
-            TotalAmount = breakdown.FinalAmount
+            DiscountAmount = 0,
+            VATAmount      = breakdown.VATAmount,
+            VATRate        = breakdown.VATRate,
+            TotalAmount    = breakdown.FinalAmount
         };
     }
 }
