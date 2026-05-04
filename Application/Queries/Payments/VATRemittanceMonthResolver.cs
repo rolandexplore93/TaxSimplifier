@@ -93,12 +93,12 @@ public static class VATRemittanceMonthResolver
         paymentType switch
         {
             VATRemittancePaymentType.Single =>
-                $"VAT Remittance — {DateFmt.GetMonthName(months[0].VatMonth)} {months[0].TaxYear}",
+                $"VAT Remittance Single Plan — {DateFmt.GetMonthName(months[0].VatMonth)} {months[0].TaxYear}",
             VATRemittancePaymentType.Bundle =>
-                $"VAT Remittance Bundle — {DateFmt.GetMonthName(months[0].VatMonth)} to " +
+                $"VAT Remittance Bundle Plan — {DateFmt.GetMonthName(months[0].VatMonth)} to " +
                 $"{DateFmt.GetMonthName(months[^1].VatMonth)} {months[0].TaxYear}",
             VATRemittancePaymentType.Overdue =>
-                $"VAT Remittance Overdue — {months.Count} month{(months.Count > 1 ? "s" : "")} ({months[0].TaxYear})",
+                $"VAT Remittance Overdue Plan — {months.Count} month{(months.Count > 1 ? "s" : "")} ({months[0].TaxYear})",
             _ => "VAT Remittance"
         };
 

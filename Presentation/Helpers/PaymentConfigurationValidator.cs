@@ -3,9 +3,6 @@ using Microsoft.Extensions.Options;
 
 namespace Presentation.Helpers;
 
-/// <summary>
-/// Validates payment configuration at application startup
-/// </summary>
 public class PaymentConfigurationValidator
 {
     private readonly PaymentSettings _paymentSettings;
@@ -24,7 +21,7 @@ public class PaymentConfigurationValidator
 
     public void Validate()
     {
-        _logger.LogInformation("Validating payment configuration for environment: {Environment}", _environment.EnvironmentName);
+        _logger.LogInformation("Confirming payment configuration for environment: {Environment}", _environment.EnvironmentName);
 
         var errors = new List<string>();
 
@@ -68,8 +65,6 @@ public class PaymentConfigurationValidator
             _logger.LogError(errorMessage);
             throw new InvalidOperationException(errorMessage);
         }
-
-        _logger.LogInformation("Payment configuration validation successful");
         LogConfigurationSummary();
     }
 
@@ -120,17 +115,10 @@ public class PaymentConfigurationValidator
 
     private void LogConfigurationSummary()
     {
-        _logger.LogInformation("Payment Configuration Summary:");
-        _logger.LogInformation("- Default Provider: {Provider}", _paymentSettings.DefaultProvider);
         _logger.LogInformation("- VAT Rate: {VATRate}%", _paymentSettings.VATRate);
-        _logger.LogInformation("- Callback URL: {CallbackUrl}", _paymentSettings.CallbackUrl);
-        _logger.LogInformation("- Paystack Base URL: {BaseUrl}", _paymentSettings.Paystack.BaseUrl);
+        //_logger.LogInformation("- Paystack Secret Key: {MaskedKey}", MaskSecret(_paymentSettings.Paystack.SecretKey));
+        //_logger.LogInformation("- Paystack Public Key: {MaskedKey}", MaskSecret(_paymentSettings.Paystack.PublicKey));
 
-        // Log masked credentials
-        _logger.LogInformation("- Paystack Secret Key: {MaskedKey}", MaskSecret(_paymentSettings.Paystack.SecretKey));
-        _logger.LogInformation("- Paystack Public Key: {MaskedKey}", MaskSecret(_paymentSettings.Paystack.PublicKey));
-
-        // Warn about test mode
         if (_paymentSettings.Paystack.SecretKey?.StartsWith("sk_test_") == true)
         {
             _logger.LogWarning("RUNNING IN TEST MODE - Test credentials detected");

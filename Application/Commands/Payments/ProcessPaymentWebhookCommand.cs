@@ -286,7 +286,7 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 null,
                 null,
                 null,
-                $"Payment successful: {paymentSession.PaymentReference}, Amount: {paymentSession.FinalAmount}",
+                $"Payment reference: {paymentSession.PaymentReference}, Amount: {paymentSession.FinalAmount}",
                 AuditSeverity.Information);
 
             _logger.LogInfo("User {UserId}: Webhook processed successfully for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
