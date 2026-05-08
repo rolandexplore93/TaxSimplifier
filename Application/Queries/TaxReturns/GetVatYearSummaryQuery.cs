@@ -24,6 +24,11 @@ public class GetVatYearSummaryQuery : IRequest<GetVatYearSummaryResult>
 public class GetVatYearSummaryResult
 {
     public int TaxYear { get; set; }
+    public string VATRegistrationStatus { get; set; }
+
+    /// <summary>True if the tax profile has at least one income or expense record 
+    /// with a non-zero VATAmountNaira for this tax year.</summary>
+    public bool HasVATRecord { get; set; }
     public List<VatMonthOverview> YearSummaries { get; set; } = new();
 }
 
@@ -111,11 +116,7 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
                 statusCode: StatusCodes.Forbidden);
         }
 
-        var monthTotals = await _bookkeepingRepository.GetVatYearTotalsAsync(
-            request.TaxFilingCaseId,
-            request.TaxYear,
-            cancellationToken);
-
+        var monthTotals = await _bookkeepingRepository.GetVatYearTotalsAsync(request.TaxFilingCaseId, request.TaxYear, cancellationToken);
         var remittanceRows = await _vatRemittanceRepository.GetByTaxFilingCaseAndYearAsync(request.TaxFilingCaseId, request.TaxYear, cancellationToken);
         var remittanceByMonth = remittanceRows.ToDictionary(r => r.VatMonth);
         var today = DateTime.UtcNow.Date;
@@ -162,8 +163,10 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
 
         return new GetVatYearSummaryResult
         {
-            TaxYear = request.TaxYear,
-            YearSummaries = yearSummaries
+            TaxYear               = request.TaxYear,
+            VATRegistrationStatus = DomainUtil.GetVATRegistrationStatusDisplayName(taxFilingCase.VATRegistrationStatus),
+            HasVATRecord          = monthTotals.Any(),
+            YearSummaries         = yearSummaries
         };
     }
 }

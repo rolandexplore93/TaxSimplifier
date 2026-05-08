@@ -9,12 +9,11 @@ using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
-using System.Text.Json.Serialization;
 
 namespace Application.Commands.CouponCodes;
 
 [Authorize(AuthorizationMethod.Write, AuthorizationResource.CouponCodes)]
-public class CreateCouponCodeCommand : IRequest<CouponCodeResult>
+public class CreateCouponCodeCommand : IRequest<string>
 {
     [Required]
     [StringLength(20, MinimumLength = 8)]
@@ -41,15 +40,6 @@ public class CreateCouponCodeCommand : IRequest<CouponCodeResult>
 
     [Range(1, int.MaxValue)]
     public int? UsagePerUser { get; set; }
-
-    [JsonIgnore]
-    public Guid? UserId { get; set; }
-
-    [JsonIgnore]
-    public string? UserEmail { get; set; }
-
-    [JsonIgnore]
-    public List<string>? Roles { get; set; }
 }
 
 public class CreateCouponCodeCommandValidator : AbstractValidator<CreateCouponCodeCommand>
@@ -92,7 +82,7 @@ public class CreateCouponCodeCommandValidator : AbstractValidator<CreateCouponCo
     }
 }
 
-public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCommand, CouponCodeResult>
+public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCommand, string>
 {
     private readonly ICouponCodeRepository _couponCodeRepository;
     private readonly ICurrentUserService _currentUserService;
@@ -108,21 +98,19 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
         _auditService = auditService;
     }
 
-    public async Task<CouponCodeResult> Handle(CreateCouponCodeCommand request, CancellationToken cancellationToken)
+    public async Task<string> Handle(CreateCouponCodeCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var userId = userContext?.UserId ?? 
+            throw new DomainException(UserMessages.Unauthenticated, "CreateCouponCode: UserId is null", 
+                    ErrorCodes.UnauthorizedAccess, StatusCodes.Unauthorized);
 
         var code = request.Code.ToUpperInvariant();
 
         var codeExists = await _couponCodeRepository.CodeExistsAsync(code, cancellationToken);
         if (codeExists)
-        {
-            throw new DomainException(
-                userMessage: "Coupon code already exists",
-                logMessage: $"Coupon code {code} already exists",
-                errorCode: ErrorCodes.ResourceAlreadyExists,
-                statusCode: StatusCodes.Conflict);
-        }
+            throw new DomainException("Coupon code already exists", $"Coupon code {code} already exists", 
+                ErrorCodes.ResourceAlreadyExists, StatusCodes.Conflict);
 
         var couponCode = new CouponCode
         {
@@ -144,36 +132,15 @@ public class CreateCouponCodeCommandHandler : IRequestHandler<CreateCouponCodeCo
 
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.COUPON_CODE_CREATED,
-            request.UserId,
-            request.UserEmail,
-            request.Roles,
+            userId,
+            userContext?.Email,
+            userContext?.Roles,
             userContext?.IpAddress,
             null,
             null,
             request,
             AuditSeverity.Information);
 
-        var now = DateTime.UtcNow;
-        var isExpired = couponCode.ValidTo < now;
-        var isUsable = couponCode.IsActive && !isExpired && couponCode.ValidFrom <= now;
-
-        return new CouponCodeResult
-        {
-            Id = couponCode.Id,
-            Code = couponCode.Code,
-            DiscountType = couponCode.DiscountType,
-            DiscountValue = couponCode.DiscountValue,
-            ApplicableService = couponCode.ApplicableService,
-            ValidFrom = couponCode.ValidFrom,
-            ValidTo = couponCode.ValidTo,
-            MaxUsage = couponCode.MaxUsage,
-            UsagePerUser = couponCode.UsagePerUser,
-            CurrentUsageCount = couponCode.CurrentUsageCount,
-            IsActive = couponCode.IsActive,
-            IsExpired = isExpired,
-            IsUsable = isUsable,
-            CreatedAt = couponCode.CreatedAt,
-            ModifiedAt = couponCode.ModifiedAt
-        };
+        return $"Coupon code {code} created successfully";
     }
 }

@@ -18,19 +18,26 @@ namespace Application.Queries.Payments;
 public class GetCheckoutSummaryQuery : IRequest<TaxPlanCheckoutSummaryResult>
 {
     /// <summary>
-    /// Required when activating a new tax profile (together with PlanType).
+    /// Required for new activation path (together with PlanType).
     /// </summary>
     public TaxReturnsPackageKey? PackageKey { get; set; }
 
     /// <summary>
-    /// Required when activating a new tax profile (together with PackageKey).
+    /// Required for new activation (with PackageKey) and upgrade (with SubscriptionId + IsNextInstallment = false).
     /// </summary>
     public PlanType? PlanType { get; set; }
 
     /// <summary>
-    /// Required when upgrading an existing subscription. If provided, PackageKey and PlanType are ignored.
+    /// Required for upgrade and next installment paths.
     /// </summary>
     public Guid? SubscriptionId { get; set; }
+
+    /// <summary>
+    /// Set to true when paying the next installment on an existing subscription.
+    /// When true, only SubscriptionId is required — PlanType is read from the subscription.
+    /// When false (upgrade), SubscriptionId + PlanType are both required.
+    /// </summary>
+    public bool IsNextInstallment { get; set; } = false;
 }
 
 public class TaxPlanCheckoutSummaryResult : CheckoutSummaryResult
@@ -43,31 +50,50 @@ public class GetCheckoutSummaryQueryValidator : AbstractValidator<GetCheckoutSum
 {
     public GetCheckoutSummaryQueryValidator()
     {
-        // Must supply either SubscriptionId alone, or PackageKey + PlanType together — not both paths at once
-        RuleFor(x => x)
-            .Must(x => x.SubscriptionId.HasValue ^ (x.PackageKey.HasValue || x.PlanType.HasValue))
-            .WithMessage("Provide either SubscriptionId (upgrade) or PackageKey + PlanType (new activation), not both.")
-            .OverridePropertyName("Request");
-
-        // When SubscriptionId is not provided, PackageKey + PlanType are both required together
-        RuleFor(x => x.PackageKey)
-            .NotNull().WithMessage("PackageKey is required when SubscriptionId is not provided")
-            .IsInEnum().WithMessage("Invalid PackageKey")
-            .When(x => !x.SubscriptionId.HasValue);
+        // Path: Next installment (SubscriptionId + IsNextInstallment = true)
+        // Only SubscriptionId needed; PlanType and PackageKey must not be sent
+        RuleFor(x => x.SubscriptionId)
+            .NotEmpty().WithMessage("SubscriptionId is required for next installment payment")
+            .When(x => x.IsNextInstallment);
 
         RuleFor(x => x.PlanType)
-            .NotNull().WithMessage("PlanType is required when SubscriptionId is not provided")
+            .Null().WithMessage("Only provide SubscriptionId for next installment payment.")
+            .When(x => x.IsNextInstallment);
+
+        RuleFor(x => x.PackageKey)
+            .Null().WithMessage("Invalid paramter provided.")
+            .When(x => x.IsNextInstallment);
+
+        // Path: Upgrade (SubscriptionId + PlanType + IsNextInstallment = false)
+        RuleFor(x => x.SubscriptionId)
+            .NotEmpty().WithMessage("SubscriptionId is required for upgrade")
+            .When(x => !x.IsNextInstallment && x.SubscriptionId.HasValue);
+
+        RuleFor(x => x.PlanType)
+            .NotNull().WithMessage("PlanType is required for upgrade")
             .IsInEnum().WithMessage("Invalid PlanType")
-            .When(x => !x.SubscriptionId.HasValue);
+            .When(x => !x.IsNextInstallment && x.SubscriptionId.HasValue);
 
-        // PackageKey and PlanType must always be supplied together — one without the other is invalid
         RuleFor(x => x.PackageKey)
-            .NotNull().WithMessage("PackageKey is required when PlanType is provided")
-            .When(x => x.PlanType.HasValue && !x.SubscriptionId.HasValue);
+            .Null().WithMessage("Invalid paramter provided.")
+            .When(x => !x.IsNextInstallment && x.SubscriptionId.HasValue);
+
+        // Path: New activation (PackageKey + PlanType, no SubscriptionId)
+        RuleFor(x => x.PackageKey)
+            .NotNull().WithMessage("Package Key is required for new tax profile activation")
+            .IsInEnum().WithMessage("Invalid PackageKey")
+            .When(x => !x.IsNextInstallment && !x.SubscriptionId.HasValue);
 
         RuleFor(x => x.PlanType)
-            .NotNull().WithMessage("PlanType is required when PackageKey is provided")
-            .When(x => x.PackageKey.HasValue && !x.SubscriptionId.HasValue);
+            .NotNull().WithMessage("PlanType is required for new tax profile activation")
+            .IsInEnum().WithMessage("Invalid PlanType")
+            .When(x => !x.IsNextInstallment && !x.SubscriptionId.HasValue);
+
+        // Global: reject SubscriptionId + PackageKey together on any path
+        RuleFor(x => x)
+            .Must(x => !(x.SubscriptionId.HasValue && x.PackageKey.HasValue))
+            .WithMessage("Provide with SubscriptionId or PackageKey")
+            .OverridePropertyName("Request");
     }
 }
 
@@ -107,38 +133,32 @@ public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummary
 
         if (request.SubscriptionId.HasValue)
         {
-            // Upgrade path — resolve FMTClass and PlanType from existing subscription
             var subscription = await _subscriptionRepository.GetByIdAsync(request.SubscriptionId.Value);
             if (subscription == null)
-            {
                 throw new DomainException(
                     userMessage: UserMessages.SubscriptionNotFound,
                     logMessage: $"GetCheckoutSummary: Subscription {request.SubscriptionId} not found",
                     errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.NotFound);
-            }
 
             if (subscription.UserId != userId)
-            {
                 throw new DomainException(
                     userMessage: UserMessages.Forbidden,
                     logMessage: $"GetCheckoutSummary: User {userId} attempted to access Subscription {request.SubscriptionId}",
                     errorCode: ErrorCodes.UnauthorizedAccess,
                     statusCode: StatusCodes.Forbidden);
-            }
 
             var fmtClassById = await _fmtClassRepository.GetByIdAsync(subscription.FMTClassId);
             if (fmtClassById == null)
-            {
                 throw new DomainException(
                     userMessage: UserMessages.InvalidPricingPlan,
                     logMessage: $"GetCheckoutSummary: FMTClass {subscription.FMTClassId} not found for Subscription {request.SubscriptionId}",
                     errorCode: ErrorCodes.ResourceNotFound,
                     statusCode: StatusCodes.NotFound);
-            }
 
             fmtClass = fmtClassById;
-            planType = subscription.PlanType;
+            // Next installment: plan was already chosen — read it from the subscription
+            planType = request.IsNextInstallment ? subscription.PlanType : request.PlanType!.Value;
         }
         else
         {

@@ -12,22 +12,13 @@ using System.Text.Json.Serialization;
 namespace Application.Commands.CouponCodes;
 
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.CouponCodes)]
-public class DeactivateCouponCodeCommand : IRequest<CouponCodeResult>
+public class DeactivateCouponCodeCommand : IRequest<string>
 {
     [JsonIgnore]
     public Guid? Id { get; set; }
 
     [JsonIgnore]
     public string? Code { get; set; }
-
-    [JsonIgnore]
-    public Guid? UserId { get; set; }
-
-    [JsonIgnore]
-    public string? UserEmail { get; set; }
-
-    [JsonIgnore]
-    public List<string>? Roles { get; set; }
 }
 
 public class DeactivateCouponCodeCommandValidator : AbstractValidator<DeactivateCouponCodeCommand>
@@ -40,7 +31,7 @@ public class DeactivateCouponCodeCommandValidator : AbstractValidator<Deactivate
     }
 }
 
-public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCouponCodeCommand, CouponCodeResult>
+public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCouponCodeCommand, string>
 {
     private readonly ICouponCodeRepository _couponCodeRepository;
     private readonly ICurrentUserService _currentUserService;
@@ -56,9 +47,10 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
         _auditService = auditService;
     }
 
-    public async Task<CouponCodeResult> Handle(DeactivateCouponCodeCommand request, CancellationToken cancellationToken)
+    public async Task<string> Handle(DeactivateCouponCodeCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var userId = userContext?.UserId ?? throw new DomainException(UserMessages.Unauthenticated, "DeactivateCouponCode: UserId is null", ErrorCodes.UnauthorizedAccess, StatusCodes.Unauthorized);
 
         CouponCode? couponCode = null;
 
@@ -72,59 +64,27 @@ public class DeactivateCouponCodeCommandHandler : IRequestHandler<DeactivateCoup
         }
 
         if (couponCode == null)
-        {
-            throw new DomainException(
-                userMessage: UserMessages.CouponCodeNotFound,
-                logMessage: $"Coupon code not found - ID: {request.Id}, Code: {request.Code}",
-                errorCode: ErrorCodes.ResourceNotFound,
-                statusCode: StatusCodes.NotFound);
-        }
+            throw new DomainException(UserMessages.CouponCodeNotFound, $"Coupon code not found - ID: {request.Id}, Code: {request.Code}", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
         if (!couponCode.IsActive)
-        {
-            throw new DomainException(
-                userMessage: "Coupon code is already deactivated",
-                logMessage: $"Coupon code {couponCode.Code} is already deactivated",
-                errorCode: ErrorCodes.InvalidOperation,
-                statusCode: StatusCodes.Conflict);
-        }
+            throw new DomainException("Coupon code is already deactivated", $"Coupon code {couponCode.Code} is already deactivated", ErrorCodes.InvalidOperation, StatusCodes.Conflict);
 
         couponCode.IsActive = false;
         couponCode.ModifiedAt = DateTime.UtcNow;
 
         await _couponCodeRepository.UpdateAsync(couponCode);
 
-        await _auditService.LogWithPayloadAsync(
+        _ = _auditService.LogWithPayloadAsync(
             AuditActionTags.COUPON_CODE_DEACTIVATED,
-            request.UserId,
-            request.UserEmail,
-            request.Roles,
+            userId,
+            userContext?.Email,
+            userContext?.Roles,
             userContext?.IpAddress,
             null,
             null,
             new { couponCode.Id, couponCode.Code },
             AuditSeverity.Warning);
 
-        var now = DateTime.UtcNow;
-        var isExpired = couponCode.ValidTo < now;
-
-        return new CouponCodeResult
-        {
-            Id = couponCode.Id,
-            Code = couponCode.Code,
-            DiscountType = couponCode.DiscountType,
-            DiscountValue = couponCode.DiscountValue,
-            ApplicableService = couponCode.ApplicableService,
-            ValidFrom = couponCode.ValidFrom,
-            ValidTo = couponCode.ValidTo,
-            MaxUsage = couponCode.MaxUsage,
-            UsagePerUser = couponCode.UsagePerUser,
-            CurrentUsageCount = couponCode.CurrentUsageCount,
-            IsActive = couponCode.IsActive,
-            IsExpired = isExpired,
-            IsUsable = false,
-            CreatedAt = couponCode.CreatedAt,
-            ModifiedAt = couponCode.ModifiedAt
-        };
+        return $"Coupon code {couponCode.Code} deactivated successfully";
     }
 }

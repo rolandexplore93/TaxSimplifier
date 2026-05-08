@@ -8,11 +8,7 @@ namespace Application.Queries.CouponCodes;
 public class ValidateCouponCodeQuery : IRequest<CouponValidationQueryResult>
 {
     public string Code { get; set; } = string.Empty;
-
-    /// <summary>
-    /// Optional service filter. When provided, validation checks the coupon is applicable to this service.
-    /// </summary>
-    public ServiceType? ApplicableService { get; set; }
+    //public ServiceType? ApplicableService { get; set; }
 }
 
 public class CouponValidationQueryResult
@@ -22,8 +18,8 @@ public class CouponValidationQueryResult
     public string? Code { get; set; }
     public DiscountType? DiscountType { get; set; }
     public decimal? DiscountValue { get; set; }
-    public ServiceType? ApplicableService { get; set; }
-    public DateTime? ValidTo { get; set; }
+    //public ServiceType? ApplicableService { get; set; }
+    //public DateTime? ValidTo { get; set; }
 }
 
 public class ValidateCouponCodeQueryValidator : AbstractValidator<ValidateCouponCodeQuery>
@@ -75,14 +71,14 @@ public class ValidateCouponCodeQueryHandler : IRequestHandler<ValidateCouponCode
                 Message = "Coupon usage limit has been reached"
             };
         }
-        if (request.ApplicableService.HasValue && coupon.ApplicableService != request.ApplicableService.Value)
-        {
-            return new CouponValidationQueryResult
-            {
-                IsValid = false,
-                Message = "Coupon is not applicable to this service"
-            };
-        }
+        //if (request.ApplicableService.HasValue && coupon.ApplicableService != request.ApplicableService.Value)
+        //{
+        //    return new CouponValidationQueryResult
+        //    {
+        //        IsValid = false,
+        //        Message = "Coupon is not applicable to this service"
+        //    };
+        //}
 
         return new CouponValidationQueryResult
         {
@@ -90,9 +86,9 @@ public class ValidateCouponCodeQueryHandler : IRequestHandler<ValidateCouponCode
             Message = "Coupon code is valid",
             Code = normalizedCode,
             DiscountType = coupon.DiscountType,
-            DiscountValue = coupon.DiscountValue,
-            ApplicableService = coupon.ApplicableService,
-            ValidTo = coupon.ValidTo
+            DiscountValue = coupon.DiscountValue
+            //ApplicableService = coupon.ApplicableService,
+            //ValidTo = coupon.ValidTo
         };
     }
 }

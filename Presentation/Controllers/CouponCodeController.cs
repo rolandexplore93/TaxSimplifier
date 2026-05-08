@@ -1,6 +1,5 @@
 using Application.Commands.CouponCodes;
 using Application.Queries.CouponCodes;
-using Authorization.Behaviors;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -15,14 +14,10 @@ namespace Presentation.Controllers;
 public class CouponCodeController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly ICurrentUserService _currentUserService;
 
-    public CouponCodeController(
-        IMediator mediator,
-        ICurrentUserService currentUserService)
+    public CouponCodeController(IMediator mediator)
     {
         _mediator = mediator;
-        _currentUserService = currentUserService;
     }
 
     /// <summary>
@@ -33,16 +28,17 @@ public class CouponCodeController : ControllerBase
     [Authorize]
     [HttpGet("validate")]
     public async Task<ActionResult<BaseResponse<CouponValidationQueryResult>>> ValidateCouponCode(
-        [FromQuery] string code,
-        [FromQuery] ServiceType? applicableService)
+        [FromQuery] string code
+        //[FromQuery] ServiceType? applicableService
+    )
     {
         if (string.IsNullOrWhiteSpace(code))
             return BadRequest(new BaseResponse<CouponValidationQueryResult>(false, "Coupon code is required", null));
 
         var query = new ValidateCouponCodeQuery
         {
-            Code = code.Trim().ToUpperInvariant(),
-            ApplicableService = applicableService
+            Code = code.Trim().ToUpperInvariant()
+            //ApplicableService = applicableService
         };
 
         var result = await _mediator.Send(query);
@@ -73,79 +69,42 @@ public class CouponCodeController : ControllerBase
     /// Code must be 8-20 alphanumeric characters.
     /// </remarks>
     [HttpPost]
-    public async Task<ActionResult<BaseResponse<CouponCodeResult>>> CreateCouponCode(
-        [FromBody] CreateCouponCodeCommand command)
+    public async Task<ActionResult<BaseResponse<string>>> CreateCouponCode([FromBody] CreateCouponCodeCommand command)
     {
-        var userContext = await _currentUserService.GetCurrentUserContextAsync();
-        command.UserId = userContext?.UserId;
-        command.UserEmail = userContext?.Email;
-        command.Roles = userContext?.Roles;
-
         var result = await _mediator.Send(command);
-
-        return StatusCode(StatusCodes.Status201Created,
-            new BaseResponse<CouponCodeResult>(true, "Coupon code created successfully", result));
+        return StatusCode(StatusCodes.Status201Created, new BaseResponse<string>(true, result, null));
     }
 
     /// <summary>
     /// Update an existing coupon code
     /// </summary>
     [HttpPatch("{id}")]
-    public async Task<ActionResult<BaseResponse<CouponCodeResult>>> UpdateCouponCode(
-        Guid id,
-        [FromBody] UpdateCouponCodeCommand command)
+    public async Task<ActionResult<BaseResponse<string>>> UpdateCouponCode(Guid id, [FromBody] UpdateCouponCodeCommand command)
     {
         command.Id = id;
-
-        var userContext = await _currentUserService.GetCurrentUserContextAsync();
-        command.UserId = userContext?.UserId;
-        command.UserEmail = userContext?.Email;
-        command.Roles = userContext?.Roles;
-
         var result = await _mediator.Send(command);
-
-        return Ok(new BaseResponse<CouponCodeResult>(true, "Coupon code updated successfully", result));
+        return Ok(new BaseResponse<string>(true, result, null));
     }
 
     /// <summary>
     /// Deactivate a coupon code by ID
     /// </summary>
     [HttpPatch("{id:guid}/deactivate")]
-    public async Task<ActionResult<BaseResponse<CouponCodeResult>>> DeactivateCouponCodeById(Guid id)
+    public async Task<ActionResult<BaseResponse<string>>> DeactivateCouponCodeById(Guid id)
     {
-        var userContext = await _currentUserService.GetCurrentUserContextAsync();
-
-        var command = new DeactivateCouponCodeCommand
-        {
-            Id = id,
-            UserId = userContext?.UserId,
-            UserEmail = userContext?.Email,
-            Roles = userContext?.Roles
-        };
-
+        var command = new DeactivateCouponCodeCommand { Id = id };
         var result = await _mediator.Send(command);
-
-        return Ok(new BaseResponse<CouponCodeResult>(true, "Coupon code deactivated successfully", result));
+        return Ok(new BaseResponse<string>(true, result, null));
     }
 
     /// <summary>
     /// Deactivate a coupon code by code name
     /// </summary>
     [HttpPatch("code/{code}/deactivate")]
-    public async Task<ActionResult<BaseResponse<CouponCodeResult>>> DeactivateCouponCodeByCode(string code)
+    public async Task<ActionResult<BaseResponse<string>>> DeactivateCouponCodeByCode(string code)
     {
-        var userContext = await _currentUserService.GetCurrentUserContextAsync();
-
-        var command = new DeactivateCouponCodeCommand
-        {
-            Code = code,
-            UserId = userContext?.UserId,
-            UserEmail = userContext?.Email,
-            Roles = userContext?.Roles
-        };
-
+        var command = new DeactivateCouponCodeCommand { Code = code };
         var result = await _mediator.Send(command);
-
-        return Ok(new BaseResponse<CouponCodeResult>(true, "Coupon code deactivated successfully", result));
+        return Ok(new BaseResponse<string>(true, result, null));
     }
 }

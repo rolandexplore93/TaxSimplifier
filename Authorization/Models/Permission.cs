@@ -90,6 +90,7 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.CouponCodes),
                 new(AuthorizationMethod.Write, AuthorizationResource.CouponCodes),
                 new(AuthorizationMethod.Update, AuthorizationResource.CouponCodes),
+                new(AuthorizationMethod.Delete, AuthorizationResource.CouponCodes),
 
                 // Waitlists
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),

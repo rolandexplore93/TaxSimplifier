@@ -12,35 +12,18 @@ using System.Text.Json.Serialization;
 namespace Application.Commands.CouponCodes;
 
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.CouponCodes)]
-public class UpdateCouponCodeCommand : IRequest<CouponCodeResult>
+public class UpdateCouponCodeCommand : IRequest<string>
 {
     [JsonIgnore]
     public Guid Id { get; set; }
-
     public string? Code { get; set; }
-
     public DiscountType? DiscountType { get; set; }
-
     public decimal? DiscountValue { get; set; }
-
     public ServiceType? ApplicableService { get; set; }
-
     public DateTime? ValidFrom { get; set; }
-
     public DateTime? ValidTo { get; set; }
-
     public int? MaxUsage { get; set; }
-
     public int? UsagePerUser { get; set; }
-
-    [JsonIgnore]
-    public Guid? UserId { get; set; }
-
-    [JsonIgnore]
-    public string? UserEmail { get; set; }
-
-    [JsonIgnore]
-    public List<string>? Roles { get; set; }
 }
 
 public class UpdateCouponCodeCommandValidator : AbstractValidator<UpdateCouponCodeCommand>
@@ -98,7 +81,7 @@ public class UpdateCouponCodeCommandValidator : AbstractValidator<UpdateCouponCo
     }
 }
 
-public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCommand, CouponCodeResult>
+public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCommand, string>
 {
     private readonly ICouponCodeRepository _couponCodeRepository;
     private readonly ICurrentUserService _currentUserService;
@@ -114,19 +97,14 @@ public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCo
         _auditService = auditService;
     }
 
-    public async Task<CouponCodeResult> Handle(UpdateCouponCodeCommand request, CancellationToken cancellationToken)
+    public async Task<string> Handle(UpdateCouponCodeCommand request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
+        var userId = userContext?.UserId ?? throw new DomainException(UserMessages.Unauthenticated, "UpdateCouponCode: UserId is null", ErrorCodes.UnauthorizedAccess, StatusCodes.Unauthorized);
 
         var couponCode = await _couponCodeRepository.GetByIdAsync(request.Id);
         if (couponCode == null)
-        {
-            throw new DomainException(
-                userMessage: UserMessages.CouponCodeNotFound,
-                logMessage: $"Coupon code with ID {request.Id} not found",
-                errorCode: ErrorCodes.ResourceNotFound,
-                statusCode: StatusCodes.NotFound);
-        }
+            throw new DomainException(UserMessages.CouponCodeNotFound, $"Coupon code ID {request.Id} not found", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
         if (!string.IsNullOrWhiteSpace(request.Code)) couponCode.Code = request.Code.Trim().ToUpperInvariant();
         if (request.DiscountType.HasValue) couponCode.DiscountType = request.DiscountType.Value;
@@ -142,37 +120,15 @@ public class UpdateCouponCodeCommandHandler : IRequestHandler<UpdateCouponCodeCo
 
         await _auditService.LogWithPayloadAsync(
             AuditActionTags.COUPON_CODE_UPDATED,
-            request.UserId,
-            request.UserEmail,
-            request.Roles,
+            userId,
+            userContext?.Email,
+            userContext?.Roles,
             userContext?.IpAddress,
             null,
             null,
             request,
             AuditSeverity.Information);
 
-        var now = DateTime.UtcNow;
-        var isExpired = couponCode.ValidTo < now;
-        var hasReachedMaxUsage = couponCode.MaxUsage.HasValue && couponCode.CurrentUsageCount >= couponCode.MaxUsage.Value;
-        var isUsable = couponCode.IsActive && !isExpired && !hasReachedMaxUsage && couponCode.ValidFrom <= now;
-
-        return new CouponCodeResult
-        {
-            Id = couponCode.Id,
-            Code = couponCode.Code,
-            DiscountType = couponCode.DiscountType,
-            DiscountValue = couponCode.DiscountValue,
-            ApplicableService = couponCode.ApplicableService,
-            ValidFrom = couponCode.ValidFrom,
-            ValidTo = couponCode.ValidTo,
-            MaxUsage = couponCode.MaxUsage,
-            UsagePerUser = couponCode.UsagePerUser,
-            CurrentUsageCount = couponCode.CurrentUsageCount,
-            IsActive = couponCode.IsActive,
-            IsExpired = isExpired,
-            IsUsable = isUsable,
-            CreatedAt = couponCode.CreatedAt,
-            ModifiedAt = couponCode.ModifiedAt
-        };
+        return $"Coupon code {couponCode.Code} updated successfully";
     }
 }
