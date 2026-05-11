@@ -140,10 +140,10 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
         RuleFor(x => x.ReferralCode)
             .Length(8)
             .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Invalid Referral code")
+            .WithMessage("Invalid referral code")
             .Matches(@"^[a-zA-Z0-9]+$") // Referral code can only contain letters and numbers
             .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Invalid referral code");
+            .WithMessage("Invalid referral code format.");
 
         RuleFor(x => x.SelectedPackage)
             .GreaterThan(0)
