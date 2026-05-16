@@ -12,15 +12,8 @@ public class EmailSettings
     /// </summary>
     public string? SendGridApiKey { get; set; }
 
-    /// <summary>
-    /// Resend API Key
-    /// Can also be set via environment variable: RESEND_API_KEY
-    /// </summary>
-    public string? ResendApiKey { get; set; }
     public string FromEmail { get; set; }
     public string FromName { get; set; }
-    public string BaseUrl { get; set; }
-    public string BaseFrontendUrl { get; set; }
     public bool EnableEmailSending { get; set; } = true;
     public EmailTemplateSettings Templates { get; set; } = new();
 }

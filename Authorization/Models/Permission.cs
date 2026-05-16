@@ -48,6 +48,9 @@ public static class RolePermissions
             UserRole.Admin,
             new List<Permission>
             {
+                // Super Admin 
+                new(AuthorizationMethod.Write, AuthorizationResource.Admin),
+
                 // User Management
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
                 new(AuthorizationMethod.Write, AuthorizationResource.Users),

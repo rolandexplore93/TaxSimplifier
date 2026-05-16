@@ -56,6 +56,7 @@ public static class ConfigureServices
         }
 
         services.Configure<JwtSettings>(configuration.GetSection("JwtSettings"));
+        services.Configure<AppSettings>(configuration.GetSection("AppSettings"));
         services.Configure<EmailSettings>(configuration.GetSection("EmailSettings"));
         services.Configure<AdminSettings>(configuration.GetSection("AdminSettings"));
         services.Configure<PaymentSettings>(configuration.GetSection("PaymentSettings"));
@@ -72,10 +73,11 @@ public static class ConfigureServices
 
         // Email Provider Registration
         var emailSettings = configuration.GetSection("EmailSettings").Get<EmailSettings>();
+        var appSettings = configuration.GetSection("AppSettings").Get<AppSettings>();
 
         if (emailSettings?.Provider == EmailProvider.Resend)
         {
-            var resendApiKey = emailSettings.ResendApiKey ?? Environment.GetEnvironmentVariable("RESEND_API_KEY");
+            var resendApiKey = appSettings?.ResendApiKey ?? Environment.GetEnvironmentVariable("RESEND_API_KEY");
 
             if (string.IsNullOrEmpty(resendApiKey))
                 throw new InvalidOperationException("Resend API key is required.");
@@ -293,5 +295,6 @@ public static class ConfigureServices
         services.AddScoped<ICouponCodeRepository, CouponCodeRepository>();
         services.AddScoped<IVATRemittanceRepository, VATRemittanceRepository>();
         services.AddScoped<IParameterRepository, ParameterRepository>();
+        services.AddScoped<ITestDataCleanupService, TestDataCleanupService>();
     }
 }

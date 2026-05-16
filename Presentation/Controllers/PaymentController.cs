@@ -1,9 +1,11 @@
 using Application.Commands.Payments;
 using Application.Queries.Payments;
+using Application.Settings;
 using Domain.Enums;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Options;
 using Presentation.DTO.Common;
 
 namespace Presentation.Controllers;
@@ -14,14 +16,14 @@ namespace Presentation.Controllers;
 public class PaymentController : ControllerBase
 {
     private readonly IMediator _mediator;
-    private readonly IConfiguration _configuration;
+    private readonly AppSettings _appSettings;
 
     public PaymentController(
         IMediator mediator,
-        IConfiguration configuration)
+        IOptions<AppSettings> appSettings)
     {
         _mediator = mediator;
-        _configuration = configuration;
+        _appSettings = appSettings.Value;
     }
 
     /// <summary>
@@ -144,6 +146,6 @@ public class PaymentController : ControllerBase
     }
     private string GetFrontendUrl()
     {
-        return _configuration.GetValue<string>("EmailSettings:BaseFrontendUrl") ?? "https://filemytax.ng";
+        return !string.IsNullOrWhiteSpace(_appSettings.BaseFrontendUrl) ? _appSettings.BaseFrontendUrl : "";
     }
 }

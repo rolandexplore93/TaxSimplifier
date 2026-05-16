@@ -2,8 +2,6 @@ namespace Application.Settings;
 
 public class ReferralSettings
 {
-    public string ReferralLinkBaseUrl { get; set; } = string.Empty;
-
     /// <summary>
     /// Whether to credit activation bonus to referrer when referee confirms email.
     /// If false, no bonus is given. If true, bonus amount is taken from DB (ReferralRewardTiers).

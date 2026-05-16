@@ -215,4 +215,16 @@ public class AdminController : ControllerBase
         var result = await _mediator.Send(new BackfillVATRemittanceCommand(), cancellationToken);
         return Ok(new BaseResponse<BackfillVATRemittanceResult>(true, $"Backfill completed: {result.TaxProfilesProcessed} profiles processed, {result.RowsCreated} rows created, {result.RowsSkipped} rows skipped, {result.TaxProfilesSkipped} profiles failed", result));
     }
+
+    /// <summary>
+    /// Hard-delete one or more users and every record linked to them across all tables.
+    /// Use this for cleaning up test accounts only.
+    /// </summary>
+    [HttpDelete("purge-test-users")]
+    public async Task<ActionResult<BaseResponse<PurgeTestUsersResult>>> PurgeTestUsers([FromBody] PurgeTestUsersCommand command)
+    {
+        var result = await _mediator.Send(command);
+        var message = $"{result.Purged.Count} user(s) purged, {result.NotFound.Count} not found.";
+        return Ok(new BaseResponse<PurgeTestUsersResult>(true, message, result));
+    }
 }

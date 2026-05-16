@@ -10,23 +10,26 @@ public class EmailService : IEmailService
     private readonly IEmailProvider _provider;
     private readonly IEmailTemplateService _templateService;
     private readonly EmailSettings _emailSettings;
+    private readonly AppSettings _appSettings;
     private readonly ILoggerManager _logger;
 
     public EmailService(
         IEmailProvider provider,
         IEmailTemplateService templateService,
         IOptions<EmailSettings> emailSettings,
+        IOptions<AppSettings> appSettings,
         ILoggerManager logger)
     {
         _provider = provider;
         _templateService = templateService;
         _emailSettings = emailSettings.Value;
+        _appSettings = appSettings.Value;
         _logger = logger;
     }
 
     public async Task<bool> SendEmailConfirmationAsync(string toEmail, string firstName, string formattedUserId, string token)
     {
-        var confirmationUrl = $"{_emailSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(formattedUserId)}&token={Uri.EscapeDataString(token)}";
+        var confirmationUrl = $"{_appSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(formattedUserId)}&token={Uri.EscapeDataString(token)}";
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
@@ -39,7 +42,7 @@ public class EmailService : IEmailService
 
     public async Task<bool> SendPasswordResetAsync(string toEmail, string firstName, string token)
     {
-        var resetUrl = $"{_emailSettings.BaseFrontendUrl}/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(token)}";
+        var resetUrl = $"{_appSettings.BaseFrontendUrl}/auth/reset-password?email={Uri.EscapeDataString(toEmail)}&token={Uri.EscapeDataString(token)}";
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
@@ -67,7 +70,7 @@ public class EmailService : IEmailService
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
             { "FirstName", firstName },
-            { "DashboardUrl", $"{_emailSettings.BaseFrontendUrl}/dashboard" }
+            { "DashboardUrl", $"{_appSettings.BaseFrontendUrl}/dashboard" }
         };
         var htmlContent = await _templateService.RenderTemplateAsync("WelcomeEmail", replacements);
         return await SendEmailAsync(toEmail, _emailSettings.Templates.WelcomeSubject, htmlContent);

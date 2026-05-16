@@ -35,6 +35,7 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
     private readonly IReferralWithdrawalRepository _referralWithdrawalRepository;
     private readonly IReferralTrackingRepository _referralTrackingRepository;
     private readonly ReferralSettings _referralSettings;
+    private readonly AppSettings _appSettings;
 
     public GetReferralDashboardQueryHandler(
         IReferralAccountRepository referralAccountRepository,
@@ -42,7 +43,8 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
         IBankAccountRepository bankAccountRepository,
         IReferralWithdrawalRepository referralWithdrawalRepository,
         IReferralTrackingRepository referralTrackingRepository,
-        IOptions<ReferralSettings> referralSettings)
+        IOptions<ReferralSettings> referralSettings,
+        IOptions<AppSettings> appSettings)
     {
         _referralAccountRepository = referralAccountRepository;
         _referralCodeRepository = referralCodeRepository;
@@ -50,6 +52,7 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
         _referralWithdrawalRepository = referralWithdrawalRepository;
         _referralTrackingRepository = referralTrackingRepository;
         _referralSettings = referralSettings.Value;
+        _appSettings = appSettings.Value;
     }
 
     public async Task<ReferralDashboardDto> Handle(GetReferralDashboardQuery request, CancellationToken cancellationToken)
@@ -61,9 +64,9 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
         var referralRecords = await _referralTrackingRepository.GetReferralRecordsWithUserInfoAsync(request.UserId);
 
         var code = referralCode?.Code ?? string.Empty;
-        var referralLink = string.IsNullOrEmpty(code) || string.IsNullOrEmpty(_referralSettings.ReferralLinkBaseUrl)
+        var referralLink = string.IsNullOrEmpty(code) || string.IsNullOrEmpty(_appSettings.BaseFrontendUrl)
             ? string.Empty
-            : $"{_referralSettings.ReferralLinkBaseUrl}?ref={code}";
+            : $"{_appSettings.BaseFrontendUrl}?ref={code}";
 
         var canWithdrawToday = dailyWithdrawalCount < _referralSettings.MaxDailyWithdrawals;
 

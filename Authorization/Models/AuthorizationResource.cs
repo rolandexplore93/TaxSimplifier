@@ -6,6 +6,7 @@ namespace Authorization.Models;
 public enum AuthorizationResource
 {
     // System & User Management
+    Admin = 777,
     Users = 1,
     Roles = 2,
     TaxCategory = 3,
