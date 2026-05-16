@@ -78,7 +78,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
 
         var responseBody = new BaseResponse<object>(
             false,
-            "One or more validation errors occurred.",
+            "We could not continue because some required information is missing.",
             null,
             errors,
             (int)ErrorCodes.ValidationFailed);

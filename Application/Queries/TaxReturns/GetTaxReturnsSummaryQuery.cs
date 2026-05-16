@@ -97,12 +97,12 @@ public class GetTaxReturnsSummaryQueryHandler : IRequestHandler<GetTaxReturnsSum
                 NIN = profileData?.NIN,
                 TIN = profileData?.TIN,
                 CACRegistrationNo = profileData?.CACRegistrationNo,
-                PlanType = DomainUtil.GetPlanTypeDisplayName(subscription.PlanType),
-                SubscriptionStatus = DomainUtil.GetSubscriptionStatusDisplayName(subscription.SubscriptionStatus),
+                PlanType = DisplayNameHelper.GetPlanTypeDisplayName(subscription.PlanType),
+                SubscriptionStatus = DisplayNameHelper.GetSubscriptionStatusDisplayName(subscription.SubscriptionStatus),
                 SubscriptionBalance = await GetSubscriptionBalanceAsync(subscription.Id),
                 TaxFilingStatus = taxFilingCase != null
-                    ? DomainUtil.GetTaxFilingStatusDisplayName(taxFilingCase.TaxFilingStatus)
-                    : DomainUtil.GetTaxFilingStatusDisplayName(TaxFilingStatus.NotStarted),
+                    ? DisplayNameHelper.GetTaxFilingStatusDisplayName(taxFilingCase.TaxFilingStatus)
+                    : DisplayNameHelper.GetTaxFilingStatusDisplayName(TaxFilingStatus.NotStarted),
                 ActivatedOn = taxFilingCase?.CreatedAt,
                 NextPaymentDueDate = nextBilling?.NextPaymentDueAt,
                 FMTClassName = fmtClass?.ClassName ?? "N/A"

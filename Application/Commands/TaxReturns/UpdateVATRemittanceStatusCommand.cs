@@ -125,7 +125,7 @@ public class UpdateVATRemittanceStatusCommandHandler : IRequestHandler<UpdateVAT
             TaxYear = tracked.TaxYear,
             VatMonth = tracked.VatMonth,
             Status = tracked.VATRemittanceStatus.ToString(),
-            DisplayStatus = DomainUtil.GetVATRemittanceStatusDisplayName(tracked.VATRemittanceStatus, today, tracked.FMTProcessingCutOff, tracked.WarningThresholdDate),
+            DisplayStatus = DisplayNameHelper.GetVATRemittanceStatusDisplayName(tracked.VATRemittanceStatus, today, tracked.FMTProcessingCutOff, tracked.WarningThresholdDate),
             RemittanceDeadline = tracked.RemittanceDeadline,
             FMTProcessingCutOff = tracked.FMTProcessingCutOff
         };

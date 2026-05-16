@@ -53,7 +53,7 @@ public class InitializeTaxPlanPaymentCommandValidator : AbstractValidator<Initia
         RuleFor(x => x.PackageKey)
             .NotNull()
             .When(x => !x.SubscriptionId.HasValue)
-            .WithMessage("PackageKey is required when creating a new subscription")
+            .WithMessage("Package Key is required when creating a new subscription")
             .DependentRules(() =>
             {
                 RuleFor(x => x.PackageKey).IsInEnum().WithMessage("Invalid package key");
@@ -62,11 +62,11 @@ public class InitializeTaxPlanPaymentCommandValidator : AbstractValidator<Initia
         RuleFor(x => x.PlanType)
             .NotNull()
             .When(x => !x.SubscriptionId.HasValue)
-            .WithMessage("PlanType is required when creating a new subscription")
+            .WithMessage("Plan Type is required when creating a new subscription")
             .DependentRules(() =>
             {
                 RuleFor(x => x.PlanType).IsInEnum().WithMessage("Invalid plan type");
-                RuleFor(x => x.PlanType).NotEqual(PlanType.FreeTrial).WithMessage("Free trial does not require payment initialization. Use the free trial activation endpoint.");
+                RuleFor(x => x.PlanType).NotEqual(PlanType.FreeTrial).WithMessage("Free trial tax plan does not require payment. Contact support for assistance.");
             });
 
         RuleFor(x => x.TaxYear)

@@ -88,9 +88,9 @@ public class GetTaxFilingCasesQueryHandler : IRequestHandler<GetTaxFilingCasesQu
             TaxCategoryName = item.TaxCategoryName,
             FMTClass = item.FMTClassName,
             TaxYear = item.TaxYear,
-            SubscriptionStatus = DomainUtil.GetSubscriptionStatusDisplayName(item.SubscriptionStatus),
-            TaxFilingStatus = DomainUtil.GetTaxFilingStatusDisplayName(item.TaxFilingStatus),
-            ClearedForTaxFilingStatus = DomainUtil.GetClearedForTaxFilingDisplayName(item.ClearedForTaxFiling),
+            SubscriptionStatus = DisplayNameHelper.GetSubscriptionStatusDisplayName(item.SubscriptionStatus),
+            TaxFilingStatus = DisplayNameHelper.GetTaxFilingStatusDisplayName(item.TaxFilingStatus),
+            ClearedForTaxFilingStatus = DisplayNameHelper.GetClearedForTaxFilingDisplayName(item.ClearedForTaxFiling),
             AssignedTo = item.AssignedToUserId.HasValue
                 ? new AssignedExpertInfo
                 {

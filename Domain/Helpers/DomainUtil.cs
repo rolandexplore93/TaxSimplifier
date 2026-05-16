@@ -208,35 +208,7 @@ public static class DomainUtil
         };
     }
 
-    /// <summary>
-    /// Returns a user-readable display string for PaymentForService enum.
-    /// </summary>
-    public static string GetPaymentForServiceDisplayName(PaymentForService paymentFor)
-    {
-        return paymentFor switch
-        {
-            PaymentForService.TaxReturnsFullPayment => "Tax Returns - Full Payment",
-            PaymentForService.TaxReturnsPlanUpgrade => "Tax Returns - Plan Upgrade",
-            PaymentForService.TaxReturnsInstallment1 => "Tax Returns - Installment 1",
-            PaymentForService.TaxReturnsInstallment2 => "Tax Returns - Installment 2",
-            PaymentForService.TaxReturnsInstallment3 => "Tax Returns - Installment 3",
-            PaymentForService.TaxReturnsInstallment4 => "Tax Returns - Installment 4",
-            PaymentForService.TaxReturnsComplete => "Tax Returns - Final Payment",
-            PaymentForService.TINRegistration => "TIN Registration",
-            PaymentForService.CACRegistration => "CAC Registration",
-            PaymentForService.NINRegistration => "NIN Registration",
-            PaymentForService.TaxConsultation => "Tax Consultation",
-            PaymentForService.Refund_TaxReturns => "Refund - Tax Returns",
-            PaymentForService.Refund_TIN => "Refund - TIN Registration",
-            PaymentForService.Refund_CAC => "Refund - CAC Registration",
-            PaymentForService.Refund_NIN => "Refund - NIN Registration",
-            PaymentForService.Refund_TaxConsultation => "Refund - Tax Consultation",
-            PaymentForService.Withdrawal_Referrer => "Referral Earnings Withdrawal",
-            _ => paymentFor.ToString()
-        };
-    }
 
-    /// <summary>
     /// Determines the correct PaymentForService enum value based on service type
     /// For non-TaxReturns services, returns the corresponding single payment type
     /// </summary>
@@ -291,123 +263,7 @@ public static class DomainUtil
         };
     }
 
-    /// <summary>
-    /// Returns a user-readable display string for SubscriptionStatus enum.
-    /// </summary>
-    public static string GetSubscriptionStatusDisplayName(SubscriptionStatus status)
-    {
-        return status switch
-        {
-            SubscriptionStatus.Active => "Active",
-            SubscriptionStatus.FreeTrial => "Free Trial",
-            SubscriptionStatus.Pause => "Paused",
-            SubscriptionStatus.Expired => "Expired",
-            SubscriptionStatus.Paused_FreeTrialExpired => "Free Trial Expired",
-            SubscriptionStatus.Paused_PaymentDue => "Payment Due",
-            SubscriptionStatus.Paused_PlanUpgradeRequired => "Plan Upgrade Required",
-            SubscriptionStatus.Terminated_NoPaymentMade => "Terminated - No Payment",
-            SubscriptionStatus.Terminated_NoUpgradingPaymentMade => "Terminated - No Upgrade Payment",
-            SubscriptionStatus.Terminated => "Terminated",
-            _ => "Unknown"
-        };
-    }
 
-    /// <summary>
-    /// Returns a user-readable display string for TaxFilingStatus enum.
-    /// </summary>
-    public static string GetTaxFilingStatusDisplayName(TaxFilingStatus status)
-    {
-        return status switch
-        {
-            TaxFilingStatus.NotStarted => "Not Started",
-            TaxFilingStatus.BookkeepingOngoing => "Bookkeeping Ongoing",
-            TaxFilingStatus.IncomeExpenseReconciliation => "Income/Expense Reconciliation",
-            TaxFilingStatus.FinancialStatementPreparation => "Financial Statement Preparation",
-            TaxFilingStatus.TaxFilingInprogress => "Tax Filing In Progress",
-            TaxFilingStatus.InvoiceSentToTaxPayer => "Invoice Sent",
-            TaxFilingStatus.InvoicePaidByTaxPayer => "Invoice Paid",
-            TaxFilingStatus.AwaitingTaxClearance => "Awaiting Tax Clearance",
-            TaxFilingStatus.TaxFilingCompleted => "Completed",
-            _ => "Unknown"
-        };
-    }
-
-    /// <summary>
-    /// Returns a user-readable display string for ClearedForTaxFiling enum.
-    /// </summary>
-    public static string GetClearedForTaxFilingDisplayName(ClearedForTaxFiling status)
-    {
-        return status switch
-        {
-            ClearedForTaxFiling.NotCleared => "Not Cleared",
-            ClearedForTaxFiling.OnHold => "On Hold",
-            ClearedForTaxFiling.Cleared => "Cleared",
-            _ => "Unknown"
-        };
-    }
-
-    /// <summary>
-    /// Returns a user-readable display string for PlanType.
-    /// </summary>
-    public static string GetPlanTypeDisplayName(PlanType planType) => planType switch
-    {
-        PlanType.FreeTrial => "Free Trial",
-        PlanType.PayOnce => "Pay Once",
-        PlanType.TwoInstallments => "2 Installments",
-        PlanType.FourInstallments => "4 Installments",
-        _ => planType.ToString()
-    };
-
-    /// <summary>
-    /// Returns a user-readable display string for BillingStatus.
-    /// </summary>
-    public static string GetBillingStatusDisplayName(BillingStatus status) => status switch
-    {
-        BillingStatus.None => "No Billing",
-        BillingStatus.OnTrack => "On Track",
-        BillingStatus.PastDue => "Past Due",
-        BillingStatus.Settled => "Settled",
-        _ => status.ToString()
-    };
-
-    /// <summary>
-    /// Returns a user-readable display string for VATRemittanceStatus with date-aware logic.
-    /// When the status is NotStarted, the display is derived from today's date relative to
-    /// the FMT processing cut-off and warning threshold dates.
-    /// </summary>
-    /// <param name="status">The stored remittance status</param>
-    /// <param name="today">The current date (UTC) used for date comparisons</param>
-    /// <param name="cutoffDate">FMT processing cut-off date (14th of following month)</param>
-    /// <param name="warningThresholdDate">Warning threshold date (3 days before cutoff, i.e. 11th)</param>
-    public static string GetVATRemittanceStatusDisplayName(VATRemittanceStatus status, DateTime today, DateTime cutoffDate, DateTime warningThresholdDate)
-    {
-        return status switch
-        {
-            VATRemittanceStatus.Processing => "Processing",
-            VATRemittanceStatus.FiledByUser => "Filed",
-            VATRemittanceStatus.FiledByFMT => "Filed by FMT",
-            VATRemittanceStatus.ProcessingOverdue => "Processing Overdue",
-            VATRemittanceStatus.Overdue => "Overdue",
-            VATRemittanceStatus.NotStarted when today > cutoffDate => "Overdue",
-            VATRemittanceStatus.NotStarted when today > warningThresholdDate => "Due Soon",
-            VATRemittanceStatus.NotStarted => "Not Filed",
-            _ => "Unknown"
-        };
-    }
-
-    /// <summary>
-    /// Returns a user-readable display string for VATRegistrationStatus enum.
-    /// </summary>
-    public static string GetVATRegistrationStatusDisplayName(VATRegistrationStatus status) => status switch
-    {
-        VATRegistrationStatus.NotSet => "Not Set",
-        VATRegistrationStatus.Registered => "Registered",
-        VATRegistrationStatus.NotRegistered => "Not Registered",
-        VATRegistrationStatus.NotSure => "Not Sure",
-        _ => "Unknown"
-    };
-
-    /// <summary>
     /// Maps a month number (1–12) to the corresponding VATRemittanceSingle PaymentForService enum value.
     /// </summary>
     public static PaymentForService GetVATRemittanceSinglePaymentForService(int month) => month switch

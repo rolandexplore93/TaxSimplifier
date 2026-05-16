@@ -142,7 +142,7 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
                 remittanceInfo = new VATRemittanceInfo
                 {
                     Status = remittance.VATRemittanceStatus,
-                    DisplayStatus = DomainUtil.GetVATRemittanceStatusDisplayName(remittance.VATRemittanceStatus, today, remittance.FMTProcessingCutOff, remittance.WarningThresholdDate),
+                    DisplayStatus = DisplayNameHelper.GetVATRemittanceStatusDisplayName(remittance.VATRemittanceStatus, today, remittance.FMTProcessingCutOff, remittance.WarningThresholdDate),
                     RemittanceDeadline = remittance.RemittanceDeadline,
                     FMTProcessingCutOff = remittance.FMTProcessingCutOff,
                     WarningThresholdDate = remittance.WarningThresholdDate
@@ -164,7 +164,7 @@ public class GetVatYearSummaryQueryHandler : IRequestHandler<GetVatYearSummaryQu
         return new GetVatYearSummaryResult
         {
             TaxYear               = request.TaxYear,
-            VATRegistrationStatus = DomainUtil.GetVATRegistrationStatusDisplayName(taxFilingCase.VATRegistrationStatus),
+            VATRegistrationStatus = DisplayNameHelper.GetVATRegistrationStatusDisplayName(taxFilingCase.VATRegistrationStatus),
             HasVATRecord          = monthTotals.Any(),
             YearSummaries         = yearSummaries
         };

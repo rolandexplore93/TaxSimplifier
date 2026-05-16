@@ -138,12 +138,12 @@ public class RegisterUserCommandValidator : AbstractValidator<RegisterUserComman
             .WithMessage("Invalid registration path");
 
         RuleFor(x => x.ReferralCode)
-            .Length(8)
-            .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Invalid referral code")
-            .Matches(@"^[a-zA-Z0-9]+$") // Referral code can only contain letters and numbers
-            .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode))
-            .WithMessage("Invalid referral code format.");
+            .Length(8).WithMessage("Invalid referral code")
+            .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode));
+
+        RuleFor(x => x.ReferralCode)
+            .Matches(@"^[a-zA-Z0-9]+$").WithMessage("Invalid referral code format.")
+            .When(x => !string.IsNullOrWhiteSpace(x.ReferralCode));
 
         RuleFor(x => x.SelectedPackage)
             .GreaterThan(0)
@@ -242,7 +242,7 @@ public class RegisterUserCommandHandler : IRequestHandler<RegisterUserCommand, R
             if (referralCode == null)
             {
                 throw new DomainException(
-                    userMessage: "Invalid referral code",
+                    userMessage: "Invalid referral code. Provide an empty value if you do not have a valid referral code",
                     logMessage: $"User {request.Email}: Referral code validation failed. Code: '{request.ReferralCode}', Reason: Code not found or expired",
                     errorCode: ErrorCodes.InvalidReferralCode);
             }

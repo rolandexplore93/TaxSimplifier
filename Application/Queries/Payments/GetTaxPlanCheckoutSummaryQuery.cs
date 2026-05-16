@@ -15,7 +15,7 @@ using System.Text.Json.Serialization;
 namespace Application.Queries.Payments;
 
 [Authorize(AuthorizationMethod.Read, AuthorizationResource.Payments)]
-public class GetCheckoutSummaryQuery : IRequest<TaxPlanCheckoutSummaryResult>
+public class GetTaxPlanCheckoutSummaryQuery : IRequest<TaxPlanCheckoutSummaryResult>
 {
     /// <summary>
     /// Required for new activation path (together with PlanType).
@@ -38,6 +38,17 @@ public class GetCheckoutSummaryQuery : IRequest<TaxPlanCheckoutSummaryResult>
     /// When false (upgrade), SubscriptionId + PlanType are both required.
     /// </summary>
     public bool IsNextInstallment { get; set; } = false;
+
+    /// <summary>
+    /// Required for new activation path — the tax year being filed for.
+    /// </summary>
+    public int? TaxYear { get; set; }
+
+    /// <summary>
+    /// Required for new activation when the selected package is a business or company category.
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? BusinessName { get; set; }
 }
 
 public class TaxPlanCheckoutSummaryResult : CheckoutSummaryResult
@@ -46,9 +57,9 @@ public class TaxPlanCheckoutSummaryResult : CheckoutSummaryResult
     public string PlanType { get; set; } = string.Empty;
 }
 
-public class GetCheckoutSummaryQueryValidator : AbstractValidator<GetCheckoutSummaryQuery>
+public class GetTaxPlanCheckoutSummaryQueryValidator : AbstractValidator<GetTaxPlanCheckoutSummaryQuery>
 {
-    public GetCheckoutSummaryQueryValidator()
+    public GetTaxPlanCheckoutSummaryQueryValidator()
     {
         // Path: Next installment (SubscriptionId + IsNextInstallment = true)
         // Only SubscriptionId needed; PlanType and PackageKey must not be sent
@@ -70,8 +81,8 @@ public class GetCheckoutSummaryQueryValidator : AbstractValidator<GetCheckoutSum
             .When(x => !x.IsNextInstallment && x.SubscriptionId.HasValue);
 
         RuleFor(x => x.PlanType)
-            .NotNull().WithMessage("PlanType is required for upgrade")
-            .IsInEnum().WithMessage("Invalid PlanType")
+            .NotNull().WithMessage("Plan Type is required for upgrade")
+            .IsInEnum().WithMessage("Invalid Plan Type")
             .When(x => !x.IsNextInstallment && x.SubscriptionId.HasValue);
 
         RuleFor(x => x.PackageKey)
@@ -85,41 +96,61 @@ public class GetCheckoutSummaryQueryValidator : AbstractValidator<GetCheckoutSum
             .When(x => !x.IsNextInstallment && !x.SubscriptionId.HasValue);
 
         RuleFor(x => x.PlanType)
-            .NotNull().WithMessage("PlanType is required for new tax profile activation")
-            .IsInEnum().WithMessage("Invalid PlanType")
+            .NotNull().WithMessage("Plan Type is required for new tax profile activation")
+            .IsInEnum().WithMessage("Invalid Plan Type")
             .When(x => !x.IsNextInstallment && !x.SubscriptionId.HasValue);
 
         // Global: reject SubscriptionId + PackageKey together on any path
         RuleFor(x => x)
             .Must(x => !(x.SubscriptionId.HasValue && x.PackageKey.HasValue))
-            .WithMessage("Provide with SubscriptionId or PackageKey")
+            .WithMessage("Provide with SubscriptionId or Package Key")
             .OverridePropertyName("Request");
+
+        // New activation: TaxYear is required
+        RuleFor(x => x.TaxYear)
+            .NotNull().WithMessage("Tax year is required for new tax profile activation")
+            .GreaterThanOrEqualTo(2026).WithMessage("Tax year must be 2026 or later")
+            .LessThanOrEqualTo(DateTime.UtcNow.Year).WithMessage("Tax year cannot be in the future")
+            .When(x => !x.IsNextInstallment && !x.SubscriptionId.HasValue);
+
+        // New activation: BusinessName required for business/company packages (PackageKey >= 2000)
+        RuleFor(x => x.BusinessName)
+            .NotEmpty().WithMessage("Business name is required for this tax category")
+            .When(x => !x.IsNextInstallment && !x.SubscriptionId.HasValue
+                     && x.PackageKey.HasValue && (int)x.PackageKey.Value >= 2000);
+
+        RuleFor(x => x.BusinessName)
+            .MaximumLength(200).WithMessage("Business name cannot exceed 200 characters")
+            .When(x => !string.IsNullOrWhiteSpace(x.BusinessName));
     }
 }
 
-public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummaryQuery, TaxPlanCheckoutSummaryResult>
+public class GetTaxPlanCheckoutSummaryQueryHandler : IRequestHandler<GetTaxPlanCheckoutSummaryQuery, TaxPlanCheckoutSummaryResult>
 {
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly IPaymentCalculationService _paymentCalculationService;
     private readonly ICurrentUserService _currentUserService;
+    private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly PaymentSettings _paymentSettings;
 
-    public GetCheckoutSummaryQueryHandler(
+    public GetTaxPlanCheckoutSummaryQueryHandler(
         IFMTClassRepository fmtClassRepository,
         ISubscriptionRepository subscriptionRepository,
         IPaymentCalculationService paymentCalculationService,
         ICurrentUserService currentUserService,
+        ITaxFilingCaseRepository taxFilingCaseRepository,
         IOptions<PaymentSettings> paymentSettings)
     {
         _fmtClassRepository = fmtClassRepository;
         _subscriptionRepository = subscriptionRepository;
         _paymentCalculationService = paymentCalculationService;
         _currentUserService = currentUserService;
+        _taxFilingCaseRepository = taxFilingCaseRepository;
         _paymentSettings = paymentSettings.Value;
     }
 
-    public async Task<TaxPlanCheckoutSummaryResult> Handle(GetCheckoutSummaryQuery request, CancellationToken cancellationToken)
+    public async Task<TaxPlanCheckoutSummaryResult> Handle(GetTaxPlanCheckoutSummaryQuery request, CancellationToken cancellationToken)
     {
         var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var userId = userContext?.UserId ?? throw new DomainException(
@@ -162,16 +193,16 @@ public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummary
         }
         else
         {
-            // New activation path — resolve FMTClass from PackageKey
+            // New activation path — validate duplicate plan rules before showing checkout
+            var categoryGroup = DomainUtil.GetTaxCategoryGroup((int)request.PackageKey!);
+            var validationResult = await _taxFilingCaseRepository.ValidateNewTaxPlanAsync(userId, (int)request.TaxYear!, request.BusinessName?.Trim(), categoryGroup);
+            if (!validationResult.IsValid)
+                throw new DomainException(validationResult.ErrorMessage!, $"Tax plan validation failed for user {userId}: {validationResult.ErrorCode}", validationResult.ErrorCode, StatusCodes.Conflict);
+
+            // Resolve FMTClass from PackageKey
             var fmtClassByKey = await _fmtClassRepository.GetByPackageKeyAsync(request.PackageKey!.Value);
             if (fmtClassByKey == null)
-            {
-                throw new DomainException(
-                    userMessage: UserMessages.InvalidPricingPlan,
-                    logMessage: $"GetCheckoutSummary: FMTClass not found for PackageKey {request.PackageKey}",
-                    errorCode: ErrorCodes.ResourceNotFound,
-                    statusCode: StatusCodes.NotFound);
-            }
+                throw new DomainException(UserMessages.InvalidPricingPlan, $"GetCheckoutSummary: FMTClass not found for PackageKey {request.PackageKey}", ErrorCodes.ResourceNotFound, StatusCodes.NotFound);
 
             fmtClass = fmtClassByKey;
             planType = request.PlanType!.Value;
@@ -184,7 +215,7 @@ public class GetCheckoutSummaryQueryHandler : IRequestHandler<GetCheckoutSummary
         return new TaxPlanCheckoutSummaryResult
         {
             PlanTitle      = $"FMT {fmtClass.ClassName} - {fmtClass.PlanName}",
-            PlanType       = DomainUtil.GetPlanTypeDisplayName(planType),
+            PlanType       = DisplayNameHelper.GetPlanTypeDisplayName(planType),
             SubtotalAmount = subtotalAmount,
             DiscountAmount = 0,
             VATAmount      = breakdown.VATAmount,

@@ -52,7 +52,7 @@ public class GetTransactionsQueryHandler : IRequestHandler<GetTransactionsQuery,
             {
                 TransactionId = t.Id,
                 TransactionDate = t.PaidAt ?? t.CreatedAt,
-                Purpose = DomainUtil.GetPaymentForServiceDisplayName(t.PaymentForService),
+                Purpose = DisplayNameHelper.GetPaymentForServiceDisplayName(t.PaymentForService),
                 TransactionReference = t.ProviderReference,
                 Amount = t.SubtotalAmount,
                 VAT = t.VATAmount,

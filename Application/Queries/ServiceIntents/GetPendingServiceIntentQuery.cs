@@ -1,12 +1,15 @@
 using Application.Common.Logging;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Settings;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
+using Microsoft.Extensions.Options;
 
 namespace Application.Queries.ServiceIntents;
 
@@ -25,9 +28,11 @@ public class GetPendingServiceIntentResult
     public PlanType PlanType { get; set; }
     public string PlanTypeName { get; set; }
     public decimal SubtotalAmount { get; set; }
+    public decimal VATRate { get; set; }
     public decimal VATAmount { get; set; }
     public decimal TotalAmount { get; set; }
     public int? TaxYear { get; set; }
+    public string? BusinessName { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
 }
@@ -38,18 +43,20 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
     private readonly IFMTClassRepository _fmtClassRepository;
     private readonly ICurrentUserService _currentUserService;
     private readonly ILoggerManager _logger;
-    private const decimal VATRate = 7.5m;
+    private readonly PaymentSettings _paymentSettings;
 
     public GetPendingServiceIntentQueryHandler(
         IServiceIntentRepository serviceIntentRepository,
         IFMTClassRepository fmtClassRepository,
         ICurrentUserService currentUserService,
-        ILoggerManager logger)
+        ILoggerManager logger,
+        IOptions<PaymentSettings> paymentSettings)
     {
         _serviceIntentRepository = serviceIntentRepository;
         _fmtClassRepository = fmtClassRepository;
         _currentUserService = currentUserService;
         _logger = logger;
+        _paymentSettings = paymentSettings.Value;
     }
 
     public async Task<GetPendingServiceIntentResult?> Handle(GetPendingServiceIntentQuery request, CancellationToken cancellationToken)
@@ -78,13 +85,12 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
             if (fmtClass != null)
             {
                 packageName = fmtClass.PlanName;
-                subtotalAmount = pendingIntent.PlanType == PlanType.PayOnce
-                    ? fmtClass.CostForPayOnce
-                    : fmtClass.CostForFourInstallment;
+                subtotalAmount = DomainUtil.GetTotalPrice(fmtClass, pendingIntent.PlanType);
             }
         }
 
-        var vatAmount = subtotalAmount * (VATRate / 100);
+        var vatRate = _paymentSettings.VATRate;
+        var vatAmount = subtotalAmount * (vatRate / 100);
         var totalAmount = subtotalAmount + vatAmount;
 
         _logger.LogInfo("Found pending service intent {ServiceIntentId} for user {UserId}", pendingIntent.Id, userId);
@@ -93,42 +99,19 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
         {
             ServiceIntentId = pendingIntent.Id,
             ServiceType = pendingIntent.ServiceType,
-            ServiceTypeName = GetServiceTypeName(pendingIntent.ServiceType),
+            ServiceTypeName = DisplayNameHelper.GetServiceTypeDisplayName(pendingIntent.ServiceType),
             SelectedPackage = pendingIntent.SelectedPackage,
             PackageName = packageName,
             PlanType = pendingIntent.PlanType,
-            PlanTypeName = GetPlanTypeName(pendingIntent.PlanType),
+            PlanTypeName = DisplayNameHelper.GetPlanTypeDisplayName(pendingIntent.PlanType),
             SubtotalAmount = subtotalAmount,
+            VATRate = vatRate,
             VATAmount = vatAmount,
             TotalAmount = totalAmount,
             TaxYear = pendingIntent.CreatedAt.Year,
+            BusinessName = pendingIntent.BusinessName,
             CreatedAt = pendingIntent.CreatedAt,
             ExpiresAt = pendingIntent.ExpiresAt
-        };
-    }
-
-    private string GetServiceTypeName(ServiceType serviceType)
-    {
-        return serviceType switch
-        {
-            ServiceType.TaxReturns => "Tax Returns",
-            ServiceType.TIN => "TIN Registration",
-            ServiceType.CAC => "CAC Registration",
-            ServiceType.NIN => "NIN Verification",
-            ServiceType.Consultation => "Tax Consultation",
-            _ => serviceType.ToString()
-        };
-    }
-
-    private string GetPlanTypeName(PlanType planType)
-    {
-        return planType switch
-        {
-            PlanType.FreeTrial => "Free Trial",
-            PlanType.PayOnce => "Pay Once",
-            PlanType.TwoInstallments => "2 Installments",
-            PlanType.FourInstallments => "4 Installments",
-            _ => planType.ToString()
         };
     }
 }

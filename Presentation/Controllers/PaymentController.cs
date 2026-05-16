@@ -27,19 +27,9 @@ public class PaymentController : ControllerBase
     /// <summary>
     /// Get checkout summary for a selected TAX plan.
     /// </summary>
-    [HttpGet("checkout-summary")]
-    public async Task<ActionResult<BaseResponse<TaxPlanCheckoutSummaryResult>>> GetCheckoutSummary(
-        [FromQuery] TaxReturnsPackageKey? packageKey,
-        [FromQuery] PlanType? planType,
-        [FromQuery] Guid? subscriptionId)
+    [HttpGet("taxplan-checkout-summary")]
+    public async Task<ActionResult<BaseResponse<TaxPlanCheckoutSummaryResult>>> GetTaxPlanCheckoutSummary([FromQuery] GetTaxPlanCheckoutSummaryQuery query)
     {
-        var query = new GetCheckoutSummaryQuery
-        {
-            PackageKey = packageKey,
-            PlanType = planType,
-            SubscriptionId = subscriptionId
-        };
-
         var result = await _mediator.Send(query);
         return Ok(new BaseResponse<TaxPlanCheckoutSummaryResult>(true, "Checkout summary retrieved successfully", result));
     }
@@ -122,7 +112,7 @@ public class PaymentController : ControllerBase
     {
         if (string.IsNullOrEmpty(reference))
         {
-            return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference=none&status=failed&reason=invalid_reference");
+            return Redirect($"{GetFrontendUrl()}/payment?reference=none&status=failed&reason=invalid_reference");
         }
 
         try
@@ -132,14 +122,14 @@ public class PaymentController : ControllerBase
 
             if (verification.Success && verification.Status == "success")
             {
-                return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference={reference}&status=success");
+                return Redirect($"{GetFrontendUrl()}/payment?reference={reference}&status=success");
             }
 
-            return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference={reference}&status=failed&reason=verification_failed");
+            return Redirect($"{GetFrontendUrl()}/payment?reference={reference}&status=failed&reason=verification_failed");
         }
         catch
         {
-            return Redirect($"{GetFrontendUrl()}/dashboard/payment?reference={reference}&status=failed&reason=verification_error");
+            return Redirect($"{GetFrontendUrl()}/payment?reference={reference}&status=failed&reason=verification_error");
         }
     }
 
