@@ -40,18 +40,13 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("confirm-email")]
-    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> ConfirmEmail([FromBody] ConfirmEmailCommand command)
     {
         var result = await _mediator.Send(command);
         AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
+        AuthCookieHelper.SetAccessTokenCookie(Response, result.AccessToken, result.AccessTokenExpiration, _isDevelopment);
 
-        var userDtoMinimal = new UserDtoMinimal
-        {
-            AccessToken = result.AccessToken,
-            AccessTokenExpiration = result.AccessTokenExpiration
-        };
-
-        return Ok(new BaseResponse<UserDtoMinimal>(true, "Email confirmed successfully! Redirecting to your dashboard...", userDtoMinimal));
+        return Ok(new BaseResponse<object>(true, "Email confirmed successfully! Redirecting to your dashboard...", null));
     }
 
     [HttpPost("resend-confirmation")]
@@ -62,26 +57,32 @@ public class AuthController : ControllerBase
     }
 
     [HttpPost("login")]
-    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> Login([FromBody] LoginCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> Login([FromBody] LoginCommand command)
     {
         var result = await _mediator.Send(command);
 
         AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
+        AuthCookieHelper.SetAccessTokenCookie(Response, result.AccessToken, result.AccessTokenExpiration, _isDevelopment);
 
-        var userDtoMinimal = new UserDtoMinimal
-        {
-            AccessToken = result.AccessToken,
-            AccessTokenExpiration = result.AccessTokenExpiration
-        };
+        return Ok(new BaseResponse<object>(true, "Login successful", null));
+    }
 
-        return Ok(new BaseResponse<UserDtoMinimal>(true, "Login successful", userDtoMinimal));
+    [HttpPost("internal-login")]
+    public async Task<ActionResult<BaseResponse<object>>> InternalLogin([FromBody] InternalLoginCommand command)
+    {
+        var result = await _mediator.Send(command);
+
+        AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
+        AuthCookieHelper.SetAccessTokenCookie(Response, result.AccessToken, result.AccessTokenExpiration, _isDevelopment);
+
+        return Ok(new BaseResponse<object>(true, "Login successful", null));
     }
 
     /// <summary>
     /// Refresh access token using refresh token
     /// </summary>
     [HttpPost("refresh-token")]
-    public async Task<ActionResult<BaseResponse<UserDtoMinimal>>> RefreshToken()
+    public async Task<ActionResult<BaseResponse<object>>> RefreshToken()
     {
         var refreshToken = AuthCookieHelper.GetRefreshTokenFromCookie(Request);
 
@@ -97,14 +98,9 @@ public class AuthController : ControllerBase
 
         var result = await _mediator.Send(command);
         AuthCookieHelper.SetRefreshTokenCookie(Response, result.RefreshToken, result.RefreshTokenExpiration, _isDevelopment);
+        AuthCookieHelper.SetAccessTokenCookie(Response, result.AccessToken, result.AccessTokenExpiration, _isDevelopment);
 
-        var userDtoMinimal = new UserDtoMinimal
-        {
-            AccessToken = result.AccessToken,
-            AccessTokenExpiration = result.AccessTokenExpiration
-        };
-
-        return Ok(new BaseResponse<UserDtoMinimal>(true, "Token refreshed successfully", userDtoMinimal));
+        return Ok(new BaseResponse<object>(true, "Token refreshed successfully", null));
     }
 
     [Authorize]
@@ -127,6 +123,7 @@ public class AuthController : ControllerBase
         if (result)
         {
             AuthCookieHelper.ClearRefreshTokenCookie(Response);
+            AuthCookieHelper.ClearAccessTokenCookie(Response);
             return Ok(new BaseResponse<object>(true, "Logged out successfully", null));
         }
         return BadRequest(new BaseResponse<object>(false, "Logout failed", null));

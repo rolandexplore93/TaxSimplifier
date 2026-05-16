@@ -41,9 +41,3 @@ public class TaxProfileInfoDto
     public string? Address { get; set; }
 }
 
-public class UserDtoMinimal
-{
-    public string AccessToken { get; set; }
-    public DateTime AccessTokenExpiration { get; set; }
-    public string TokenType { get; set; } = "Bearer";
-}

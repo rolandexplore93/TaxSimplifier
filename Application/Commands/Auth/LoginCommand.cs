@@ -13,10 +13,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
-/// <summary>
-/// Command to login a user
-/// This class now serves as BOTH the DTO and Command (eliminating LoginRequest duplication)
-/// </summary>
 public class LoginCommand : IRequest<LoginResult>
 {
     [Required]
@@ -59,6 +55,11 @@ public class LoginCommandValidator : AbstractValidator<LoginCommand>
 
 public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 {
+    private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "TaxPayer",  "TaxExpertLead", "TaxExpert",  "Sales", "CRO"
+    };
+
     private readonly IUserIdentityService _userIdentityService;
     private readonly ITokenService _tokenService;
     private readonly ICurrentUserService _currentUserService;
@@ -110,6 +111,31 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
                 errorCode: ErrorCodes.AuthInvalidCredentials,
                 statusCode: StatusCodes.Unauthorized);
         }
+
+        var hasAllowedRole = userDto.Roles.Any(r => AllowedRoles.Contains(r));
+        if (!hasAllowedRole)
+        {
+            _loggerManager.LogWarning("Login: access denied for {Email} with roles [{Roles}] - use internal-login instead", request.Email, string.Join(", ", userDto.Roles));
+
+            await _auditService.LogWithPayloadAsync(
+                AuditActionTags.USER_LOGIN_FAILED,
+                userDto.UserId,
+                request.Email,
+                userDto.Roles.ToList(),
+                ipAddress,
+                null,
+                null,
+                new { request.Email, Reason = "InsufficientRole" },
+                AuditSeverity.Warning
+            );
+
+            throw new DomainException(
+                userMessage: "Login access denied. Contact support for guidance.",
+                logMessage: $"Login: {request.Email} denied - roles [{string.Join(", ", userDto.Roles)}] not permitted on /login",
+                errorCode: ErrorCodes.UnauthorizedAccess,
+                statusCode: StatusCodes.Forbidden);
+        }
+
         var accessToken = _tokenService.GenerateAccessToken(userDto.UserId, userDto.Email, userDto.Roles, ipAddress);
         var refreshToken = await _tokenService.CreateRefreshTokenAsync(userDto.UserId, ipAddress);
 

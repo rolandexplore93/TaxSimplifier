@@ -122,6 +122,14 @@ public static class ConfigureServices
 
             options.Events = new JwtBearerEvents
             {
+                OnMessageReceived = context =>
+                {
+                    // Read access token from HttpOnly cookie instead of Authorization header
+                    var token = context.Request.Cookies["FMTaccessToken"];
+                    if (!string.IsNullOrEmpty(token))
+                        context.Token = token;
+                    return Task.CompletedTask;
+                },
                 OnTokenValidated = context =>
                 {
                     var logger = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("JwtTokenValidation");

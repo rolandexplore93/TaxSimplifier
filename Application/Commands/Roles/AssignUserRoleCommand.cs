@@ -33,6 +33,7 @@ public class AssignUserRoleCommandValidator : AbstractValidator<AssignUserRoleCo
         "TaxExpertLead",
         "TaxExpert",
         "Sales",
+        "CRO",
         "Developer",
         "Support"
     };
