@@ -29,20 +29,12 @@ public class UserController : ControllerBase
     [HttpPost]
     public async Task<ActionResult<BaseResponse<CreateUserResult>>> CreateUser([FromBody] CreateUserCommand command)
     {
-        try
-        {
-            var result = await _mediator.Send(command);
+        var result = await _mediator.Send(command);
 
-            return CreatedAtAction(
-                    nameof(GetUser),
-                    new { id = result.UserId },
-                    new BaseResponse<CreateUserResult>(true, "User created successfully", result));
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError("Error creating user {Email}", ex, command.Email);
-            return BadRequest(new BaseResponse<CreateUserResult>(false, "Failed to create user", null));
-        }
+        return CreatedAtAction(
+            nameof(GetUser),
+            new { id = result.UserId },
+            new BaseResponse<CreateUserResult>(true, "User created successfully", result));
     }
 
     [HttpGet]

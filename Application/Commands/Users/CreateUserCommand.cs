@@ -5,6 +5,7 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
@@ -38,7 +39,7 @@ public class CreateUserCommand : IRequest<CreateUserResult>
 
     [Required(ErrorMessage = "Phone number is required")]
     [MaxLength(16)]
-    public string? PhoneNumber { get; set; }
+    public string PhoneNumber { get; set; }
 
     /// <summary>
     /// Admin role cannot be assigned through this endpoint.
@@ -58,22 +59,18 @@ public class CreateUserCommand : IRequest<CreateUserResult>
 public class CreateUserResult
 {
     public Guid UserId { get; set; }
-    public string Email { get; set; } = string.Empty;
-    public string FullName { get; set; } = string.Empty;
-    public string Role { get; set; } = string.Empty;
-    public bool EmailConfirmed { get; set; }
 }
 
 public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
 {
     private static readonly UserRole[] AllowedRoles = new[]
     {
-        UserRole.TaxPayer,
-        UserRole.TaxExpertLead,
-        UserRole.TaxExpert,
-        UserRole.Sales,
+        UserRole.Support,
         UserRole.Developer,
-        UserRole.Support
+        UserRole.CRO,
+        UserRole.Sales,
+        UserRole.TaxExpert,
+        UserRole.TaxExpertLead
     };
 
     public CreateUserCommandValidator()
@@ -118,15 +115,18 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IAuditService _auditService;
 
     public CreateUserCommandHandler(
         IUserIdentityService userIdentityService,
         ILoggerManager loggerManager,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
         _currentUserService = currentUserService;
+        _auditService = auditService;
     }
 
     public async Task<CreateUserResult> Handle(CreateUserCommand request, CancellationToken cancellationToken)
@@ -138,20 +138,18 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
-        // Only Admin can perform this operation.
-        var checkRoles = new[] { UserRole.Admin.ToString() };
-        var hasRequiredRole = userContext.Roles?.Any(r => checkRoles.Contains(r)) ?? false;
-        if (!hasRequiredRole)
+        var allowedActorRoles = new[] { "Admin", "Support", "Developer" };
+        if (!(userContext.Roles?.Any(r => allowedActorRoles.Contains(r)) ?? false))
         {
             throw new DomainException(
                 userMessage: UserMessages.AccessDenied,
-                logMessage: $"CreateUser: User {currentUserId} attempted user creation without Admin role",
+                logMessage: $"CreateUser: {currentUserId} attempted user creation without required role",
                 errorCode: ErrorCodes.InsufficientPermissions,
                 statusCode: StatusCodes.Forbidden);
         }
 
         var roleString = request.Role.ToString();
-        _loggerManager.LogInfo("Creating user with email: {Email}, Role: {Role}", request.Email, roleString);
+        _loggerManager.LogInfo("CreateUser: {ActorId} creating user {Email} with role {Role}", currentUserId, request.Email, roleString);
 
         var userId = await _userIdentityService.CreateUserWithRoleAsync(
             request.Email,
@@ -163,21 +161,16 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             request.SkipEmailConfirmation
         );
 
-        var user = await _userIdentityService.GetUserByIdAsync(userId);
-        if (user == null)
-        {
-            throw new InvalidOperationException("User created but unable to retrieve created user");
-        }
+        _loggerManager.LogInfo("CreateUser: user {Email} created successfully.", request.Email);
 
-        _loggerManager.LogInfo("User created successfully: {Email} with role {Role}", request.Email, roleString);
+        await _auditService.LogWithPayloadAsync(
+            AuditActionTags.USER_CREATED,
+            userId: currentUserId,
+            userEmail: userContext.Email,
+            userRoles: userContext.Roles?.ToList(),
+            requestPayload: new { NewUserId = userId, Email = request.Email, Role = roleString },
+            severity: AuditSeverity.Information);
 
-        return new CreateUserResult
-        {
-            UserId = user.UserId,
-            Email = user.Email,
-            FullName = $"{user.FirstName} {user.LastName}",
-            Role = roleString,
-            EmailConfirmed = request.SkipEmailConfirmation || user.EmailConfirmed
-        };
+        return new CreateUserResult { UserId = userId };
     }
 }

@@ -237,7 +237,10 @@ public class DataSeedingService : IDataSeedingService
         {
             TaxCategoryName.PIT_Individuals,
             TaxCategoryName.PIT_Business,
-            TaxCategoryName.CIT_Company
+            TaxCategoryName.CIT_LLC,
+            TaxCategoryName.CIT_PLC,
+            TaxCategoryName.NGO_GTE,
+            TaxCategoryName.NGO_IT
         };
 
         var existing = await _context.TaxCategories

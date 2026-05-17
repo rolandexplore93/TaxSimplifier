@@ -1,4 +1,5 @@
 using Application.Common.Logging;
+using Application.DTOs.Payment;
 using Application.Exceptions;
 using Application.Interfaces;
 using Application.Settings;
@@ -21,20 +22,15 @@ public class GetPendingServiceIntentQuery : IRequest<GetPendingServiceIntentResu
 public class GetPendingServiceIntentResult
 {
     public Guid ServiceIntentId { get; set; }
-    public ServiceType ServiceType { get; set; }
     public string ServiceTypeName { get; set; }
     public int SelectedPackage { get; set; }
-    public string PackageName { get; set; }
-    public PlanType PlanType { get; set; }
-    public string PlanTypeName { get; set; }
-    public decimal SubtotalAmount { get; set; }
-    public decimal VATRate { get; set; }
-    public decimal VATAmount { get; set; }
-    public decimal TotalAmount { get; set; }
+    //public PlanType PlanType { get; set; }
+    public string PlanType { get; set; }
     public int? TaxYear { get; set; }
     public string? BusinessName { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? ExpiresAt { get; set; }
+    public CheckoutSummaryResult Checkout { get; set; } = new();
 }
 
 public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingServiceIntentQuery, GetPendingServiceIntentResult?>
@@ -84,7 +80,7 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
             var fmtClass = await _fmtClassRepository.GetByPackageKeyAsync((TaxReturnsPackageKey)pendingIntent.SelectedPackage);
             if (fmtClass != null)
             {
-                packageName = fmtClass.PlanName;
+                packageName = $"{fmtClass.ClassName} - {fmtClass.PlanName}";
                 subtotalAmount = DomainUtil.GetTotalPrice(fmtClass, pendingIntent.PlanType);
             }
         }
@@ -93,25 +89,28 @@ public class GetPendingServiceIntentQueryHandler : IRequestHandler<GetPendingSer
         var vatAmount = subtotalAmount * (vatRate / 100);
         var totalAmount = subtotalAmount + vatAmount;
 
-        _logger.LogInfo("Found pending service intent {ServiceIntentId} for user {UserId}", pendingIntent.Id, userId);
+        _logger.LogInfo("Retrieved pending service intent {ServiceIntentId} for user {UserId}", pendingIntent.Id, userId);
 
         return new GetPendingServiceIntentResult
         {
             ServiceIntentId = pendingIntent.Id,
-            ServiceType = pendingIntent.ServiceType,
             ServiceTypeName = DisplayNameHelper.GetServiceTypeDisplayName(pendingIntent.ServiceType),
             SelectedPackage = pendingIntent.SelectedPackage,
-            PackageName = packageName,
-            PlanType = pendingIntent.PlanType,
-            PlanTypeName = DisplayNameHelper.GetPlanTypeDisplayName(pendingIntent.PlanType),
-            SubtotalAmount = subtotalAmount,
-            VATRate = vatRate,
-            VATAmount = vatAmount,
-            TotalAmount = totalAmount,
+            //PlanType = pendingIntent.PlanType,
+            PlanType = DisplayNameHelper.GetPlanTypeDisplayName(pendingIntent.PlanType),
             TaxYear = pendingIntent.CreatedAt.Year,
             BusinessName = pendingIntent.BusinessName,
             CreatedAt = pendingIntent.CreatedAt,
-            ExpiresAt = pendingIntent.ExpiresAt
+            ExpiresAt = pendingIntent.ExpiresAt,
+            Checkout = new CheckoutSummaryResult
+            {
+                PlanTitle = packageName,
+                SubtotalAmount = subtotalAmount,
+                DiscountAmount = 0,
+                VATRate = vatRate,
+                VATAmount = vatAmount,
+                TotalAmount = totalAmount
+            }
         };
     }
 }

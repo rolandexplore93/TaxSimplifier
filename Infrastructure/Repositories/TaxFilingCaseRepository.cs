@@ -144,7 +144,10 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .Where(x => x.t.UserId == userId && x.t.TaxYear == taxYear && x.t.BusinessName == businessName)
             .Where(x =>
                 (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
-                (categoryGroup == TaxCategoryName.CIT_Company && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 6000))
+                (categoryGroup == TaxCategoryName.CIT_LLC && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 4000) ||
+                (categoryGroup == TaxCategoryName.CIT_PLC && (int)x.f.TaxReturnsPackageKey >= 4000 && (int)x.f.TaxReturnsPackageKey < 5000) ||
+                (categoryGroup == TaxCategoryName.NGO_GTE && (int)x.f.TaxReturnsPackageKey >= 5000 && (int)x.f.TaxReturnsPackageKey < 6000) ||
+                (categoryGroup == TaxCategoryName.NGO_IT && (int)x.f.TaxReturnsPackageKey >= 6000 && (int)x.f.TaxReturnsPackageKey < 7000))
             .AnyAsync();
     }
 
@@ -158,7 +161,10 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
         // Category groups based on DomainUtil.GetTaxCategoryGroup():
         // - PIT_INDIVIDUAL: 1000-1999
         // - PIT_BUSINESS: 2000-2999
-        // - CIT_COMPANY: 3000-5999
+        // - CIT_LLC: 3000-3999
+        // - CIT_PLC: 4000-4999
+        // - NGO_GTE: 5000-5999
+        // - NGO_IT: 6000-6999
         return await _dbContext.Set<TaxFilingCase>()
             .AsNoTracking()
             .Join(_dbContext.Set<FMTClass>(), t => t.FMTClassId, f => f.Id, (t, f) => new { t, f })
@@ -166,7 +172,10 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .Where(x =>
                 (categoryGroup == TaxCategoryName.PIT_Individuals && (int)x.f.TaxReturnsPackageKey >= 1000 && (int)x.f.TaxReturnsPackageKey < 2000) ||
                 (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
-                (categoryGroup == TaxCategoryName.CIT_Company && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 6000))
+                (categoryGroup == TaxCategoryName.CIT_LLC && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 4000) ||
+                (categoryGroup == TaxCategoryName.CIT_PLC && (int)x.f.TaxReturnsPackageKey >= 4000 && (int)x.f.TaxReturnsPackageKey < 5000) ||
+                (categoryGroup == TaxCategoryName.NGO_GTE && (int)x.f.TaxReturnsPackageKey >= 5000 && (int)x.f.TaxReturnsPackageKey < 6000) ||
+                (categoryGroup == TaxCategoryName.NGO_IT && (int)x.f.TaxReturnsPackageKey >= 6000 && (int)x.f.TaxReturnsPackageKey < 7000))
             .AnyAsync();
     }
 
@@ -183,12 +192,15 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .Where(x =>
                 (categoryGroup == TaxCategoryName.PIT_Individuals && (int)x.f.TaxReturnsPackageKey >= 1000 && (int)x.f.TaxReturnsPackageKey < 2000) ||
                 (categoryGroup == TaxCategoryName.PIT_Business && (int)x.f.TaxReturnsPackageKey >= 2000 && (int)x.f.TaxReturnsPackageKey < 3000) ||
-                (categoryGroup == TaxCategoryName.CIT_Company && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 6000))
+                (categoryGroup == TaxCategoryName.CIT_LLC && (int)x.f.TaxReturnsPackageKey >= 3000 && (int)x.f.TaxReturnsPackageKey < 4000) ||
+                (categoryGroup == TaxCategoryName.CIT_PLC && (int)x.f.TaxReturnsPackageKey >= 4000 && (int)x.f.TaxReturnsPackageKey < 5000) ||
+                (categoryGroup == TaxCategoryName.NGO_GTE && (int)x.f.TaxReturnsPackageKey >= 5000 && (int)x.f.TaxReturnsPackageKey < 6000) ||
+                (categoryGroup == TaxCategoryName.NGO_IT && (int)x.f.TaxReturnsPackageKey >= 6000 && (int)x.f.TaxReturnsPackageKey < 7000))
             .AnyAsync();
     }
 
     /// <summary>
-    /// Gets paginated tax filing cases with related entities for TEL/Admin view.
+    /// Gets paginated tax filing cases
     /// Uses optimized single query with joins to avoid N+1 problems.
     /// Only returns cases with Active or FreeTrial subscription status.
     /// </summary>
@@ -255,8 +267,12 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             }
         }
 
-        // Rule 2: For PIT_Business/CIT_Company, BusinessName must be unique per user per year
-        if ((categoryGroup == TaxCategoryName.PIT_Business || categoryGroup == TaxCategoryName.CIT_Company)
+        // Rule 2: For PIT_Business/CIT/NGO types, BusinessName must be unique per user per year
+        if ((categoryGroup == TaxCategoryName.PIT_Business ||
+             categoryGroup == TaxCategoryName.CIT_LLC ||
+             categoryGroup == TaxCategoryName.CIT_PLC ||
+             categoryGroup == TaxCategoryName.NGO_GTE ||
+             categoryGroup == TaxCategoryName.NGO_IT)
             && !string.IsNullOrWhiteSpace(businessName))
         {
             var hasSameBusinessName = await HasTaxPlanForBusinessNameAsync(userId, taxYear, businessName, categoryGroup);

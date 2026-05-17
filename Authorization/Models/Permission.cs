@@ -123,6 +123,8 @@ public static class RolePermissions
             new List<Permission>
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
+                new(AuthorizationMethod.Write, AuthorizationResource.Users),
+
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
@@ -141,6 +143,8 @@ public static class RolePermissions
             new List<Permission>
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
+                new(AuthorizationMethod.Write, AuthorizationResource.Users),
+
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
                 new(AuthorizationMethod.Write, AuthorizationResource.Waitlists),
@@ -177,8 +181,6 @@ public static class RolePermissions
             UserRole.TaxPayer,
             new List<Permission>
             {
-                new(AuthorizationMethod.Update, AuthorizationResource.Users),
-                
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),

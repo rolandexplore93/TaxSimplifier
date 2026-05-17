@@ -120,7 +120,10 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         {
             TaxCategoryName.PIT_Individuals => "Individual",
             TaxCategoryName.PIT_Business => "Business",
-            TaxCategoryName.CIT_Company => "Company",
+            TaxCategoryName.CIT_LLC => "LLC",
+            TaxCategoryName.CIT_PLC => "PLC",
+            TaxCategoryName.NGO_GTE => "NGO (Ltd by Guarantee)",
+            TaxCategoryName.NGO_IT => "NGO (Inc. Trustees)",
             _ => "Unknown"
         };
 

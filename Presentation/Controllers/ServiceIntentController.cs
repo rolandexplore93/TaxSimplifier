@@ -36,16 +36,10 @@ public class ServiceIntentController : ControllerBase
 
         if (result == null)
         {
-            return Ok(new BaseResponse<GetPendingServiceIntentResult>(
-                true,
-                "No pending service intent found",
-                null));
+            return Ok(new BaseResponse<GetPendingServiceIntentResult>(true, "No pending service intent found", null));
         }
 
-        return Ok(new BaseResponse<GetPendingServiceIntentResult>(
-            true,
-            "Pending service intent retrieved successfully",
-            result));
+        return Ok(new BaseResponse<GetPendingServiceIntentResult>(true, "Pending service intent retrieved successfully", result));
     }
 
     /// <summary>
@@ -65,9 +59,6 @@ public class ServiceIntentController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<UserDto>(
-            true,
-            "Service intent abandoned successfully",
-            result));
+        return Ok(new BaseResponse<UserDto>(true, "Service intent abandoned successfully", result));
     }
 }

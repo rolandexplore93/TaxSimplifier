@@ -16,26 +16,33 @@ public enum TaxReturnsPackageKey
     ClassD_Business = 2004,
     ClassE_Business = 2005,
 
-    // Small Company CIT
-    ClassA_SmallCompany = 3001,
-    ClassB_SmallCompany = 3002,
-    ClassC_SmallCompany = 3003,
-    ClassD_SmallCompany = 3004,
-    ClassE_SmallCompany = 3005,
+    // CIT - Limited Liability Companies (LLC)
+    ClassA_LLC = 3001,
+    ClassB_LLC = 3002,
+    ClassC_LLC = 3003,
+    ClassD_LLC = 3004,
+    ClassE_LLC = 3005,
 
-    // Medium Company CIT 
-    ClassA_MediumCompany = 4001,
-    ClassB_MediumCompany = 4002,
-    ClassC_MediumCompany = 4003,
-    ClassD_MediumCompany = 4004,
-    ClassE_MediumCompany = 4005,
+    // CIT - Public Liability Companies (PLC)
+    ClassA_PLC = 4001,
+    ClassB_PLC = 4002,
+    ClassC_PLC = 4003,
+    ClassD_PLC = 4004,
+    ClassE_PLC = 4005,
 
-    // Large Company CIT 
-    ClassA_LargeCompany = 5001,
-    ClassB_LargeCompany = 5002,
-    ClassC_LargeCompany = 5003,
-    ClassD_LargeCompany = 5004,
-    ClassE_LargeCompany = 5005
+    // NGO - Limited by Guarantee
+    ClassA_NGO_GTE = 5001,
+    ClassB_NGO_GTE = 5002,
+    ClassC_NGO_GTE = 5003,
+    ClassD_NGO_GTE = 5004,
+    ClassE_NGO_GTE = 5005,
+
+    // NGO - Incorporated Trustees
+    ClassA_NGO_IT = 6001,
+    ClassB_NGO_IT = 6002,
+    ClassC_NGO_IT = 6003,
+    ClassD_NGO_IT = 6004,
+    ClassE_NGO_IT = 6005
 }
 
 

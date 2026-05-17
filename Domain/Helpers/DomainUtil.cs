@@ -72,7 +72,10 @@ public static class DomainUtil
     {
         if (pk >= 1000 && pk < 2000) return TaxCategoryName.PIT_Individuals;
         if (pk >= 2000 && pk < 3000) return TaxCategoryName.PIT_Business;
-        if (pk >= 3000 && pk < 6000) return TaxCategoryName.CIT_Company;
+        if (pk >= 3000 && pk < 4000) return TaxCategoryName.CIT_LLC;
+        if (pk >= 4000 && pk < 5000) return TaxCategoryName.CIT_PLC;
+        if (pk >= 5000 && pk < 6000) return TaxCategoryName.NGO_GTE;
+        if (pk >= 6000 && pk < 7000) return TaxCategoryName.NGO_IT;
         return "UNKNOWN";
     }
 
@@ -209,10 +212,11 @@ public static class DomainUtil
     }
 
 
+    /*
     /// Determines the correct PaymentForService enum value based on service type
     /// For non-TaxReturns services, returns the corresponding single payment type
     /// </summary>
-    [Obsolete("Use GetNonTaxPaymentForService for non-tax services or GetTaxReturnsPaymentForService for tax services")]
+    [Obsolete("Use GetNonTaxPaymentForService for non-tax returns services and GetTaxReturnsPaymentForService for tax returns services")]
     public static PaymentForService GetPaymentForServiceByType(ServiceType serviceType)
     {
         return serviceType switch
@@ -227,6 +231,7 @@ public static class DomainUtil
             _ => PaymentForService.TaxReturnsFullPayment
         };
     }
+    */
 
     /// <summary>
     /// Determines the correct BillingStatus based on payment state

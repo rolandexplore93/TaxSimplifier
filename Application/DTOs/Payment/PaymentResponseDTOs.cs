@@ -12,7 +12,6 @@ public class CheckoutSummaryResult
     public decimal VATAmount { get; set; }
     public decimal VATRate { get; set; }
     public decimal TotalAmount { get; set; }
-    public string? AppliedCouponCode { get; set; }
 }
 
 public class PaymentInitializationResponse

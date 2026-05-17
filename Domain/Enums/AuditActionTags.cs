@@ -17,6 +17,7 @@ public static class AuditActionTags
     public const string RESENT_EMAIL_CONFIRMATION_LINK = "RESENT_EMAIL_CONFIRMATION_LINK";
 
     // User Management
+    public const string USER_CREATED = "USER_CREATED";
     public const string USER_DEACTIVATED = "USER_DEACTIVATED";
     public const string ROLE_REMOVED = "ROLE_REMOVED";
 

@@ -52,24 +52,30 @@ public static class PlanFeatureConfiguration
         features[TaxReturnsPackageKey.ClassD_Business] = BuildPaidFeatures(aiAssistedLimit: null);
         features[TaxReturnsPackageKey.ClassE_Business] = BuildPaidFeatures(aiAssistedLimit: null);
 
-        // --- CIT - Corporates (Class A-E) — same defaults, ready for future customization ---
-        features[TaxReturnsPackageKey.ClassA_SmallCompany] = BuildPaidFeatures(aiAssistedLimit: 100);
-        features[TaxReturnsPackageKey.ClassB_SmallCompany] = BuildPaidFeatures(aiAssistedLimit: 100);
-        features[TaxReturnsPackageKey.ClassC_SmallCompany] = BuildPaidFeatures(aiAssistedLimit: 200);
-        features[TaxReturnsPackageKey.ClassD_SmallCompany] = BuildPaidFeatures(aiAssistedLimit: null);
-        features[TaxReturnsPackageKey.ClassE_SmallCompany] = BuildPaidFeatures(aiAssistedLimit: null);
+        // --- CIT - LLC (Class A-E) ---
+        features[TaxReturnsPackageKey.ClassA_LLC] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassB_LLC] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassC_LLC] = BuildPaidFeatures(aiAssistedLimit: 200);
+        features[TaxReturnsPackageKey.ClassD_LLC] = BuildPaidFeatures(aiAssistedLimit: null);
+        features[TaxReturnsPackageKey.ClassE_LLC] = BuildPaidFeatures(aiAssistedLimit: null);
 
-        features[TaxReturnsPackageKey.ClassA_MediumCompany] = BuildPaidFeatures(aiAssistedLimit: 100);
-        features[TaxReturnsPackageKey.ClassB_MediumCompany] = BuildPaidFeatures(aiAssistedLimit: 100);
-        features[TaxReturnsPackageKey.ClassC_MediumCompany] = BuildPaidFeatures(aiAssistedLimit: 200);
-        features[TaxReturnsPackageKey.ClassD_MediumCompany] = BuildPaidFeatures(aiAssistedLimit: null);
-        features[TaxReturnsPackageKey.ClassE_MediumCompany] = BuildPaidFeatures(aiAssistedLimit: null);
+        features[TaxReturnsPackageKey.ClassA_PLC] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassB_PLC] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassC_PLC] = BuildPaidFeatures(aiAssistedLimit: 200);
+        features[TaxReturnsPackageKey.ClassD_PLC] = BuildPaidFeatures(aiAssistedLimit: null);
+        features[TaxReturnsPackageKey.ClassE_PLC] = BuildPaidFeatures(aiAssistedLimit: null);
 
-        features[TaxReturnsPackageKey.ClassA_LargeCompany] = BuildPaidFeatures(aiAssistedLimit: 100);
-        features[TaxReturnsPackageKey.ClassB_LargeCompany] = BuildPaidFeatures(aiAssistedLimit: 100);
-        features[TaxReturnsPackageKey.ClassC_LargeCompany] = BuildPaidFeatures(aiAssistedLimit: 200);
-        features[TaxReturnsPackageKey.ClassD_LargeCompany] = BuildPaidFeatures(aiAssistedLimit: null);
-        features[TaxReturnsPackageKey.ClassE_LargeCompany] = BuildPaidFeatures(aiAssistedLimit: null);
+        features[TaxReturnsPackageKey.ClassA_NGO_GTE] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassB_NGO_GTE] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassC_NGO_GTE] = BuildPaidFeatures(aiAssistedLimit: 200);
+        features[TaxReturnsPackageKey.ClassD_NGO_GTE] = BuildPaidFeatures(aiAssistedLimit: null);
+        features[TaxReturnsPackageKey.ClassE_NGO_GTE] = BuildPaidFeatures(aiAssistedLimit: null);
+
+        features[TaxReturnsPackageKey.ClassA_NGO_IT] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassB_NGO_IT] = BuildPaidFeatures(aiAssistedLimit: 100);
+        features[TaxReturnsPackageKey.ClassC_NGO_IT] = BuildPaidFeatures(aiAssistedLimit: 200);
+        features[TaxReturnsPackageKey.ClassD_NGO_IT] = BuildPaidFeatures(aiAssistedLimit: null);
+        features[TaxReturnsPackageKey.ClassE_NGO_IT] = BuildPaidFeatures(aiAssistedLimit: null);
 
         return features;
     }

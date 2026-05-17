@@ -30,9 +30,6 @@ public class InitializePaymentCommand : IRequest<InitializePaymentResult>
     public string? BusinessName { get; set; }
 
     public string? CouponCode { get; set; }
-
-    [JsonIgnore]
-    public Guid UserId { get; set; }
 }
 
 public class InitializePaymentResult
@@ -243,7 +240,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         var installmentNumber = DomainUtil.GetInstallmentNumber(serviceIntent.PlanType, 0);
         var paymentForService = serviceIntent.ServiceType == ServiceType.TaxReturns
             ? DomainUtil.GetTaxReturnsPaymentForService(serviceIntent.PlanType, null, installmentNumber)
-            : DomainUtil.GetPaymentForServiceByType(serviceIntent.ServiceType);
+            : DomainUtil.GetNonTaxPaymentForService(serviceIntent.ServiceType);
 
         var paymentSession = new PaymentSession
         {

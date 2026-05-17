@@ -480,8 +480,7 @@ public class IdentityService : IUserIdentityService
                 statusCode: 409);
         }
 
-        var existingPhoneUser = _userManager.Users
-            .FirstOrDefault(u => u.PhoneNumber == phoneNumber);
+        var existingPhoneUser = _userManager.Users.FirstOrDefault(u => u.PhoneNumber == phoneNumber);
 
         if (existingPhoneUser != null)
         {
