@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
@@ -40,13 +41,16 @@ public class UpdateTaxFilingCaseCommandHandler : IRequestHandler<UpdateTaxFiling
 {
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IAuditService _auditService;
 
     public UpdateTaxFilingCaseCommandHandler(
         ITaxFilingCaseRepository taxFilingCaseRepository,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IAuditService auditService)
     {
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _currentUserService = currentUserService;
+        _auditService = auditService;
     }
 
     public async Task Handle(UpdateTaxFilingCaseCommand request, CancellationToken cancellationToken)
@@ -84,5 +88,15 @@ public class UpdateTaxFilingCaseCommandHandler : IRequestHandler<UpdateTaxFiling
 
         await _taxFilingCaseRepository.UpdateAsync(taxFilingCase);
         await _taxFilingCaseRepository.SaveChanges();
+
+        await _auditService.LogWithPayloadAsync(
+            AuditActionTags.TAX_FILING_CASE_UPDATED,
+            userId: userId,
+            userEmail: userContext.Email,
+            userRoles: userContext.Roles?.ToList(),
+            ipAddress: userContext.IpAddress,
+            taxProfileId: request.TaxFilingCaseId,
+            requestPayload: new { request.TaxFilingCaseId, request.VATRegistrationStatus },
+            severity: AuditSeverity.Information);
     }
 }

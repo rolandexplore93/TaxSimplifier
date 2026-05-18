@@ -2,6 +2,8 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -56,13 +58,16 @@ public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleComman
 {
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
+    private readonly IAuditService _auditService;
 
     public AssignUserRoleCommandHandler(
         IUserIdentityService userIdentityService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        IAuditService auditService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
+        _auditService = auditService;
     }
 
     public async Task<Unit> Handle(AssignUserRoleCommand request, CancellationToken cancellationToken)
@@ -85,6 +90,14 @@ public class AssignUserRoleCommandHandler : IRequestHandler<AssignUserRoleComman
 
             await _userIdentityService.AddUserToRoleAsync(request.UserId, request.RoleName);
             _loggerManager.LogInfo("Role {RoleName} assigned successfully to user {UserId}", request.RoleName, request.UserId);
+
+            await _auditService.LogWithPayloadAsync(
+                AuditActionTags.ROLE_ASSIGNED,
+                userId: request.UserId,
+                userEmail: user.Email,
+                ipAddress: request.IpAddress,
+                requestPayload: new { UserId = request.UserId, RoleName = request.RoleName },
+                severity: AuditSeverity.Information);
 
             return Unit.Value;
         }

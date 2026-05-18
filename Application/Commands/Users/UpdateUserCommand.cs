@@ -2,8 +2,10 @@ using Application.Common.Logging;
 using Application.Common.Validators;
 using Application.Interfaces;
 using Authorization.Attributes;
+using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -17,7 +19,6 @@ namespace Application.Commands.Users;
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class UpdateUserCommand : IRequest<Unit>
 {
-    //public UpdateUserCommand() { }
 
     [JsonIgnore]
     public Guid UserId { get; set; }
@@ -102,20 +103,25 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _loggerManager;
     private readonly IAuditService _auditService;
+    private readonly ICurrentUserService _currentUserService;
 
     public UpdateUserCommandHandler(
         IUserIdentityService userIdentityService,
         ILoggerManager loggerManager,
-        IAuditService auditService)
+        IAuditService auditService,
+        ICurrentUserService currentUserService)
     {
         _userIdentityService = userIdentityService;
         _loggerManager = loggerManager;
         _auditService = auditService;
+        _currentUserService = currentUserService;
     }
 
     public async Task<Unit> Handle(UpdateUserCommand request, CancellationToken cancellationToken)
     {
         _loggerManager.LogInfo("Updating user: {UserId}", request.UserId);
+
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
 
         try
         {
@@ -130,6 +136,24 @@ public class UpdateUserCommandHandler : IRequestHandler<UpdateUserCommand, Unit>
             );
 
             _loggerManager.LogInfo("User updated successfully: {UserId}", request.UserId);
+
+            await _auditService.LogWithPayloadAsync(
+                AuditActionTags.USER_PROFILE_UPDATED,
+                userId: userContext?.UserId ?? request.UserId,
+                userEmail: userContext?.Email,
+                userRoles: userContext?.Roles?.ToList(),
+                ipAddress: userContext?.IpAddress,
+                requestPayload: new
+                {
+                    TargetUserId = request.UserId,
+                    request.FirstName,
+                    request.LastName,
+                    request.PhoneNumber,
+                    request.Email,
+                    request.TIN,
+                    request.NIN
+                },
+                severity: AuditSeverity.Information);
 
             return Unit.Value;
         }

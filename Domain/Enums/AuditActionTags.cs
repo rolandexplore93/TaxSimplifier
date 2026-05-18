@@ -18,11 +18,21 @@ public static class AuditActionTags
 
     // User Management
     public const string USER_CREATED = "USER_CREATED";
+    public const string USER_PROFILE_UPDATED = "USER_PROFILE_UPDATED";
     public const string USER_DEACTIVATED = "USER_DEACTIVATED";
+    public const string ROLE_ASSIGNED = "ROLE_ASSIGNED";
     public const string ROLE_REMOVED = "ROLE_REMOVED";
+
+    // Two-Factor Authentication
+    public const string TWO_FA_ENABLED = "TWO_FA_ENABLED";
+    public const string TWO_FA_DISABLED = "TWO_FA_DISABLED";
 
     // Tax Returns
     public const string TAX_RETURNS_DATA_SAVED = "TAX_RETURNS_DATA_SAVED";
+    public const string TAX_FILING_CASE_UPDATED = "TAX_FILING_CASE_UPDATED";
+    public const string TAX_FILING_CASE_ASSIGNED = "TAX_FILING_CASE_ASSIGNED";
+    public const string TAX_FILING_CASE_REASSIGNED = "TAX_FILING_CASE_REASSIGNED";
+    public const string VAT_REMITTANCE_STATUS_UPDATED = "VAT_REMITTANCE_STATUS_UPDATED";
 
     // Bookkeeping
     public const string INCOME_ADDED = "INCOME_ADDED";
@@ -71,6 +81,9 @@ public static class AuditActionTags
 
     // Referral & Withdrawals
     public const string REFERRAL_WITHDRAWAL_REQUESTED = "REFERRAL_WITHDRAWAL_REQUESTED";
+
+    // Admin Operations
+    public const string TEST_USERS_PURGED = "TEST_USERS_PURGED";
 
     // Feature Entitlement Management (internal)
     public const string FEATURE_ENTITLEMENT_LIMIT_UPDATED = "FEATURE_ENTITLEMENT_LIMIT_UPDATED";

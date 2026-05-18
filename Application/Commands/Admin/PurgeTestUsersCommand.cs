@@ -3,6 +3,8 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Entities;
+using Domain.Enums;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
 
@@ -24,14 +26,22 @@ public class PurgeTestUsersResult
 public class PurgeTestUsersCommandHandler : IRequestHandler<PurgeTestUsersCommand, PurgeTestUsersResult>
 {
     private readonly ITestDataCleanupService _cleanupService;
+    private readonly ICurrentUserService _currentUserService;
+    private readonly IAuditService _auditService;
 
-    public PurgeTestUsersCommandHandler(ITestDataCleanupService cleanupService)
+    public PurgeTestUsersCommandHandler(
+        ITestDataCleanupService cleanupService,
+        ICurrentUserService currentUserService,
+        IAuditService auditService)
     {
         _cleanupService = cleanupService;
+        _currentUserService = currentUserService;
+        _auditService = auditService;
     }
 
     public async Task<PurgeTestUsersResult> Handle(PurgeTestUsersCommand request, CancellationToken cancellationToken)
     {
+        var userContext = await _currentUserService.GetCurrentUserContextAsync();
         var result = new PurgeTestUsersResult();
 
         foreach (var email in request.Emails.Select(e => e.Trim().ToLowerInvariant()).Distinct())
@@ -42,6 +52,15 @@ public class PurgeTestUsersCommandHandler : IRequestHandler<PurgeTestUsersComman
             else
                 result.Purged.Add(email);
         }
+
+        await _auditService.LogWithPayloadAsync(
+            AuditActionTags.TEST_USERS_PURGED,
+            userId: userContext?.UserId ?? Guid.Empty,
+            userEmail: userContext?.Email,
+            userRoles: userContext?.Roles?.ToList(),
+            ipAddress: userContext?.IpAddress,
+            requestPayload: new { Purged = result.Purged, NotFound = result.NotFound },
+            severity: AuditSeverity.Warning);
 
         return result;
     }

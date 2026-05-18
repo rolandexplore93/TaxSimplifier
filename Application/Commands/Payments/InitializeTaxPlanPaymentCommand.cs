@@ -411,6 +411,13 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             throw new DomainException("Failed to initialize payment. Please try again", $"Payment provider failed to initialize payment for reference {paymentReference}", ErrorCodes.OperationFailed, StatusCodes.InternalServerError);
         }
 
+        await _auditService.LogWithPayloadAsync(
+            AuditActionTags.PAYMENT_INITIATED,
+            userId: userId,
+            userEmail: email,
+            requestPayload: new { paymentSession.PaymentReference, paymentSession.PaymentForService, paymentSession.PlanType, paymentSession.FinalAmount, paymentSession.Currency },
+            severity: AuditSeverity.Information);
+
         return new InitializePaymentResult
         {
             PaymentReference = paymentReference,

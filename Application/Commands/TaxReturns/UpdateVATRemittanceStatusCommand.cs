@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Entities;
 using Domain.Enums;
 using Domain.Helpers;
 using FluentValidation;
@@ -62,15 +63,18 @@ public class UpdateVATRemittanceStatusCommandHandler : IRequestHandler<UpdateVAT
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IVATRemittanceRepository _vatRemittanceRepository;
     private readonly ICurrentUserService _currentUserService;
+    private readonly IAuditService _auditService;
 
     public UpdateVATRemittanceStatusCommandHandler(
         ITaxFilingCaseRepository taxFilingCaseRepository,
         IVATRemittanceRepository vatRemittanceRepository,
-        ICurrentUserService currentUserService)
+        ICurrentUserService currentUserService,
+        IAuditService auditService)
     {
         _taxFilingCaseRepository = taxFilingCaseRepository;
         _vatRemittanceRepository = vatRemittanceRepository;
         _currentUserService = currentUserService;
+        _auditService = auditService;
     }
 
     public async Task<UpdateVATRemittanceStatusResult> Handle(UpdateVATRemittanceStatusCommand request, CancellationToken cancellationToken)
@@ -117,6 +121,16 @@ public class UpdateVATRemittanceStatusCommandHandler : IRequestHandler<UpdateVAT
         tracked.UpdatedAt = DateTime.UtcNow;
 
         await _vatRemittanceRepository.UpdateAsync(tracked);
+
+        await _auditService.LogWithPayloadAsync(
+            AuditActionTags.VAT_REMITTANCE_STATUS_UPDATED,
+            userId: userId,
+            userEmail: userContext.Email,
+            userRoles: userContext.Roles?.ToList(),
+            ipAddress: userContext.IpAddress,
+            taxProfileId: request.TaxFilingCaseId,
+            requestPayload: new { request.TaxFilingCaseId, request.TaxYear, request.VatMonth, request.Status },
+            severity: AuditSeverity.Information);
 
         var today = DateTime.UtcNow.Date;
         return new UpdateVATRemittanceStatusResult

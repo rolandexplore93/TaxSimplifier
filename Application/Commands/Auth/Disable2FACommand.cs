@@ -2,6 +2,8 @@ using Application.Common.Logging;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -38,11 +40,13 @@ public class Disable2FACommandHandler : IRequestHandler<Disable2FACommand, bool>
 {
     private readonly ITwoFactorService _twoFactorService;
     private readonly ILoggerManager _logger;
+    private readonly IAuditService _auditService;
 
-    public Disable2FACommandHandler(ITwoFactorService twoFactorService, ILoggerManager logger)
+    public Disable2FACommandHandler(ITwoFactorService twoFactorService, ILoggerManager logger, IAuditService auditService)
     {
         _twoFactorService = twoFactorService;
         _logger = logger;
+        _auditService = auditService;
     }
 
     public async Task<bool> Handle(Disable2FACommand request, CancellationToken cancellationToken)
@@ -65,6 +69,13 @@ public class Disable2FACommandHandler : IRequestHandler<Disable2FACommand, bool>
             if (result)
             {
                 _logger.LogInfo("2FA disabled for user {UserId}", request.UserId);
+
+                await _auditService.LogWithPayloadAsync(
+                    AuditActionTags.TWO_FA_DISABLED,
+                    userId: request.UserId,
+                    ipAddress: null,
+                    requestPayload: new { UserId = request.UserId },
+                    severity: AuditSeverity.Warning);
             }
 
             return result;

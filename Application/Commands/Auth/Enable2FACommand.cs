@@ -3,6 +3,8 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Models;
+using Domain.Entities;
+using Domain.Enums;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -46,15 +48,18 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
     private readonly ITwoFactorService _twoFactorService;
     private readonly IUserIdentityService _userIdentityService;
     private readonly ILoggerManager _logger;
+    private readonly IAuditService _auditService;
 
     public Enable2FACommandHandler(
         ITwoFactorService twoFactorService,
         IUserIdentityService userIdentityService,
-        ILoggerManager logger)
+        ILoggerManager logger,
+        IAuditService auditService)
     {
         _twoFactorService = twoFactorService;
         _userIdentityService = userIdentityService;
         _logger = logger;
+        _auditService = auditService;
     }
 
     public async Task<Enable2FAResult> Handle(Enable2FACommand request, CancellationToken cancellationToken)
@@ -85,6 +90,14 @@ public class Enable2FACommandHandler : IRequestHandler<Enable2FACommand, Enable2
 
             await _twoFactorService.EnableTwoFactorAsync(request.UserId, secret);
             _logger.LogInfo("2FA enabled for user {UserId}", request.UserId);
+
+            await _auditService.LogWithPayloadAsync(
+                AuditActionTags.TWO_FA_ENABLED,
+                userId: request.UserId,
+                userEmail: user.Email,
+                ipAddress: null,
+                requestPayload: new { UserId = request.UserId },
+                severity: AuditSeverity.Information);
 
             return new Enable2FAResult
             {

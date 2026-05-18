@@ -144,7 +144,7 @@ public class AssignTaxExpertCommandHandler : IRequestHandler<AssignTaxExpertComm
 
         var currentUser = await _userIdentityService.GetUserByIdAsync(currentUserId);
         await _auditService.LogWithPayloadAsync(
-            actionTag: isReassignment ? "TAX_FILING_CASE_REASSIGNED" : "TAX_FILING_CASE_ASSIGNED",
+            actionTag: isReassignment ? AuditActionTags.TAX_FILING_CASE_REASSIGNED : AuditActionTags.TAX_FILING_CASE_ASSIGNED,
             userId: currentUserId,
             userEmail: currentUser?.Email,
             userRoles: userContext?.Roles?.ToList(),
