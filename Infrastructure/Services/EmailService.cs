@@ -33,6 +33,7 @@ public class EmailService : IEmailService
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "BaseImageUrl", _emailSettings.Templates.BaseImageUrl },
             { "FirstName", firstName },
             { "ConfirmationUrl", confirmationUrl }
         };
@@ -46,6 +47,7 @@ public class EmailService : IEmailService
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "BaseImageUrl", _emailSettings.Templates.BaseImageUrl },
             { "FirstName", firstName },
             { "ResetUrl", resetUrl }
         };
@@ -58,6 +60,7 @@ public class EmailService : IEmailService
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "BaseImageUrl", _emailSettings.Templates.BaseImageUrl },
             { "FirstName", firstName }
         };
         var htmlContent = await _templateService.RenderTemplateAsync("PasswordResetConfirmation", replacements);
@@ -69,6 +72,7 @@ public class EmailService : IEmailService
         var replacements = new Dictionary<string, string>
         {
             { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "BaseImageUrl", _emailSettings.Templates.BaseImageUrl },
             { "FirstName", firstName },
             { "DashboardUrl", $"{_appSettings.BaseFrontendUrl}/dashboard" }
         };

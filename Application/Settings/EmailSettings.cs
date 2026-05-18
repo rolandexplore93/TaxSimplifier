@@ -25,8 +25,8 @@ public class EmailTemplateSettings
     public string PasswordResetSubject { get; set; } = "FileMyTax: Reset Your Password";
     public string PasswordResetConfirmationSubject { get; set; } = "FileMyTax: Your Account Password Has Been Changed";
     public string TwoFactorSubject { get; set; } = "FileMyTax: Your Two-Factor Authentication Code";
-    public string LogoUrl { get; set; } = "https://filemytax-staging.vercel.app/images/logo_plain_new.png"; // Staging -https://filemytax-staging.vercel.app/images/logo_plain_new.png
-    //public string LogoUrl { get; set; } = "https://filemytax-staging.vercel.app/images/logo_plain_new.png"; // Production -https://filemytax-staging.vercel.app/images/logo_plain_new.png
+    public string LogoUrl { get; set; } = "https://filemytax-staging-2026.vercel.app/images/logo_plain_new.png"; // Staging -https://filemytax-staging-2026.vercel.app/images/logo_plain_new.png
+    public string BaseImageUrl { get; set; } = "https://filemytax-staging-2026.vercel.app";
 }
 
 /// <summary>
