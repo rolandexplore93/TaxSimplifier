@@ -10,6 +10,8 @@ public class ScannedReceiptResult
     public string? Currency { get; set; }
     public DateTime? TransactionDate { get; set; }
     public string? SourceOfIncome { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? Vendor { get; set; }
     public List<ScannedReceiptItem>? Items { get; set; }
     public int? NumberOfItems { get; set; }
 

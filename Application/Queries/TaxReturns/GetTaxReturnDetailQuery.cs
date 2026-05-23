@@ -299,6 +299,9 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             FileUrl = fileUrl,
             NumberOfItems = entry.NumberOfItems,
             Items = items,
+            PaymentMethod = entry.PaymentMethod?.ToString(),
+            Vendor = entry.Vendor,
+            BookkeepingEntryStatus = entry.BookkeepingEntryStatus.ToString(),
             CreatedAt = entry.CreatedAt,
             ModifiedAt = entry.ModifiedAt
         };

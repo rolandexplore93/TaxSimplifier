@@ -40,7 +40,7 @@ public class UpdateBookkeepingStatusCommandValidator : AbstractValidator<UpdateB
 
         RuleFor(x => x.Status)
             .Must(s => s == BookkeepingEntryStatus.Submitted || s == BookkeepingEntryStatus.InReview || s == BookkeepingEntryStatus.Reconciled)
-            .WithMessage("Invalid bookeeping state provided.");
+            .WithMessage("Invalid bookkeeping state provided.");
     }
 }
 

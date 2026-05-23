@@ -78,7 +78,7 @@ public class ExceptionFilter : ExceptionFilterAttribute
 
         var responseBody = new BaseResponse<object>(
             false,
-            "We could not continue because some required information is missing.",
+            "Unable to complete this request due to invalid or incomplete request.",
             null,
             errors,
             (int)ErrorCodes.ValidationFailed);

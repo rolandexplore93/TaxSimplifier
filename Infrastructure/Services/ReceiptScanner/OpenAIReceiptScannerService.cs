@@ -247,6 +247,8 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
               "currency": "string or null - 3-letter currency code (e.g. NGN, USD, GBP)",
               "transactionDate": "string or null - date in ISO 8601 format (yyyy-MM-dd)",
               "sourceOfIncome": null,
+              "paymentMethod": "string or null - one of: DebitCard, CreditCard, BankTransfer, Cash, POS, Other - infer from receipt if possible",
+              "vendor": "string or null - merchant or vendor name from the receipt",
               "items": [{"itemName": "string", "amount": number}] or null - list of line items,
               "numberOfItems": number or null - total number of items or null if not available
             }
@@ -257,6 +259,9 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
             - Category MUST be inferred based on the merchant name, item names, or receipt context.
               Examples: Supermarket → Groceries | Restaurant → Meals | Fuel station → Transport | Office-related items → Office Supplies
             - If category cannot be reasonably inferred, return "Other" instead of null.
+            - paymentMethod: look for payment type on the receipt (e.g. CARD, VISA, CASH, POS, Transfer). Map to the closest enum value.
+              If card type is unclear, return "DebitCard". If not found, return null.
+            - vendor: extract the merchant/store/business name printed at the top of the receipt.
             - If a field cannot be determined from the receipt, return null except for category. 
             - Do NOT hallucinate numeric values.
             - For items, extract individual line items with their amounts.
@@ -279,6 +284,8 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
               "currency": "string or null - MUST be exactly 3 letters",
               "transactionDate": "string or null - MUST be a valid date in yyyy-MM-dd format, not in the future",
               "sourceOfIncome": null,
+              "paymentMethod": "string or null - one of: DebitCard, CreditCard, BankTransfer, Cash, POS, Other",
+              "vendor": "string or null - merchant or business name from the receipt",
               "items": [{"itemName": "string", "amount": number}] or null,
               "numberOfItems": number or null - total number of items or null if not available
             }
@@ -289,6 +296,7 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
             - VAT/TAX must NOT exceed totalAmount.
             - Date must be a real date, not in the future.
             - Currency must be a valid 3-letter ISO code.
+            - paymentMethod MUST be one of the allowed values or null. Do NOT invent other values.
             - If ANYTHING is uncertain, return null for that field. Do NOT guess.
             - Return ONLY the JSON object.
             """;
