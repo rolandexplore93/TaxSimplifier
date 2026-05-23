@@ -3,6 +3,7 @@ using Application.Exceptions;
 using Application.Interfaces;
 using Authorization.Behaviors;
 using Domain.Enums;
+using Domain.Helpers;
 using MediatR;
 
 namespace Application.Queries.Dashboard;
@@ -13,6 +14,7 @@ public class GetTaxExpertLeadDashboardQuery : IRequest<TaxExpertLeadDashboardRes
 
 public class GetTaxExpertLeadDashboardQueryHandler : IRequestHandler<GetTaxExpertLeadDashboardQuery, TaxExpertLeadDashboardResult>
 {
+    private const int RecentActivitiesLimit = 10;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IUserIdentityService _userIdentityService;
     private readonly ICurrentUserService _currentUserService;
@@ -36,67 +38,99 @@ public class GetTaxExpertLeadDashboardQueryHandler : IRequestHandler<GetTaxExper
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
-        var allCases = await _taxFilingCaseRepository.GetAllCasesAsync();
-        var allCasesList = allCases.ToList();
-        var unassignedFilingsCount = allCasesList.Count(c => !c.AssignedTo.HasValue);
+        var allCases = (await _taxFilingCaseRepository.GetAllCasesAsync()).ToList();
 
-        // My assigned filings (cases assigned to TEL)
-        var myAssignedCases = allCasesList.Where(c => c.AssignedTo == userId).ToList();
-        var myTotalAssigned = myAssignedCases.Count;
-        var myTotalCompleted = myAssignedCases.Count(c => c.TaxFilingStatus == TaxFilingStatus.TaxFilingCompleted);
-        var myTotalUncompleted = myTotalAssigned - myTotalCompleted;
+        // --- FilingsSummary ---
+        var totalFilings = allCases.Count;
+        var totalPaidFilings = allCases.Count(c => c.Subscription != null && IsPaidSubscription(c.Subscription.SubscriptionStatus));
+        var totalCompleted = allCases.Count(c => c.TaxFilingStatus == TaxFilingStatus.TaxFilingCompleted);
+        var totalUncompleted = totalFilings - totalCompleted;
 
-        // All tax filing requests summary
-        var totalFilingRequests = allCasesList.Count;
-        var totalCompletedFilings = allCasesList.Count(c => c.TaxFilingStatus == TaxFilingStatus.TaxFilingCompleted);
-        var totalUncompletedFilings = totalFilingRequests - totalCompletedFilings;
+        // --- AssignmentSummary ---
+        var assignedToSelf = allCases.Count(c => c.AssignedTo == userId);
+        var assignedToTeam = allCases.Count(c => c.AssignedTo.HasValue && c.AssignedTo != userId);
+        var totalUnassigned = allCases.Count(c => !c.AssignedTo.HasValue);
 
-        // Team performance - group by AssignedTo and calculate metrics
-        var assignedCases = allCasesList.Where(c => c.AssignedTo.HasValue).ToList();
-        var taxExpertIds = assignedCases.Select(c => c.AssignedTo!.Value).Distinct().ToList();
+        // --- TeamPerformance ---
+        var assignedCases = allCases.Where(c => c.AssignedTo.HasValue && c.AssignedTo != userId).ToList();
+        var teamExpertIds = assignedCases.Select(c => c.AssignedTo!.Value).Distinct().ToList();
 
-        var teamPerformance = new List<TeamMemberPerformance>();
-        foreach (var expertId in taxExpertIds)
+        // --- RecentActivities (last 10 by most recent UpdatedAt or CreatedAt) ---
+        var recentCases = allCases
+            .OrderByDescending(c => c.UpdatedAt ?? c.CreatedAt)
+            .Take(RecentActivitiesLimit)
+            .ToList();
+
+        // Batch-fetch all user names needed for TeamPerformance and RecentActivities in one query
+        var allUserIds = teamExpertIds
+            .Concat(recentCases.Select(c => c.UserId))
+            .Concat(recentCases.Where(c => c.AssignedTo.HasValue).Select(c => c.AssignedTo!.Value))
+            .Distinct()
+            .ToList();
+        var userLookup = await _userIdentityService.GetUsersByIdsAsync(allUserIds);
+
+        var teamPerformance = teamExpertIds.Select(expertId =>
         {
-            // Skip self (tax expert lead) - they're already shown in myAssignedFilingsSummary
-            if (expertId == userId)
-                continue;
-
             var expertCases = assignedCases.Where(c => c.AssignedTo == expertId).ToList();
-            var expertUser = await _userIdentityService.GetUserByIdAsync(expertId);
-
-            var expertTotalAssigned = expertCases.Count;
-            var expertTotalCompleted = expertCases.Count(c => c.TaxFilingStatus == TaxFilingStatus.TaxFilingCompleted);
-            var expertTotalUncompleted = expertTotalAssigned - expertTotalCompleted;
-
-            teamPerformance.Add(new TeamMemberPerformance
+            userLookup.TryGetValue(expertId, out var expertUser);
+            return new TeamMemberPerformance
             {
                 TaxExpertId = expertId,
-                TaxExpertName = expertUser != null ? $"{expertUser.FirstName} {expertUser.LastName}" : "Unknown Expert",
-                TotalAssignedFilings = expertTotalAssigned,
-                TotalCompletedFilings = expertTotalCompleted,
-                TotalUncompletedFilings = expertTotalUncompleted
-            });
-        }
-        // Sort team performance by total assigned (highest first)
-        teamPerformance = teamPerformance.OrderByDescending(t => t.TotalAssignedFilings).ToList();
+                TaxExpertName = expertUser != null ? $"{expertUser.FirstName} {expertUser.LastName}".Trim() : "Unknown Expert",
+                TotalAssignedFilings = expertCases.Count,
+                TotalCompletedFilings = expertCases.Count(c => c.TaxFilingStatus == TaxFilingStatus.TaxFilingCompleted),
+                TotalUncompletedFilings = expertCases.Count(c => c.TaxFilingStatus != TaxFilingStatus.TaxFilingCompleted)
+            };
+        }).OrderByDescending(t => t.TotalAssignedFilings).ToList();
+
+        var recentActivities = recentCases.Select(c =>
+        {
+            userLookup.TryGetValue(c.UserId, out var taxPayer);
+            var taxPayerName = taxPayer != null ? $"{taxPayer.FirstName} {taxPayer.LastName}".Trim() : "Unknown";
+
+            var assignedExpertName = "Unassigned";
+            if (c.AssignedTo.HasValue && userLookup.TryGetValue(c.AssignedTo.Value, out var assignedUser))
+                assignedExpertName = $"{assignedUser.FirstName} {assignedUser.LastName}".Trim();
+
+            return new RecentTaxFilingActivity
+            {
+                TaxPayerName = taxPayerName,
+                TaxCategoryName = c.FMTClass?.TaxCategory?.CategoryName ?? "Unknown",
+                BusinessName = string.IsNullOrWhiteSpace(c.BusinessName) ? "N/A" : c.BusinessName,
+                TaxFilingStatus = DisplayNameHelper.GetTaxFilingStatusDisplayName(c.TaxFilingStatus),
+                AssignedTo = assignedExpertName,
+                LastActivity = c.UpdatedAt ?? c.CreatedAt
+            };
+        }).ToList();
 
         return new TaxExpertLeadDashboardResult
         {
-            MyAssignedFilingsSummary = new FilingsSummary
+            AssignmentSummary = new AssignmentSummary
             {
-                TotalFilings = myTotalAssigned,
-                TotalCompletedFilings = myTotalCompleted,
-                TotalUncompletedFilings = myTotalUncompleted
+                AssignedToSelf = assignedToSelf,
+                AssignedToTeam = assignedToTeam,
+                TotalUnassigned = totalUnassigned
             },
             TaxFilingRequestsSummary = new FilingsSummary
             {
-                TotalFilings = totalFilingRequests,
-                TotalCompletedFilings = totalCompletedFilings,
-                TotalUncompletedFilings = totalUncompletedFilings
+                TotalFilings = totalFilings,
+                TotalPaidFilings = totalPaidFilings,
+                TotalCompletedFilings = totalCompleted,
+                TotalUncompletedFilings = totalUncompleted
             },
             TeamPerformance = teamPerformance,
-            UnAssignedFilingsCount = unassignedFilingsCount,
+            RecentActivities = recentActivities
         };
     }
+
+    private static bool IsPaidSubscription(SubscriptionStatus status) => status switch
+    {
+        SubscriptionStatus.Active => true,
+        SubscriptionStatus.Paused_PaymentDue => true,
+        SubscriptionStatus.Paused_PlanUpgradeRequired => true,
+        SubscriptionStatus.Terminated_NoInstallmentPaymentMade => true,
+        SubscriptionStatus.Terminated_NoUpgradingPaymentMade => true,
+        SubscriptionStatus.Terminated => true,
+        _ => false
+    };
 }

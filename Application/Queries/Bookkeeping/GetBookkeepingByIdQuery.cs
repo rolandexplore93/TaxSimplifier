@@ -169,6 +169,9 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
             CountryOfIncomeSource = entry.CountryOfIncomeSource,
             HasDeductibleItems = entry.HasDeductibleItems,
             IsReconciled = entry.IsReconciled,
+            PaymentMethod = entry.PaymentMethod?.ToString(),
+            Vendor = entry.Vendor,
+            BookkeepingEntryStatus = entry.BookkeepingEntryStatus.ToString(),
             IsFileUploaded = entry.IsFileUploaded,
             FileUrl = null, // Signed URLs are in the Receipts array instead
             NumberOfItems = entry.NumberOfItems,

@@ -132,6 +132,8 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
     {
         return await _dbSet
             .AsNoTracking()
+            .Include(x => x.Subscription)
+            .Include(x => x.FMTClass).ThenInclude(f => f.TaxCategory)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
     }

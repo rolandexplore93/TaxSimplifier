@@ -66,7 +66,7 @@ public class GetReferralDashboardQueryHandler : IRequestHandler<GetReferralDashb
         var code = referralCode?.Code ?? string.Empty;
         var referralLink = string.IsNullOrEmpty(code) || string.IsNullOrEmpty(_appSettings.BaseFrontendUrl)
             ? string.Empty
-            : $"{_appSettings.BaseFrontendUrl}?ref={code}";
+            : $"{_appSettings.BaseFrontendUrl}/register?ref={code}";
 
         var canWithdrawToday = dailyWithdrawalCount < _referralSettings.MaxDailyWithdrawals;
 

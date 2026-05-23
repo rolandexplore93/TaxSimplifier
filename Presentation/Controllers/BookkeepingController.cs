@@ -85,6 +85,8 @@ public class BookkeepingController : ControllerBase
             TransactionDate = request.TransactionDate,
             SourceOfIncome = request.SourceOfIncome,
             CountryOfIncomeSource = request.CountryOfIncomeSource,
+            PaymentMethod = request.PaymentMethod,
+            Vendor = request.Vendor,
             NumberOfItems = request.NumberOfItems,
             Items = items,
             FileStream = request.File?.OpenReadStream(),
@@ -125,6 +127,8 @@ public class BookkeepingController : ControllerBase
             TransactionDate = request.TransactionDate,
             SourceOfIncome = request.SourceOfIncome,
             CountryOfIncomeSource = request.CountryOfIncomeSource,
+            PaymentMethod = request.PaymentMethod,
+            Vendor = request.Vendor,
             NumberOfItems = request.NumberOfItems,
             Items = items,
             FileStream = request.File?.OpenReadStream(),
@@ -134,10 +138,7 @@ public class BookkeepingController : ControllerBase
 
         var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<BookkeepingResult>(
-            true,
-            "Bookkeeping record updated successfully",
-            result));
+        return Ok(new BaseResponse<BookkeepingResult>(true, "Bookkeeping record updated successfully", result));
     }
 
     /// <summary>
@@ -233,10 +234,7 @@ public class BookkeepingController : ControllerBase
         command.BookkeepingItemId = bookkeepingItemId;
         var result = await _mediator.Send(command);
 
-        return Ok(new BaseResponse<MarkItemAsDeductibleResult>(
-            true,
-            $"Item marked as {(command.IsDeductible ? "deductible" : "non-deductible")}",
-            result));
+        return Ok(new BaseResponse<MarkItemAsDeductibleResult>(true, $"Item marked as {(command.IsDeductible ? "deductible" : "non-deductible")}", result));
     }
 
     /// <summary>
@@ -255,10 +253,7 @@ public class BookkeepingController : ControllerBase
 
         await _mediator.Send(command);
 
-        return Ok(new BaseResponse<object>(
-            true,
-            $"Bookkeeping record marked as {(request.IsReconciled ? "reconciled" : "not reconciled")}",
-            null));
+        return Ok(new BaseResponse<object>(true, $"Bookkeeping record marked as {(request.IsReconciled ? "reconciled" : "not reconciled")}", null));
     }
 
     /// <summary>
@@ -286,6 +281,17 @@ public class BookkeepingController : ControllerBase
             : "Receipt processed successfully. Please review before saving.";
 
         return Ok(new BaseResponse<ScannedReceiptResult>(true, message, result));
+    }
+
+    /// <summary>
+    /// Bulk update the status of bookkeeping records.
+    /// </summary>
+    [HttpPatch("status")]
+    public async Task<ActionResult<BaseResponse<UpdateBookkeepingStatusResult>>> UpdateStatus(
+        [FromBody] UpdateBookkeepingStatusCommand request)
+    {
+        var result = await _mediator.Send(request);
+        return Ok(new BaseResponse<UpdateBookkeepingStatusResult>(true, $"{result.UpdatedCount} bookkeeping record(s) status updated to {request.Status}.", result));
     }
 
     private static List<BookkeepingItemInput>? ParseBookkeepingItems(string? itemsJson)
@@ -375,6 +381,11 @@ public class CreateBookkeepingRequest
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
 
+    public PaymentMethod? PaymentMethod { get; set; }
+
+    [MaxLength(200)]
+    public string? Vendor { get; set; }
+
     [Range(1, int.MaxValue)]
     public int? NumberOfItems { get; set; }
 
@@ -413,6 +424,11 @@ public class UpdateBookkeepingRequest
 
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
+
+    public PaymentMethod? PaymentMethod { get; set; }
+
+    [MaxLength(200)]
+    public string? Vendor { get; set; }
 
     [Range(1, int.MaxValue)]
     public int? NumberOfItems { get; set; }

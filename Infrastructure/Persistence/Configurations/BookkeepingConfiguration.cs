@@ -95,6 +95,21 @@ public class BookkeepingConfiguration : IEntityTypeConfiguration<Bookkeeping>
         builder.Property(x => x.IsReconciled)
             .IsRequired(false);
 
+        builder.Property(x => x.PaymentMethod)
+            .IsRequired(false)
+            .HasConversion<string>()
+            .HasMaxLength(50);
+
+        builder.Property(x => x.Vendor)
+            .IsRequired(false)
+            .HasMaxLength(200);
+
+        builder.Property(x => x.BookkeepingEntryStatus)
+            .IsRequired()
+            .HasConversion<string>()
+            .HasMaxLength(20)
+            .HasDefaultValue(BookkeepingEntryStatus.Draft);
+
         // Indexes
         builder.HasIndex(x => x.UserId)
             .HasDatabaseName("IX_Bookkeepings_UserId");

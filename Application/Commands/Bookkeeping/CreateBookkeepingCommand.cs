@@ -58,6 +58,11 @@ public class CreateBookkeepingCommand : IRequest<BookkeepingResult>
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
 
+    public PaymentMethod? PaymentMethod { get; set; }
+
+    [MaxLength(200)]
+    public string? Vendor { get; set; }
+
     /// <summary>
     /// Number of items on the receipt. Required for Expense type.
     /// </summary>
@@ -129,6 +134,13 @@ public class CreateBookkeepingCommandValidator : AbstractValidator<CreateBookkee
         RuleFor(x => x.TransactionDate)
             .NotEmpty().WithMessage("Transaction date is required")
             .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Transaction date cannot be in the future");
+
+        RuleFor(x => x.PaymentMethod)
+            .IsInEnum().WithMessage("Invalid payment method")
+            .When(x => x.PaymentMethod.HasValue);
+
+        RuleFor(x => x.Vendor)
+            .MaximumLength(200).WithMessage("Vendor name cannot exceed 200 characters");
 
         // For Expense: NumberOfItems, Items are required and must match
         When(x => x.BookkeepingType == BookkeepingType.Expense, () =>
@@ -261,8 +273,11 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             TransactionDate = request.TransactionDate,
             SourceOfIncome = request.SourceOfIncome?.Trim(),
             CountryOfIncomeSource = request.CountryOfIncomeSource?.Trim(),
+            PaymentMethod = request.PaymentMethod,
+            Vendor = request.Vendor?.Trim(),
             HasDeductibleItems = null,
             IsReconciled = null,
+            BookkeepingEntryStatus = BookkeepingEntryStatus.Draft,
             IsFileUploaded = request.FileStream != null,
             CreatedAt = DateTime.UtcNow
         };
@@ -407,8 +422,11 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
             TransactionDate = bookkeeping.TransactionDate,
             SourceOfIncome = bookkeeping.SourceOfIncome,
             CountryOfIncomeSource = bookkeeping.CountryOfIncomeSource,
+            PaymentMethod = bookkeeping.PaymentMethod?.ToString(),
+            Vendor = bookkeeping.Vendor,
             HasDeductibleItems = bookkeeping.HasDeductibleItems,
             IsReconciled = bookkeeping.IsReconciled,
+            BookkeepingEntryStatus = bookkeeping.BookkeepingEntryStatus.ToString(),
             IsFileUploaded = bookkeeping.IsFileUploaded,
             FileUrl = fileUrl,
             NumberOfItems = bookkeeping.NumberOfItems,

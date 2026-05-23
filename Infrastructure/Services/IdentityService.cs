@@ -9,6 +9,7 @@ using Domain.Enums;
 using Infrastructure.Extensions;
 using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System.Data;
 
 namespace Infrastructure.Services;
@@ -418,6 +419,22 @@ public class IdentityService : IUserIdentityService
             MemberSince = user.CreatedAt,
             LastLogin = user.LastLoginAt
         };
+    }
+
+    public async Task<Dictionary<Guid, UserDto>> GetUsersByIdsAsync(IEnumerable<Guid> userIds)
+    {
+        var idList = userIds.ToList();
+        var users = await _userManager.Users
+            .Where(u => idList.Contains(u.Id))
+            .Select(u => new UserDto
+            {
+                UserId = u.Id,
+                FirstName = u.FirstName,
+                LastName = u.LastName
+            })
+            .ToListAsync();
+
+        return users.ToDictionary(u => u.UserId);
     }
 
     public async Task<IEnumerable<UserDto>> GetAllUsersAsync()

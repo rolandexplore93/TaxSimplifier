@@ -127,6 +127,21 @@ public class Bookkeeping : BaseEntity<Guid>
     public bool? IsReconciled { get; set; }
 
     /// <summary>
+    /// Payment method used for this transaction
+    /// </summary>
+    public PaymentMethod? PaymentMethod { get; set; }
+
+    /// <summary>
+    /// Vendor or supplier name (for Expense type)
+    /// </summary>
+    public string? Vendor { get; set; }
+
+    /// <summary>
+    /// Status of the bookkeeping entry in the review workflow
+    /// </summary>
+    public BookkeepingEntryStatus BookkeepingEntryStatus { get; set; } = BookkeepingEntryStatus.Draft;
+
+    /// <summary>
     /// Navigation property to User
     /// </summary>
     public virtual User? User { get; set; }

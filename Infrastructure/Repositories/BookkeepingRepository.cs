@@ -30,6 +30,14 @@ public class BookkeepingRepository : RepositoryCrud<Bookkeeping, Guid>, IBookkee
             .ToListAsync();
     }
 
+    public async Task<IEnumerable<Bookkeeping>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        var idList = ids.ToList();
+        return await _dbSet
+            .Where(x => idList.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IEnumerable<Bookkeeping>> GetByTypeAsync(Guid taxFilingCaseId, BookkeepingType type)
     {
         return await _dbSet

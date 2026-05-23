@@ -47,6 +47,11 @@ public class UpdateBookkeepingCommand : IRequest<BookkeepingResult>
     [MaxLength(50)]
     public string? CountryOfIncomeSource { get; set; }
 
+    public PaymentMethod? PaymentMethod { get; set; }
+
+    [MaxLength(200)]
+    public string? Vendor { get; set; }
+
     [Range(1, int.MaxValue)]
     public int? NumberOfItems { get; set; }
 
@@ -100,6 +105,13 @@ public class UpdateBookkeepingCommandValidator : AbstractValidator<UpdateBookkee
         RuleFor(x => x.TransactionDate)
             .LessThanOrEqualTo(DateTime.UtcNow).WithMessage("Transaction date cannot be in the future")
             .When(x => x.TransactionDate.HasValue);
+
+        RuleFor(x => x.PaymentMethod)
+            .IsInEnum().WithMessage("Invalid payment method")
+            .When(x => x.PaymentMethod.HasValue);
+
+        RuleFor(x => x.Vendor)
+            .MaximumLength(200).WithMessage("Vendor name cannot exceed 200 characters");
 
         // Items validation when provided
         When(x => x.Items != null && x.Items.Count > 0, () =>
@@ -246,6 +258,12 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
 
         if (request.CountryOfIncomeSource != null)
             bookkeeping.CountryOfIncomeSource = string.IsNullOrWhiteSpace(request.CountryOfIncomeSource) ? null : request.CountryOfIncomeSource.Trim();
+
+        if (request.PaymentMethod.HasValue)
+            bookkeeping.PaymentMethod = request.PaymentMethod;
+
+        if (request.Vendor != null)
+            bookkeeping.Vendor = string.IsNullOrWhiteSpace(request.Vendor) ? null : request.Vendor.Trim();
 
         if (request.NumberOfItems.HasValue)
             bookkeeping.NumberOfItems = request.NumberOfItems;
@@ -411,8 +429,11 @@ public class UpdateBookkeepingCommandHandler : IRequestHandler<UpdateBookkeeping
             TransactionDate = bookkeeping.TransactionDate,
             SourceOfIncome = bookkeeping.SourceOfIncome,
             CountryOfIncomeSource = bookkeeping.CountryOfIncomeSource,
+            PaymentMethod = bookkeeping.PaymentMethod?.ToString(),
+            Vendor = bookkeeping.Vendor,
             HasDeductibleItems = bookkeeping.HasDeductibleItems,
             IsReconciled = bookkeeping.IsReconciled,
+            BookkeepingEntryStatus = bookkeeping.BookkeepingEntryStatus.ToString(),
             IsFileUploaded = bookkeeping.IsFileUploaded,
             FileUrl = fileUrl,
             NumberOfItems = bookkeeping.NumberOfItems,

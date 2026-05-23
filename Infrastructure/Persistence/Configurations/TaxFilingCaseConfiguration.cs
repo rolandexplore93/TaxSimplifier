@@ -112,10 +112,19 @@ public class TaxFilingCaseConfiguration : IEntityTypeConfiguration<TaxFilingCase
         builder.HasIndex(x => new { x.UserId, x.TaxFilingStatus })
             .HasDatabaseName("IX_TaxFilingCases_UserId_TaxFilingStatus");
 
-        // Ignore navigation properties
-        builder.Ignore(x => x.Subscription);
+        // Navigation relationships
+        builder.HasOne(x => x.Subscription)
+            .WithMany()
+            .HasForeignKey(x => x.SubscriptionId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        builder.HasOne(x => x.FMTClass)
+            .WithMany()
+            .HasForeignKey(x => x.FMTClassId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        // Ignore navigations not mapped via EF (resolved through identity service)
         builder.Ignore(x => x.User);
-        builder.Ignore(x => x.FMTClass);
         builder.Ignore(x => x.AssignedExpert);
     }
 }

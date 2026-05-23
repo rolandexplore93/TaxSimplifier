@@ -9,7 +9,7 @@ public enum SubscriptionStatus
     Paused_FreeTrialExpired,
     Paused_PaymentDue,
     Paused_PlanUpgradeRequired,
-    Terminated_NoPaymentMade,
+    Terminated_NoInstallmentPaymentMade,
     Terminated_NoUpgradingPaymentMade,
     Terminated
 }

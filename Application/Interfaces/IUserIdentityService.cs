@@ -23,6 +23,7 @@ public interface IUserIdentityService
     
     // User queries
     Task<UserDto?> GetUserByIdAsync(Guid userId);
+    Task<Dictionary<Guid, UserDto>> GetUsersByIdsAsync(IEnumerable<Guid> userIds);
     //Task<UserDto?> GetUserByEmailAsync(string email);
     Task<IEnumerable<UserDto>> GetAllUsersAsync();
     

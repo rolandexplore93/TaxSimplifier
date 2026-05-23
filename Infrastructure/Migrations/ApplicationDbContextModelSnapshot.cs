@@ -242,6 +242,13 @@ namespace Infrastructure.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("BookkeepingEntryStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)")
+                        .HasDefaultValue("Draft");
+
                     b.Property<string>("BookkeepingType")
                         .IsRequired()
                         .HasMaxLength(20)
@@ -297,6 +304,10 @@ namespace Infrastructure.Migrations
                     b.Property<int?>("NumberOfItems")
                         .HasColumnType("int");
 
+                    b.Property<string>("PaymentMethod")
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
                     b.Property<string>("SourceOfIncome")
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
@@ -327,6 +338,10 @@ namespace Infrastructure.Migrations
 
                     b.Property<decimal?>("VATAmountNaira")
                         .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Vendor")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
 
                     b.HasKey("Id");
 
@@ -2311,6 +2326,25 @@ namespace Infrastructure.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("Domain.Entities.TaxFilingCase", b =>
+                {
+                    b.HasOne("Domain.Entities.FMTClass", "FMTClass")
+                        .WithMany()
+                        .HasForeignKey("FMTClassId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Domain.Entities.Subscription", "Subscription")
+                        .WithMany()
+                        .HasForeignKey("SubscriptionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("FMTClass");
+
+                    b.Navigation("Subscription");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRoleClaim<System.Guid>", b =>

@@ -115,6 +115,9 @@ public class BookkeepingResult
     public string? CountryOfIncomeSource { get; set; }
     public bool? HasDeductibleItems { get; set; }
     public bool? IsReconciled { get; set; }
+    public string? PaymentMethod { get; set; }
+    public string? Vendor { get; set; }
+    public string BookkeepingEntryStatus { get; set; } = "Draft";
     public bool IsFileUploaded { get; set; }
     public string? FileUrl { get; set; }
     public int? NumberOfItems { get; set; }

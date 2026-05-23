@@ -11,6 +11,7 @@ public static class UserMessages
     // Authorization
     public const string Forbidden = "You do not have permission to access this resource";
     public const string AccessDenied = "Access denied. You do not have permission to access this resource";
+    public const string ActionNotAllowed = "Sorry! You do not have permission to perform this action. Contact support if you believe this is an error.";
 
     // Not Found — Common Resources
     public const string NotFound = "Requested resource was not found";

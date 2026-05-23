@@ -35,7 +35,7 @@ public static class DisplayNameHelper
         SubscriptionStatus.Paused_FreeTrialExpired => "Free Trial Expired",
         SubscriptionStatus.Paused_PaymentDue => "Payment Due",
         SubscriptionStatus.Paused_PlanUpgradeRequired => "Plan Upgrade Required",
-        SubscriptionStatus.Terminated_NoPaymentMade => "Terminated - No Payment",
+        SubscriptionStatus.Terminated_NoInstallmentPaymentMade => "Terminated - No Installment Payment",
         SubscriptionStatus.Terminated_NoUpgradingPaymentMade => "Terminated - No Upgrade Payment",
         SubscriptionStatus.Terminated => "Terminated",
         _ => "Unknown"
