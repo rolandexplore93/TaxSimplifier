@@ -77,11 +77,7 @@ public class GetTaxReturnsSummaryQueryHandler : IRequestHandler<GetTaxReturnsSum
             var profileType = categoryGroup switch
             {
                 TaxCategoryName.PIT_Individuals => "Individual",
-                TaxCategoryName.PIT_Business => "Business",
-                TaxCategoryName.CIT_LLC => "LLC",
-                TaxCategoryName.CIT_PLC => "PLC",
-                TaxCategoryName.NGO_GTE => "NGO (Ltd by Guarantee)",
-                TaxCategoryName.NGO_IT => "NGO (Inc. Trustees)",
+                TaxCategoryName.PIT_Business or TaxCategoryName.CIT_LLC or TaxCategoryName.CIT_PLC or TaxCategoryName.NGO_GTE or TaxCategoryName.NGO_IT => "Business",
                 _ => "Unknown"
             };
 

@@ -115,7 +115,7 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
                 type = "image_url",
                 image_url = new
                 {
-                    url = $"data:image/jpeg;base64,{base64}",
+                    url = $"data:image/png;base64,{base64}",
                     detail = _settings.Detail
                 }
             });
@@ -126,10 +126,10 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
             model = _settings.Model,
             messages = new[]
             {
-                new { role = "system", content = (object)"You are a precise receipt data extraction assistant. Extract structured data from receipt images. Return ONLY valid JSON." },
+                new { role = "system", content = (object)"You are a strict receipt OCR assistant. Your ONLY job is to read and transcribe what is physically printed on the receipt image. You MUST NOT use any prior knowledge about brands, vendors, or their typical products. Every value you return must be directly visible and legible in the image. If something is not clearly readable, return null for that field. Return ONLY valid JSON." },
                 new { role = "user", content = (object)contentParts }
             },
-            max_tokens = 2000,
+            max_tokens = _settings.MaxTokens, // Receipts with many line items can produce large JSON responses
             temperature = 0.0
         };
 
@@ -237,68 +237,318 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
     private static string BuildPrompt()
     {
         return """
-            Extract all data from this receipt image with maximum precision and return as JSON with exactly these fields:
-            {
-              "category": "string or null - business category (e.g. Office Supplies, Meals, Transport, Utilities)",
-              "description": "string or null - brief description of the transaction",
-              "subtotalAmount": number or null - subtotal before tax/VAT,
-              "vatAmount": number or null - tax/VAT amount (may appear as TAX on the receipt),
-              "totalAmount": number or null - final total amount paid,
-              "currency": "string or null - 3-letter currency code (e.g. NGN, USD, GBP)",
-              "transactionDate": "string or null - date in ISO 8601 format (yyyy-MM-dd)",
-              "sourceOfIncome": null,
-              "paymentMethod": "string or null - one of: DebitCard, CreditCard, BankTransfer, Cash, POS, Other - infer from receipt if possible",
-              "vendor": "string or null - merchant or vendor name from the receipt",
-              "items": [{"itemName": "string", "amount": number}] or null - list of line items,
-              "numberOfItems": number or null - total number of items or null if not available
-            }
 
-            Rules:
-            - Distinguish between subtotal and total. The total includes tax/VAT.
-            - VAT may appear as TAX, GST, or similar on the receipt.
-            - Category MUST be inferred based on the merchant name, item names, or receipt context.
-              Examples: Supermarket → Groceries | Restaurant → Meals | Fuel station → Transport | Office-related items → Office Supplies
-            - If category cannot be reasonably inferred, return "Other" instead of null.
-            - paymentMethod: look for payment type on the receipt (e.g. CARD, VISA, CASH, POS, Transfer). Map to the closest enum value.
-              If card type is unclear, return "DebitCard". If not found, return null.
-            - vendor: extract the merchant/store/business name printed at the top of the receipt.
-            - If a field cannot be determined from the receipt, return null except for category. 
-            - Do NOT hallucinate numeric values.
-            - For items, extract individual line items with their amounts.
-            - Return ONLY the JSON object, no explanation.
+            Read this image STRICTLY as OCR.
+            You are a receipt OCR extractor.
+            Your ONLY job is to extract text that is physically visible on the receipt image.
+            NEVER use prior knowledge of brands, restaurants, stores, products, menus, currencies, countries, or common receipt formats.
+            
+            If text cannot be read directly from the image:
+            return null.
+            Unread text = null.
+            Partial text is allowed.
+            Do NOT complete missing words.
+
+            Do NOT guess vendor names.
+
+            Do NOT infer menu items.
+
+            Do NOT replace unread values with likely values.
+
+            Return ONLY JSON using exactly this schema:
+
+            {
+                "category": "string",
+                "description": "string or null",
+                "subtotalAmount": number or null,
+                "vatAmount": number or null,
+                "totalAmount": number or null,
+                "currency": "string or null",
+                "transactionDate": "string or null",
+                "sourceOfIncome": null,
+                "paymentMethod": "string or null",
+                "vendor": "string or null",
+                "items": [
+                {
+                    "itemName": "string",
+                    "amount": number
+                }
+                ] or null,
+                "numberOfItems": number or null
+            }
+            
+                        Rules:
+
+            1.
+            subtotalAmount:
+            Use subtotal before VAT/tax if visible.
+            If not visible return null.
+
+            2.
+            vatAmount:
+            Extract VAT, TAX, GST, Service Tax or equivalent only if explicitly printed.
+            Otherwise return null.
+
+            3.
+            totalAmount:
+            Use final amount paid only if visible.
+
+            4.
+            currency:
+            Determine ONLY from visible currency symbol or code.
+            £ -> GBP
+            $ -> USD
+            € -> EUR
+            ₦ -> NGN
+            If no visible symbol:
+            return null.
+
+            5.
+            transactionDate:
+            Convert visible receipt date to yyyy-MM-dd.
+            If unreadable:
+            return null.
+
+            6.
+            paymentMethod:
+            Read only printed payment information.
+
+            Allowed values:
+            DebitCard
+            CreditCard
+            BankTransfer
+            Cash
+            POS
+            Other
+
+            If not visible:
+            return null.
+
+            DO NOT default to DebitCard.
+
+            7.
+            vendor:
+            Must be physically printed merchant name.
+
+            Never infer.
+            Unread vendor = null.
+
+            8.
+            items:
+            Extract ONLY explicit line items.
+            Each item must exist as a visible receipt row.
+            Never invent items.
+            Never duplicate items.
+
+            If item text is unreadable, skip item.
+
+            If all items unreadable, return null.
+
+            9.
+            numberOfItems:
+            Equal count of extracted items.
+
+            If items is null, return null.
+
+            10.
+            category:
+            This is the ONLY inferred field.
+
+            Examples:
+            Restaurant -> Meals
+            Supermarket -> Groceries
+            Fuel station -> Transport
+            Office supplies -> Office Supplies
+
+            If uncertain:
+            return "Other".
+
+            11.
+            description:
+            Use visible receipt context only.
+
+            Examples:
+            "Restaurant receipt"
+            "Grocery purchase"
+            "Fuel purchase"
+            If unclear:
+            return null.
+
+            12.
+            If OCR confidence appears low:
+            Prefer null values over guessing.
+
+            NEVER hallucinate:
+            - vendor names
+            - brands
+            - currencies
+            - dates
+            - products
+            - payment methods
+            - totals
+
+            Return ONLY JSON.
+
+            No explanation.
+
             """;
     }
 
     private static string BuildStrictPrompt()
     {
         return """
-            IMPORTANT: Extract data from this receipt with maximum precision. This is a RETRY because the first extraction had validation issues.
-
-            Return JSON with exactly these fields:
+            Read this image STRICTLY as OCR.
+            You are a receipt OCR extractor.
+            Your ONLY job is to extract text that is physically visible on the receipt image.
+            NEVER use prior knowledge of brands, restaurants, stores, products, menus, currencies, countries, or common receipt formats.
+            
+            If text cannot be read directly from the image:
+            return null.
+            Unread text = null.
+            Partial text is allowed.
+            Do NOT complete missing words.
+            
+            Do NOT guess vendor names.
+            
+            Do NOT infer menu items.
+            
+            Do NOT replace unread values with likely values.
+            
+            Return ONLY JSON using exactly this schema:
+            
             {
-              "category": "string or null",
-              "description": "string or null",
-              "subtotalAmount": number or null,
-              "vatAmount": number or null,
-              "totalAmount": number or null - THIS MUST be the final amount paid and MUST be > 0,
-              "currency": "string or null - MUST be exactly 3 letters",
-              "transactionDate": "string or null - MUST be a valid date in yyyy-MM-dd format, not in the future",
-              "sourceOfIncome": null,
-              "paymentMethod": "string or null - one of: DebitCard, CreditCard, BankTransfer, Cash, POS, Other",
-              "vendor": "string or null - merchant or business name from the receipt",
-              "items": [{"itemName": "string", "amount": number}] or null,
-              "numberOfItems": number or null - total number of items or null if not available
+                "category": "string",
+                "description": "string or null",
+                "subtotalAmount": number or null,
+                "vatAmount": number or null,
+                "totalAmount": number or null,
+                "currency": "string or null",
+                "transactionDate": "string or null",
+                "sourceOfIncome": null,
+                "paymentMethod": "string or null",
+                "vendor": "string or null",
+                "items": [
+                {
+                    "itemName": "string",
+                    "amount": number
+                }
+                ] or null,
+                "numberOfItems": number or null
             }
-
-            STRICT RULES:
-            - totalAmount MUST be greater than 0. If you cannot read it, set to null.
-            - If subtotalAmount and vatAmount are both present: subtotalAmount + vatAmount must equal totalAmount.
-            - VAT/TAX must NOT exceed totalAmount.
-            - Date must be a real date, not in the future.
-            - Currency must be a valid 3-letter ISO code.
-            - paymentMethod MUST be one of the allowed values or null. Do NOT invent other values.
-            - If ANYTHING is uncertain, return null for that field. Do NOT guess.
-            - Return ONLY the JSON object.
+            
+                        Rules:
+            
+            1.
+            subtotalAmount:
+            Use subtotal before VAT/tax if visible.
+            If not visible return null.
+            
+            2.
+            vatAmount:
+            Extract VAT, TAX, GST, Service Tax or equivalent only if explicitly printed.
+            Otherwise return null.
+            
+            3.
+            totalAmount:
+            Use final amount paid only if visible.
+            
+            4.
+            currency:
+            Determine ONLY from visible currency symbol or code.
+            £ -> GBP
+            $ -> USD
+            € -> EUR
+            ₦ -> NGN
+            If no visible symbol:
+            return null.
+            
+            5.
+            transactionDate:
+            Convert visible receipt date to yyyy-MM-dd.
+            If unreadable:
+            return null.
+            
+            6.
+            paymentMethod:
+            Read only printed payment information.
+            
+            Allowed values:
+            DebitCard
+            CreditCard
+            BankTransfer
+            Cash
+            POS
+            Other
+            
+            If not visible:
+            return null.
+            
+            DO NOT default to DebitCard.
+            
+            7.
+            vendor:
+            Must be physically printed merchant name.
+            
+            Never infer.
+            Unread vendor = null.
+            
+            8.
+            items:
+            Extract ONLY explicit line items.
+            Each item must exist as a visible receipt row.
+            Never invent items.
+            Never duplicate items.
+            
+            If item text is unreadable, skip item.
+            
+            If all items unreadable, return null.
+            
+            9.
+            numberOfItems:
+            Equal count of extracted items.
+            
+            If items is null, return null.
+            
+            10.
+            category:
+            This is the ONLY inferred field.
+            
+            Examples:
+            Restaurant -> Meals
+            Supermarket -> Groceries
+            Fuel station -> Transport
+            Office supplies -> Office Supplies
+            
+            If uncertain:
+            return "Other".
+            
+            11.
+            description:
+            Use visible receipt context only.
+            
+            Examples:
+            "Restaurant receipt"
+            "Grocery purchase"
+            "Fuel purchase"
+            If unclear:
+            return null.
+            
+            12.
+            If OCR confidence appears low:
+            Prefer null values over guessing.
+            
+            NEVER hallucinate:
+            - vendor names
+            - brands
+            - currencies
+            - dates
+            - products
+            - payment methods
+            - totals
+            
+            Return ONLY JSON.
+            
+            No explanation.
             """;
     }
 }

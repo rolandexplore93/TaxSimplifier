@@ -38,20 +38,52 @@ public static class VATRemittanceMonthResolver
         return new List<VATRemittance> { target };
     }
 
-    public static List<VATRemittance> ResolveBundleMonths(
-        List<VATRemittance> allRemittances, DateTime today, int startMonth, int endMonth)
+    /// <summary>
+    /// Finds the first non-overdue, NotStarted month at or after <paramref name="fromMonth"/>.
+    /// Used by the pricing query to skip past already-paid months when computing the bundle start.
+    /// </summary>
+    public static int ResolveFirstAvailableBundleMonth(List<VATRemittance> allRemittances, DateTime today, int fromMonth)
     {
-        // startMonth sent by the client must exactly match the server-computed eligible start month.
-        int eligibleStart = ResolveTargetMonth(today);
-        if (startMonth != eligibleStart)
+        var first = allRemittances
+            .Where(r => r.VatMonth >= fromMonth
+                     && r.VATRemittanceStatus == VATRemittanceStatus.NotStarted
+                     && today <= r.FMTProcessingCutOff)
+            .OrderBy(r => r.VatMonth)
+            .FirstOrDefault();
+
+        // If nothing found, return a value > 12 so the caller can detect no bundle is possible
+        return first?.VatMonth ?? 13;
+    }
+
+    public static List<VATRemittance> ResolveBundleMonths(
+        List<VATRemittance> allRemittances, DateTime today, int startMonth, int endMonth, int? serverEligibleStart = null)
+    {
+        // startMonth must not be earlier than the server-computed eligible start (prevents back-dating).
+        // It may be LATER than eligibleStart if earlier months in the window were already paid.
+        int eligibleStart = serverEligibleStart ?? ResolveTargetMonth(today);
+        if (startMonth < eligibleStart)
             throw new DomainException(
-                $"Start month ({DateFmt.GetMonthName(startMonth)}) does not match the eligible start month ({DateFmt.GetMonthName(eligibleStart)})",
-                $"ResolveBundleMonths: startMonth {startMonth} != eligible {eligibleStart}",
+                $"Start month ({DateFmt.GetMonthName(startMonth)}) is earlier than the allowed start month ({DateFmt.GetMonthName(eligibleStart)})",
+                $"ResolveBundleMonths: startMonth {startMonth} < eligible {eligibleStart}",
+                ErrorCodes.InvalidOperation, StatusCodes.BadRequest);
+
+        // Every month between eligibleStart and startMonth-1 must already be filed (not NotStarted),
+        // so the caller is not skipping payable months.
+        var remittanceByMonth = allRemittances.ToDictionary(r => r.VatMonth);
+        var illegallySkipped = Enumerable.Range(eligibleStart, startMonth - eligibleStart)
+            .Where(m => remittanceByMonth.TryGetValue(m, out var r)
+                     && r.VATRemittanceStatus == VATRemittanceStatus.NotStarted
+                     && today <= r.FMTProcessingCutOff)
+            .ToList();
+
+        if (illegallySkipped.Count > 0)
+            throw new DomainException(
+                $"Month(s) {string.Join(", ", illegallySkipped.Select(m => DateFmt.GetMonthName(m)))} must be included in the bundle or paid separately first",
+                $"ResolveBundleMonths: caller skipped payable months: {string.Join(",", illegallySkipped)}",
                 ErrorCodes.InvalidOperation, StatusCodes.BadRequest);
 
         // Build the requested contiguous range and validate every month is NotStarted.
         var requestedRange = Enumerable.Range(startMonth, endMonth - startMonth + 1).ToList();
-        var remittanceByMonth = allRemittances.ToDictionary(r => r.VatMonth);
 
         var unavailable = requestedRange
             .Where(m => !remittanceByMonth.TryGetValue(m, out var r) || r.VATRemittanceStatus != VATRemittanceStatus.NotStarted)

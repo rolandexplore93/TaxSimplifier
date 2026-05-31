@@ -313,6 +313,14 @@ public class CreateBookkeepingCommandHandler : IRequestHandler<CreateBookkeeping
 
         await _bookkeepingRepository.CreateAsync(bookkeeping);
 
+        // Advance TaxFilingStatus to BookkeepingOngoing on the first bookkeeping entry.
+        if (taxFilingCase.TaxFilingStatus == TaxFilingStatus.NotStarted)
+        {
+            taxFilingCase.TaxFilingStatus = TaxFilingStatus.BookkeepingOngoing;
+            taxFilingCase.UpdatedAt = DateTime.UtcNow;
+            await _taxFilingCaseRepository.UpdateAsync(taxFilingCase);
+        }
+
         // Create bookkeeping items for Expense type
         var createdItems = new List<BookkeepingItemResult>();
         if (request.BookkeepingType == BookkeepingType.Expense && request.Items != null && request.Items.Count > 0)

@@ -201,7 +201,7 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
                     userMessage: $"Please provide your {prerequisite} before adding your TIN",
                     logMessage: $"UpdateTaxFilingProfileData: {prerequisite} not yet provided for TaxFilingCase {request.TaxFilingCaseId}",
                     errorCode: ErrorCodes.PrerequisiteNotMet,
-                    statusCode: StatusCodes.PreconditionFailed);
+                    statusCode: StatusCodes.BadRequest);
             }
 
             profileData!.TIN = request.TIN;

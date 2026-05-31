@@ -158,9 +158,15 @@ public class GetVATRemittancePricingQueryHandler : IRequestHandler<GetVATRemitta
     {
         try
         {
-            int startMonth = VATRemittanceMonthResolver.ResolveTargetMonth(today);
-            int endMonth   = 12; // pricing page shows the full eligible range up to December
-            var months = VATRemittanceMonthResolver.ResolveBundleMonths(allRemittances, today, startMonth, endMonth);
+            int eligibleMonth = VATRemittanceMonthResolver.ResolveTargetMonth(today);
+            // Advance past any already-paid or overdue months to find where the bundle can start
+            int startMonth = VATRemittanceMonthResolver.ResolveFirstAvailableBundleMonth(allRemittances, today, eligibleMonth);
+            int endMonth   = 12;
+
+            if (startMonth > endMonth)
+                return Ineligible(VATRemittancePaymentType.Bundle, "No upcoming months are available for a bundle plan");
+
+            var months = VATRemittanceMonthResolver.ResolveBundleMonths(allRemittances, today, startMonth, endMonth, eligibleMonth);
             return BuildResult(VATRemittancePaymentType.Bundle,
                 months.Select(r => VATRemittanceMonthResolver.ToMonthInfo(r, isOverdue: false)).ToList(),
                 pricePerMonth);

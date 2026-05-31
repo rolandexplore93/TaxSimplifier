@@ -179,7 +179,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         else if (subscription.PlanType == PlanType.FourInstallments && (subscription.SubscriptionStatus == SubscriptionStatus.Active || subscription.SubscriptionStatus == SubscriptionStatus.Paused_PaymentDue))
         {
             // Pay next installment
-            return await InitializePaymentForNextInstallment(subscription, email);
+            return await InitializePaymentForNextInstallment(subscription, email, request);
         }
         else if (subscription.PlanType == PlanType.PayOnce)
         {
@@ -253,7 +253,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         return await CreatePaymentSession(subscription.UserId, subscription.Id, email, request, subtotal, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
     }
 
-    private async Task<InitializePaymentResult> InitializePaymentForNextInstallment(Subscription subscription, string email)
+    private async Task<InitializePaymentResult> InitializePaymentForNextInstallment(Subscription subscription, string email, InitializeTaxPlanPaymentCommand request)
     {
 
         var billing = await _subscriptionBillingRepository.GetBySubscriptionIdAsync(subscription.Id);
@@ -293,16 +293,23 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         // Calculate per-installment amount
         var nextInstallmentAmount = DomainUtil.CalculateNextInstallmentAmount(billing.Price, billing.BalanceRemaining, subscription.PlanType);
 
-        // Get paid installment count to determine next installment number
-        var paidInstallmentCount = await _paymentSessionRepository.GetPaidInstallmentCountAsync(subscription.Id);
-        var installmentNumber = DomainUtil.GetInstallmentNumber(subscription.PlanType, paidInstallmentCount);
+        // Derive the next installment number from SubscriptionBilling.AmountPaid — the only
+        // value that is updated on actual fulfillment (webhook), not on session creation.
+        // Using PaymentSession rows (even filtered by status) is unreliable because:
+        //   - Multiple abandoned Initialized sessions can exist for the same installment
+        //   - A COUNT would over-count; a MAX would skip numbers if the user opens the
+        //     checkout page for installment N+1 before completing installment N.
+        // AmountPaid ÷ PerInstallmentAmount gives the exact count of fulfilled installments.
+        var perInstallmentAmount = DomainUtil.CalculateNextInstallmentAmount(billing.Price, billing.Price, subscription.PlanType);
+        var fulfilledCount = perInstallmentAmount > 0 ? (int)Math.Round(billing.AmountPaid / perInstallmentAmount) : 0;
+        var installmentNumber = DomainUtil.GetInstallmentNumber(subscription.PlanType, fulfilledCount);
 
         // Create payment session for next due billing
         return await CreatePaymentSession(subscription.UserId, subscription.Id, email, new InitializeTaxPlanPaymentCommand
         {
             PackageKey = fmtClass.TaxReturnsPackageKey,
             PlanType = subscription.PlanType,
-            CouponCode = null,
+            CouponCode = request.CouponCode,
             TaxYear = subscription.TaxYear
         }, nextInstallmentAmount, subscription.SubscriptionStatus, installmentNumber, fmtClass.Id);
     }

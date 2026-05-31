@@ -86,7 +86,13 @@ public class PaymentSessionConfiguration : IEntityTypeConfiguration<PaymentSessi
         builder.Property(x => x.PaymentStatus)
             .IsRequired()
             .HasConversion<string>()
-            .HasMaxLength(20);
+            .HasMaxLength(20)
+            // IsConcurrencyToken() mirrors the [ConcurrencyCheck] attribute on the entity and
+            // ensures EF Core includes PaymentStatus in the WHERE clause of every UPDATE:
+            //   UPDATE PaymentSessions SET ... WHERE Id = @id AND PaymentStatus = @original
+            // This is the Fluent API counterpart required so the EF model snapshot is consistent
+            // and the migration correctly records the concurrency token configuration.
+            .IsConcurrencyToken();
 
         builder.Property(x => x.ErrorCode)
             .HasMaxLength(50);

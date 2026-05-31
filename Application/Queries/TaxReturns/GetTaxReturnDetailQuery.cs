@@ -355,7 +355,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: $"Please complete your tax profile before viewing tax return details. Start by providing your {firstStep}.",
                 logMessage: "GetTaxReturnDetail: Profile data not found",
                 errorCode: ErrorCodes.PrerequisiteNotMet,
-                statusCode: StatusCodes.PreconditionFailed);
+                statusCode: StatusCodes.BadRequest);
         }
         if (isIndividual && string.IsNullOrWhiteSpace(profileData.NIN))
         {
@@ -363,7 +363,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "NIN is required for tax filing. Please provide your NIN.",
                 logMessage: "GetTaxReturnDetail: NIN not provided",
                 errorCode: ErrorCodes.PrerequisiteNotMet,
-                statusCode: StatusCodes.PreconditionFailed);
+                statusCode: StatusCodes.BadRequest);
         }
         if (!isIndividual && string.IsNullOrWhiteSpace(profileData.CACRegistrationNo))
         {
@@ -371,7 +371,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "CAC Registration Number is required for business tax filing. Please provide your CAC Registration Number.",
                 logMessage: "GetTaxReturnDetail: CAC Registration Number not provided",
                 errorCode: ErrorCodes.PrerequisiteNotMet,
-                statusCode: StatusCodes.PreconditionFailed);
+                statusCode: StatusCodes.BadRequest);
         }
         if (string.IsNullOrWhiteSpace(profileData.TIN))
         {
@@ -379,7 +379,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "TIN is required for tax filing. Please provide your TIN.",
                 logMessage: "GetTaxReturnDetail: TIN not provided",
                 errorCode: ErrorCodes.PrerequisiteNotMet,
-                statusCode: StatusCodes.PreconditionFailed);
+                statusCode: StatusCodes.BadRequest);
         }
         if (string.IsNullOrWhiteSpace(profileData.Address))
         {
@@ -387,7 +387,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 userMessage: "Address is required to determine if to file your tax at state or federal level. Please provide your address below.",
                 logMessage: "GetTaxReturnDetail: Address not provided",
                 errorCode: ErrorCodes.PrerequisiteNotMet,
-                statusCode: StatusCodes.PreconditionFailed);
+                statusCode: StatusCodes.BadRequest);
         }
     }
 }

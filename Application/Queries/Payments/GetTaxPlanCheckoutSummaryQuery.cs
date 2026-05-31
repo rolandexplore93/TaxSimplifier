@@ -23,7 +23,7 @@ public class GetTaxPlanCheckoutSummaryQuery : IRequest<TaxPlanCheckoutSummaryRes
     public TaxReturnsPackageKey? PackageKey { get; set; }
 
     /// <summary>
-    /// Required for new activation (with PackageKey) and upgrade (with SubscriptionId + IsNextInstallment = false).
+    /// For new tax plan activation (PlanType with PackageKey). For upgrade (PlanType with SubscriptionId + IsNextInstallment = false).
     /// </summary>
     public PlanType? PlanType { get; set; }
 

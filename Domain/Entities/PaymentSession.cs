@@ -1,4 +1,5 @@
 using Domain.Enums;
+using System.ComponentModel.DataAnnotations;
 
 namespace Domain.Entities;
 
@@ -100,8 +101,16 @@ public class PaymentSession : BaseEntity<Guid>
     public decimal FinalAmount { get; set; }
 
     /// <summary>
-    /// Current status of the payment
+    /// Current status of the payment.
+    /// 
+    /// [ConcurrencyCheck] tells EF Core to include this column in the WHERE clause of
+    /// every UPDATE statement: UPDATE ... WHERE Id = @id AND PaymentStatus = @originalStatus.
+    /// If two webhook requests race, the second request's UPDATE matches zero rows because
+    /// the first already changed the status, causing EF to throw DbUpdateConcurrencyException.
+    /// This replaces the raw SQL atomic update in TryMarkAsSuccessfulAsync with a
+    /// fully EF-native, change-tracker-aware approach that eliminates stale entity overwrites.
     /// </summary>
+    [ConcurrencyCheck]
     public PaymentStatus PaymentStatus { get; set; } = PaymentStatus.Initialized;
 
     /// <summary>

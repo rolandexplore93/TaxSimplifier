@@ -104,12 +104,6 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             if (paymentSession == null)
             {
                 paymentSession = await _paymentSessionRepository.GetByProviderReferenceAsync(paymentReference);
-                //if (paymentSession != null)
-                //{
-                //    return false;
-                //}
-
-                //return true;
             }
 
             if (paymentSession == null)
@@ -145,11 +139,9 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                 return true;
             }
 
-            // ATOMIC IDEMPOTENCY CHECK: Try to mark as successful atomically
+            // ATOMIC IDEMPOTENCY CHECK using EF's concurrency token pattern: Try to mark as successful atomically
             // This prevents race conditions when Paystack sends multiple webhook retries simultaneously
-            var wasUpdated = await _paymentSessionRepository.TryMarkAsSuccessfulAsync(
-                paymentSession.Id,
-                providerTransactionId);
+            var wasUpdated = await _paymentSessionRepository.TryMarkAsSuccessfulAsync(paymentSession.Id, providerTransactionId);
 
             if (!wasUpdated)
             {
@@ -159,14 +151,6 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
             }
 
             _logger.LogInfo("User {UserId}: PaymentSession {PaymentReference} marked as successful. Processing fulfillment...", paymentSession.UserId, paymentSession.PaymentReference);
-            // Re-fetch the payment session to get updated values
-            paymentSession = await _paymentSessionRepository.GetByIdAsync(paymentSession.Id);
-            if (paymentSession == null)
-            {
-                _logger.LogWarning("User {UserId}: Failed to re-fetch PaymentSession {PaymentReference} after atomic update", paymentSession.UserId, paymentSession.PaymentReference);
-                return false;
-            }
-
             var transaction = new Transaction
             {
                 Id = UUID.CreateVersion7(),

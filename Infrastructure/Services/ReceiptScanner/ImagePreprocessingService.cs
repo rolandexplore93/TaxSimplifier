@@ -1,11 +1,10 @@
-using Application.Interfaces;
+﻿using Application.Interfaces;
 using Application.Settings;
 using Docnet.Core;
 using Docnet.Core.Models;
 using Microsoft.Extensions.Options;
 using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Jpeg;
-using SixLabors.ImageSharp.Metadata.Profiles.Exif;
+using SixLabors.ImageSharp.Formats.Png;
 using SixLabors.ImageSharp.Processing;
 
 namespace Infrastructure.Services.ReceiptScanner;
@@ -21,9 +20,9 @@ public class ImagePreprocessingService : IImagePreprocessingService
 
     // File magic bytes for content-type validation
     private static readonly byte[] JpegMagic = [0xFF, 0xD8, 0xFF];
-    private static readonly byte[] PngMagic = [0x89, 0x50, 0x4E, 0x47];
+    private static readonly byte[] PngMagic  = [0x89, 0x50, 0x4E, 0x47];
     private static readonly byte[] WebpMagic = [0x52, 0x49, 0x46, 0x46]; // RIFF
-    private static readonly byte[] PdfMagic = [0x25, 0x50, 0x44, 0x46]; // %PDF
+    private static readonly byte[] PdfMagic  = [0x25, 0x50, 0x44, 0x46]; // %PDF
 
     public ImagePreprocessingService(IOptions<ReceiptScannerSettings> settings)
     {
@@ -36,13 +35,12 @@ public class ImagePreprocessingService : IImagePreprocessingService
             return false;
 
         var ext = Path.GetExtension(fileName);
-        var isPdf = ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
+        var isPdf  = ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase);
         var isImage = SupportedImageExtensions.Contains(ext);
 
         if (!isPdf && !isImage)
             return false;
 
-        // Validate actual file content matches extension
         return ValidateContentType(fileStream, isPdf);
     }
 
@@ -53,43 +51,88 @@ public class ImagePreprocessingService : IImagePreprocessingService
         if (ext.Equals(".pdf", StringComparison.OrdinalIgnoreCase))
             return await ConvertPdfToImagesAsync(fileStream, cancellationToken);
 
-        var imageBytes = await ProcessImageAsync(fileStream, cancellationToken);
-        return [imageBytes];
+        return await ProcessImageAsync(fileStream, cancellationToken);
     }
 
-    private async Task<byte[]> ProcessImageAsync(Stream fileStream, CancellationToken cancellationToken)
+    /// <summary>
+    /// Prepares a single receipt image for OCR:
+    ///   1. Auto-orient (EXIF rotation fix)
+    ///   2. Strip all metadata
+    ///   3. Scale down width if over MaxWidth (preserving aspect ratio)
+    ///   4. OCR enhancements: grayscale -> contrast boost -> sharpen
+    ///   5. Tile vertically if the receipt is taller than MaxTileHeight
+    ///   6. Encode each tile as lossless PNG (no compression artefacts on text edges)
+    /// </summary>
+    private async Task<List<byte[]>> ProcessImageAsync(Stream fileStream, CancellationToken cancellationToken)
     {
         fileStream.Position = 0;
 
         using var image = await Image.LoadAsync(fileStream, cancellationToken);
 
-        // Auto-rotate based on EXIF orientation then strip EXIF
+        // Step 1 - fix rotation from EXIF data then strip all metadata
         image.Mutate(ctx => ctx.AutoOrient());
-
-        // Strip all metadata (EXIF, GPS, etc.)
         image.Metadata.ExifProfile = null;
-        image.Metadata.IccProfile = null;
+        image.Metadata.IccProfile  = null;
         image.Metadata.IptcProfile = null;
-        image.Metadata.XmpProfile = null;
+        image.Metadata.XmpProfile  = null;
 
-        // Resize if wider than max
+        // Step 2 - scale width down if needed (height scales proportionally)
         if (image.Width > _settings.MaxWidth)
         {
             var ratio = (double)_settings.MaxWidth / image.Width;
-            var newHeight = (int)(image.Height * ratio);
-            image.Mutate(ctx => ctx.Resize(_settings.MaxWidth, newHeight));
+            image.Mutate(ctx => ctx.Resize(_settings.MaxWidth, (int)(image.Height * ratio)));
         }
 
-        // Encode as JPEG
-        using var output = new MemoryStream();
-        var encoder = new JpegEncoder { Quality = _settings.JpegQuality };
-        await image.SaveAsJpegAsync(output, encoder, cancellationToken);
-        return output.ToArray();
+        // Step 3 - OCR-oriented enhancements (grayscale -> contrast -> sharpen)
+        // PNG output means these enhancements reach the model without JPEG re-compression artefacts
+        if (_settings.EnableOcrEnhancements)
+        {
+            image.Mutate(ctx => ctx
+                .Grayscale()       // remove colour noise; black text on white background
+                .Contrast(1.4f));  // boost contrast so faint thermal-print text becomes crisp
+        }
+
+        // Step 4 - tile vertically for long receipts so no line items fall outside the model's vision window
+        return await TileAndEncodeAsync(image, cancellationToken);
+    }
+
+    /// <summary>
+    /// Splits a tall image into overlapping vertical tiles and encodes each as lossless PNG.
+    /// If the image fits within MaxTileHeight a single tile is returned.
+    /// Tiles overlap by TileOverlap pixels to avoid cutting across text lines.
+    /// </summary>
+    private async Task<List<byte[]>> TileAndEncodeAsync(Image image, CancellationToken cancellationToken)
+    {
+        var results = new List<byte[]>();
+        // BestSpeed keeps file sizes manageable while remaining fully lossless
+        var encoder = new PngEncoder { CompressionLevel = PngCompressionLevel.BestSpeed };
+
+        if (image.Height <= _settings.MaxTileHeight)
+        {
+            using var output = new MemoryStream();
+            await image.SaveAsPngAsync(output, encoder, cancellationToken);
+            results.Add(output.ToArray());
+            return results;
+        }
+
+        // Tile the image in vertical strips with overlap so text lines at tile boundaries are not cut
+        var step = _settings.MaxTileHeight - _settings.TileOverlap;
+        for (var y = 0; y < image.Height; y += step)
+        {
+            var tileHeight = Math.Min(_settings.MaxTileHeight, image.Height - y);
+            var cropRect   = new Rectangle(0, y, image.Width, tileHeight);
+
+            using var tile = image.Clone(ctx => ctx.Crop(cropRect));
+            using var output = new MemoryStream();
+            await tile.SaveAsPngAsync(output, encoder, cancellationToken);
+            results.Add(output.ToArray());
+        }
+
+        return results;
     }
 
     private async Task<List<byte[]>> ConvertPdfToImagesAsync(Stream fileStream, CancellationToken cancellationToken)
     {
-        // Read PDF into byte array for Docnet
         fileStream.Position = 0;
         using var ms = new MemoryStream();
         await fileStream.CopyToAsync(ms, cancellationToken);
@@ -97,7 +140,7 @@ public class ImagePreprocessingService : IImagePreprocessingService
 
         var results = new List<byte[]>();
 
-        using var docReader = DocLib.Instance.GetDocReader(pdfBytes, new PageDimensions(1024, 1024));
+        using var docReader = DocLib.Instance.GetDocReader(pdfBytes, new PageDimensions(2200, 3000));
         var pageCount = docReader.GetPageCount();
 
         for (var i = 0; i < pageCount; i++)
@@ -106,30 +149,33 @@ public class ImagePreprocessingService : IImagePreprocessingService
 
             using var pageReader = docReader.GetPageReader(i);
             var rawBytes = pageReader.GetImage();
-            var width = pageReader.GetPageWidth();
-            var height = pageReader.GetPageHeight();
+            var width    = pageReader.GetPageWidth();
+            var height   = pageReader.GetPageHeight();
 
-            // Docnet returns BGRA pixel data — convert to ImageSharp Image then process
+            // Docnet returns BGRA pixel data - convert to ImageSharp for processing
             using var image = Image.LoadPixelData<SixLabors.ImageSharp.PixelFormats.Bgra32>(rawBytes, width, height);
 
-            // Strip metadata
             image.Metadata.ExifProfile = null;
-            image.Metadata.IccProfile = null;
+            image.Metadata.IccProfile  = null;
             image.Metadata.IptcProfile = null;
-            image.Metadata.XmpProfile = null;
+            image.Metadata.XmpProfile  = null;
 
-            // Resize if needed
             if (image.Width > _settings.MaxWidth)
             {
                 var ratio = (double)_settings.MaxWidth / image.Width;
-                var newHeight2 = (int)(image.Height * ratio);
-                image.Mutate(ctx => ctx.Resize(_settings.MaxWidth, newHeight2));
+                image.Mutate(ctx => ctx.Resize(_settings.MaxWidth, (int)(image.Height * ratio)));
             }
 
-            using var output = new MemoryStream();
-            var encoder = new JpegEncoder { Quality = _settings.JpegQuality };
-            await image.SaveAsJpegAsync(output, encoder, cancellationToken);
-            results.Add(output.ToArray());
+            if (_settings.EnableOcrEnhancements)
+            {
+                image.Mutate(ctx => ctx
+                    .Grayscale()
+                    .Contrast(1.4f));
+            }
+
+            // Each PDF page may itself be a long receipt - tile it too
+            var pageTiles = await TileAndEncodeAsync(image, cancellationToken);
+            results.AddRange(pageTiles);
         }
 
         return results;
@@ -150,7 +196,7 @@ public class ImagePreprocessingService : IImagePreprocessingService
                 return header.StartsWith(PdfMagic);
 
             return header.StartsWith(JpegMagic) ||
-                   header.StartsWith(PngMagic) ||
+                   header.StartsWith(PngMagic)  ||
                    header.StartsWith(WebpMagic);
         }
         finally

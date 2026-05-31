@@ -102,7 +102,7 @@ public class PaystackService : IPaymentProviderService
             var response = await _httpClient.GetAsync($"/transaction/verify/{reference}");
             var responseContent = await response.Content.ReadAsStringAsync();
 
-            _logger.LogInfo("Paystack verification response: {Response}", responseContent);
+            //_logger.LogInfo("Paystack verification response: {Response}", responseContent);
 
             if (!response.IsSuccessStatusCode)
             {

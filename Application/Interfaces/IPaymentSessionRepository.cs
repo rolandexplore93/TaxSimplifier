@@ -8,7 +8,7 @@ public interface IPaymentSessionRepository : IRepositoryCrud<PaymentSession, Gui
     Task<PaymentSession?> GetByProviderReferenceAsync(string providerReference);
     Task<IEnumerable<PaymentSession>> GetUserPaymentSessionsAsync(Guid userId);
     Task<PaymentSession?> GetPendingByServiceIntentIdAsync(Guid serviceIntentId);
-    Task<int> GetPaidInstallmentCountAsync(Guid subscriptionId);
+    //Task<int> GetPaidInstallmentCountAsync(Guid subscriptionId);
 
     /// <summary>
     /// Atomically marks a payment session as successful ONLY if it's not already successful.

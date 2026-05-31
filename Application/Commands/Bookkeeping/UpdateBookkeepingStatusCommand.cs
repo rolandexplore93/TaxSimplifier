@@ -151,9 +151,8 @@ public class UpdateBookkeepingStatusCommandHandler : IRequestHandler<UpdateBookk
             {
                 var missingIds = string.Join(", ", missingReceipt.Select(r => r.Id));
                 throw new DomainException(
-                    userMessage: $"You can only submit entries that have a receipt uploaded. " +
-                                 $"The following entries are missing a receipt: {missingIds}. " +
-                                 $"Please upload a receipt for each entry before submitting or submit only entries that have receipt.",
+                    userMessage: $"You can only submit entries with a receipt for tax expert review. Please upload a receipt for each entry and submit again." +
+                                 $"The following entries are missing a receipt: {missingIds}.",
                     logMessage: $"UpdateBookkeepingStatus: TP {userId} attempted to submit entries without receipts: [{missingIds}]",
                     errorCode: ErrorCodes.PrerequisiteNotMet,
                     statusCode: StatusCodes.BadRequest);
@@ -180,9 +179,8 @@ public class UpdateBookkeepingStatusCommandHandler : IRequestHandler<UpdateBookk
                 {
                     var missingIds = string.Join(", ", missingReceipt.Select(r => r.Id));
                     throw new DomainException(
-                        userMessage: $"You can only submit entries that have a receipt uploaded. " +
-                                     $"The following entries are missing a receipt: {missingIds}. " +
-                                     $"Please upload a receipt for each entry before submitting or submit only entries that have receipt..",
+                        userMessage: $"You can only submit entries with a receipt for tax expert review. Please upload a receipt for each entry and submit again." +
+                                     $"The following entries are missing a receipt: {missingIds}.",
                         logMessage: $"UpdateBookkeepingStatus: User {userId} attempted to submit entries without receipts: [{missingIds}]",
                         errorCode: ErrorCodes.PrerequisiteNotMet,
                         statusCode: StatusCodes.BadRequest);
