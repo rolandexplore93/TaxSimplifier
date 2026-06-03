@@ -57,7 +57,20 @@ public class WithdrawalResultDto
 {
     public bool Success { get; set; }
     public string Message { get; set; } = string.Empty;
-    public Guid? WithdrawalId { get; set; }
-    public string? ReferenceNumber { get; set; }
-    public decimal? NewAvailableBalance { get; set; }
+    //public Guid? WithdrawalId { get; set; }
+    //public string? ReferenceNumber { get; set; }
+    //public decimal? NewAvailableBalance { get; set; }
+}
+
+public class WithdrawalHistoryItemDto
+{
+    public Guid Id { get; set; }
+    public string? Reference { get; set; }
+    public decimal Amount { get; set; }
+    public string Bank { get; set; } = string.Empty;
+    public string AccountName { get; set; } = string.Empty;
+    public string AccountNumber { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTime DateRequested { get; set; }
+    public DateTime? DatePaid { get; set; }
 }

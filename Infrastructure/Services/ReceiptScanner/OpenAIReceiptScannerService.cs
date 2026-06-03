@@ -102,14 +102,30 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
     {
         var prompt = isRetry ? BuildStrictPrompt() : BuildPrompt();
 
+        // When a tall receipt is split into multiple overlapping vertical tiles, the model must be told
+        // explicitly that these images are slices of ONE receipt (ordered top-to-bottom, overlapping),
+        // otherwise it treats them as separate receipts and drops/duplicates line items.
+        if (imageBytesList.Count > 1)
+            prompt = BuildMultiTilePreamble(imageBytesList.Count) + prompt;
+
         var contentParts = new List<object>
         {
             new { type = "text", text = prompt }
         };
 
-        foreach (var imageBytes in imageBytesList)
+        for (var i = 0; i < imageBytesList.Count; i++)
         {
-            var base64 = Convert.ToBase64String(imageBytes);
+            // Label each tile so the model knows the order and that they are sections of one receipt
+            if (imageBytesList.Count > 1)
+            {
+                contentParts.Add(new
+                {
+                    type = "text",
+                    text = $"--- Receipt section {i + 1} of {imageBytesList.Count} (top-to-bottom, overlaps with adjacent sections) ---"
+                });
+            }
+
+            var base64 = Convert.ToBase64String(imageBytesList[i]);
             contentParts.Add(new
             {
                 type = "image_url",
@@ -232,6 +248,27 @@ public class OpenAIReceiptScannerService : IReceiptScannerService
         }) ?? new ScannedReceiptResult();
 
         return (result, tokensUsed);
+    }
+
+    private static string BuildMultiTilePreamble(int tileCount)
+    {
+        return $"""
+            IMPORTANT — MULTI-SECTION RECEIPT:
+            The following {tileCount} images are NOT separate receipts.
+            They are overlapping vertical sections of ONE single tall receipt, provided in order from TOP to BOTTOM.
+            Consecutive sections OVERLAP, so the same lines may appear at the bottom of one section and the top of the next.
+
+            You MUST:
+            - Treat all {tileCount} sections as ONE receipt and return a SINGLE JSON object.
+            - Read line items across ALL sections, in top-to-bottom order.
+            - Merge the overlap: if an identical line item (same name AND same amount AND same position) appears in the bottom of one section and the top of the next, count it only ONCE.
+            - Do NOT drop a legitimate item just because a visually similar item exists — only deduplicate TRUE overlap repeats.
+            - Take vendor, totals, VAT, date and payment method from wherever they are printed (usually header at the top and totals at the bottom).
+            - numberOfItems MUST equal the final merged item count.
+
+            ===== EXTRACTION RULES BELOW =====
+
+            """;
     }
 
     private static string BuildPrompt()

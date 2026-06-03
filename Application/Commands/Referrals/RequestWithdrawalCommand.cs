@@ -141,11 +141,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
         }
 
         // Find or create bank account
-        var bankAccount = await _bankAccountRepository.FindExistingAccountAsync(
-            request.UserId, 
-            request.AccountNumber, 
-            request.BankName);
-
+        var bankAccount = await _bankAccountRepository.FindExistingAccountAsync(request.UserId, request.AccountNumber, request.BankName);
         if (bankAccount == null)
         {
             bankAccount = new BankAccount
@@ -160,8 +156,7 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
                 CreatedAt = DateTime.UtcNow
             };
             await _bankAccountRepository.CreateAsync(bankAccount);
-            _logger.LogInfo("Created new bank account for user {UserId}: {BankName} - {AccountNumber}", 
-                request.UserId, request.BankName, request.AccountNumber);
+            _logger.LogInfo("Created new bank account for user {UserId}: {BankName} - {AccountNumber}", request.UserId, request.BankName, request.AccountNumber);
         }
         else
         {
@@ -205,16 +200,15 @@ public class RequestWithdrawalCommandHandler : IRequestHandler<RequestWithdrawal
             $"Withdrawal requested: {request.Amount:N2} NGN to {request.BankName} - {request.AccountNumber}, Ref: {referenceNumber}",
             AuditSeverity.Information);
 
-        _logger.LogInfo("Withdrawal request created for user {UserId}: {Amount} NGN, Ref: {Reference}",
-            request.UserId, request.Amount, referenceNumber);
+        _logger.LogInfo("Withdrawal request created for user {UserId}: {Amount} NGN, Ref: {Reference}", request.UserId, request.Amount, referenceNumber);
 
         return new WithdrawalResultDto
         {
             Success = true,
-            Message = "Withdrawal request submitted successfully. It will be processed within 24-48 hours.",
-            WithdrawalId = withdrawal.Id,
-            ReferenceNumber = referenceNumber,
-            NewAvailableBalance = referralAccount.AvailableBalance
+            Message = "Withdrawal request submitted successfully. It will be processed within 12-48 hours.",
+            //WithdrawalId = withdrawal.Id,
+            //ReferenceNumber = referenceNumber,
+            //NewAvailableBalance = referralAccount.AvailableBalance
         };
     }
 }

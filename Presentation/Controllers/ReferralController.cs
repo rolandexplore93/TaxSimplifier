@@ -55,12 +55,25 @@ public class ReferralController : ControllerBase
     /// - Bank account details are saved automatically
     /// </remarks>
     [HttpPost("withdraw")]
-    public async Task<ActionResult<BaseResponse<WithdrawalResultDto>>> RequestWithdrawal([FromBody] RequestWithdrawalCommand command)
+    public async Task<ActionResult<BaseResponse<object>>> RequestWithdrawal([FromBody] RequestWithdrawalCommand command)
     {
         var userId = GetCurrentUserId();
         command.UserId = userId;
         var result = await _mediator.Send(command);
-        return Ok(new BaseResponse<WithdrawalResultDto>(result.Success, result.Message, result));
+        return Ok(new BaseResponse<object>(result.Success, result.Message, null));
+    }
+
+    /// <summary>
+    /// Get the current user's withdrawal history
+    /// </summary>
+    /// <remarks>
+    [HttpGet("withdrawals")]
+    public async Task<ActionResult<BaseResponse<IReadOnlyList<WithdrawalHistoryItemDto>>>> GetWithdrawals()
+    {
+        var userId = GetCurrentUserId();
+        var query = new GetWithdrawalHistoryQuery { UserId = userId };
+        var result = await _mediator.Send(query);
+        return Ok(new BaseResponse<IReadOnlyList<WithdrawalHistoryItemDto>>(true, "Withdrawal history retrieved successfully", result));
     }
 
     /*
