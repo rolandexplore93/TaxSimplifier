@@ -86,4 +86,24 @@ public class UserController : ControllerBase
         await _mediator.Send(command);
         return Ok(new BaseResponse<object>(true, "User deactivated successfully", null));
     }
+
+    /// <summary>
+    /// For TPN to create TPC accounts.
+    /// </summary>
+    [HttpPost("tpc/clients")]
+    public async Task<ActionResult<BaseResponse<CreateTpcResult>>> CreateTpcClients([FromBody] CreateTaxPractitionerClientCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(new BaseResponse<CreateTpcResult>(true, result.Summary, result));
+    }
+
+    /// <summary>
+    /// TPN to send (or resend) invitation emails to TPC clients.
+    /// </summary>
+    [HttpPost("tpc/clients/invite")]
+    public async Task<ActionResult<BaseResponse<SendTpcInvitationResult>>> SendTpcInvitations([FromBody] SendTpcInvitationCommand command)
+    {
+        var result = await _mediator.Send(command);
+        return Ok(new BaseResponse<SendTpcInvitationResult>(true, result.Summary, result));
+    }
 }

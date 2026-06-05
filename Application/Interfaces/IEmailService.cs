@@ -8,4 +8,6 @@ public interface IEmailService
     Task<bool> SendWelcomeEmailAsync(string toEmail, string firstName);
     Task<bool> SendTwoFactorCodeAsync(string toEmail, string firstName, string code);
     Task<bool> SendEmailAsync(string toEmail, string subject, string htmlContent);
+    Task<bool> SendTPCInviteEmailAsync(string toEmail, string clientName, string taxPractitionerName, string formattedClientId, string token);
+
 }

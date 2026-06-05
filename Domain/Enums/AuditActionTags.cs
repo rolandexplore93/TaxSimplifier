@@ -22,6 +22,8 @@ public static class AuditActionTags
     public const string USER_DEACTIVATED = "USER_DEACTIVATED";
     public const string ROLE_ASSIGNED = "ROLE_ASSIGNED";
     public const string ROLE_REMOVED = "ROLE_REMOVED";
+    public const string TPC_CLIENTS_CREATED = "TPC_CLIENTS_CREATED";
+    public const string TPC_INVITATION_SENT = "TPC_INVITATION_SENT";
 
     // Two-Factor Authentication
     public const string TWO_FA_ENABLED = "TWO_FA_ENABLED";

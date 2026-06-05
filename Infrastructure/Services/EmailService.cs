@@ -89,13 +89,30 @@ public class EmailService : IEmailService
         return await SendEmailAsync(toEmail, _emailSettings.Templates.TwoFactorSubject, htmlContent);
     }
 
+    public async Task<bool> SendTPCInviteEmailAsync(string toEmail, string clientName, string taxPractitionerName, string formattedClientId, string token)
+    {
+        var activationLink = $"{_appSettings.BaseFrontendUrl}/auth/confirm-email?altToks={Uri.EscapeDataString(formattedClientId)}&token={Uri.EscapeDataString(token)}";
+        var replacements = new Dictionary<string, string>
+        {
+            { "LogoUrl", _emailSettings.Templates.LogoUrl },
+            { "BaseImageUrl", _emailSettings.Templates.BaseImageUrl },
+            { "ClientName", clientName },
+            { "TaxPractitionerName", taxPractitionerName },
+            { "ActivationLink", activationLink }
+        };
+        var htmlContent = await _templateService.RenderTemplateAsync("SendTPCInviteEmail", replacements);
+        return await SendEmailAsync(toEmail, _emailSettings.Templates.TPCInviteSubject, htmlContent);
+    }
+
     public async Task<bool> SendEmailAsync(string toEmail, string subject, string htmlContent)
     {
         if (!_emailSettings.EnableEmailSending)
         {
             _logger.LogWarning("Email sending is disabled. Email to {Email} not sent: {Subject}", toEmail, subject);
-            return true;
+            return false;
         }
         return await _provider.SendEmailAsync(toEmail, subject, htmlContent);
     }
+
+
 }

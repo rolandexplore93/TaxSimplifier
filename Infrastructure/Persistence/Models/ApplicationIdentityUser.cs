@@ -26,4 +26,5 @@ public class ApplicationIdentityUser : IdentityUser<Guid>
     public Guid? ReferredBy { get; set; }
     public string? ReferralCode { get; set; }
     public DateTime? LastLoginAt { get; set; }
+    public Guid? CreatedBy { get; set; }
 }

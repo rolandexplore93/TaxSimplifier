@@ -9,5 +9,7 @@ public enum UserRole
     TaxPayer = 5,
     TaxExpertLead = 6,
     TaxExpert = 7,
-    CRO = 8
+    CRO = 8,
+    TaxPractitioner = 9,
+    TaxPractitionerClient = 10
 }

@@ -57,7 +57,7 @@ public class LoginCommandHandler : IRequestHandler<LoginCommand, LoginResult>
 {
     private static readonly HashSet<string> AllowedRoles = new(StringComparer.OrdinalIgnoreCase)
     {
-        "TaxPayer",  "TaxExpertLead", "TaxExpert",  "Sales", "CRO"
+        "TaxPayer",  "TaxExpertLead", "TaxExpert",  "Sales", "CRO", "TaxPractitioner", "TaxPractitionerClient"
     };
 
     private readonly IUserIdentityService _userIdentityService;

@@ -25,6 +25,7 @@ public static class UserMessages
     public const string CouponCodeNotFound = "Coupon code not found";
     public const string PaymentSessionNotFound = "Payment session not found";
     public const string UserNotFound = "User account not found";
+    public const string TpnNotFound = "Tax Expert/Practitioner account not found";
     public const string FileNotFound = "File not found";
     public const string ExchangeRateNotFound = "Exchange rate not found";
 

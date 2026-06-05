@@ -70,7 +70,8 @@ public class CreateUserCommandValidator : AbstractValidator<CreateUserCommand>
         UserRole.CRO,
         UserRole.Sales,
         UserRole.TaxExpert,
-        UserRole.TaxExpertLead
+        UserRole.TaxExpertLead,
+        UserRole.TaxPractitioner,
     };
 
     public CreateUserCommandValidator()
@@ -158,7 +159,8 @@ public class CreateUserCommandHandler : IRequestHandler<CreateUserCommand, Creat
             request.LastName,
             request.PhoneNumber,
             roleString,
-            request.SkipEmailConfirmation
+            request.SkipEmailConfirmation,
+            createdBy: currentUserId
         );
 
         _loggerManager.LogInfo("CreateUser: user {Email} created successfully.", request.Email);

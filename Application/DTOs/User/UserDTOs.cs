@@ -21,6 +21,7 @@ public class UserDto
     public string? PendingServiceIntentStatus { get; set; }
     public DateTime MemberSince { get; set; }
     public DateTime? LastLogin { get; set; }
+    public bool IsPasswordSet { get; set; }
     public List<TaxProfileInfoDto> TaxProfileInfo { get; set; } = new();
 
     // Internal-only fields used for referral logic; excluded from API responses

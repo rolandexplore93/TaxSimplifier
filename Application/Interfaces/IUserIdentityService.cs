@@ -3,9 +3,6 @@ using Application.DTOs.User;
 
 namespace Application.Interfaces;
 
-/// <summary>
-/// Service for Identity operations (user creation, authentication, password management)
-/// </summary>
 public interface IUserIdentityService
 {
     // Authentication operations
@@ -28,7 +25,9 @@ public interface IUserIdentityService
     Task<IEnumerable<UserDto>> GetAllUsersAsync();
     
     // User management operations
-    Task<Guid> CreateUserWithRoleAsync(string email, string password, string firstName, string lastName, string phoneNumber, string role, bool skipEmailConfirmation = false);
+    Task<Guid> CreateUserWithRoleAsync(string email, string password, string firstName, string lastName, string phoneNumber, string role, bool skipEmailConfirmation = false, Guid? createdBy = null);
+    Task<Guid> CreateTpcUserAsync(string email, string firstName, string lastName, string phoneNumber, Guid createdBy);
+    Task SendTpcInvitationAsync(Guid clientId, string practitionerName);
     Task UpdateUserAsync(Guid userId, string? firstName = null, string? lastName = null, string? phoneNumber = null, string? email = null, string? tin = null, string? nin = null);
     Task DeactivateUserAsync(Guid userId);
     

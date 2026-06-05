@@ -124,6 +124,7 @@ public static class RolePermissions
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
                 new(AuthorizationMethod.Write, AuthorizationResource.Users),
+                new(AuthorizationMethod.Update, AuthorizationResource.Users),
 
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
@@ -144,6 +145,7 @@ public static class RolePermissions
             {
                 new(AuthorizationMethod.Read, AuthorizationResource.Users),
                 new(AuthorizationMethod.Write, AuthorizationResource.Users),
+                new(AuthorizationMethod.Update, AuthorizationResource.Users),
 
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
@@ -176,7 +178,7 @@ public static class RolePermissions
             }
         },
 
-        // TAXPAYER - Own data only
+        // TAXPAYER (TP) - Own data only
         {
             UserRole.TaxPayer,
             new List<Permission>
@@ -203,7 +205,25 @@ public static class RolePermissions
             }
         },
 
-        // TAX_EXPERT_LEAD
+        // TAX_PRACTITIONER_CLIENT (TPC) - are clients created and belonging to each TPN
+        // Access to their own data (assigned by TAX_PRACTITIONER)
+        {
+            UserRole.TaxPractitionerClient,
+            new List<Permission>
+            {
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
+            }
+        },
+
+        // TAX_EXPERT_LEAD (TEL) - Senior 
         {
             UserRole.TaxExpertLead,
             new List<Permission>
@@ -213,6 +233,7 @@ public static class RolePermissions
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
+
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
 
@@ -224,7 +245,7 @@ public static class RolePermissions
             }
         },
 
-        // TAX_EXPERT - Client data access
+        // TAX_EXPERT (TE) - Client data access
         {
             UserRole.TaxExpert,
             new List<Permission>
@@ -240,6 +261,34 @@ public static class RolePermissions
                 // VAT
                 new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
                 new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
+            }
+        },
+
+        // TAX_PRACTITIONER (TPN) - are external tax practitioners who already have their clients and bring them to our system.
+        // Independent tax professionals with client management capabilities (assign clients, view client data, etc.)
+        {
+            UserRole.TaxPractitioner,
+            new List<Permission>
+            {
+                new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
+
+                new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+
+                new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
+
+                // VAT
+                new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords),
+
+                // TPC Management
+                new(AuthorizationMethod.Write, AuthorizationResource.TPC),
+
+
             }
         }
     };

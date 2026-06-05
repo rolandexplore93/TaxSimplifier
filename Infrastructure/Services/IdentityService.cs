@@ -11,6 +11,7 @@ using Infrastructure.Persistence.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.Data;
+using static QRCoder.PayloadGenerator;
 
 namespace Infrastructure.Services;
 
@@ -157,7 +158,8 @@ public class IdentityService : IUserIdentityService
                 CreatedAt = user.CreatedAt,
                 IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
                 MemberSince = user.CreatedAt,
-                LastLogin = user.LastLoginAt
+                LastLogin = user.LastLoginAt,
+                IsPasswordSet = !string.IsNullOrEmpty(user.PasswordHash)
             };
         }
         if (result.RequiresTwoFactor)
@@ -228,7 +230,8 @@ public class IdentityService : IUserIdentityService
                     MemberSince = user.CreatedAt,
                     LastLogin = user.LastLoginAt,
                     ReferredBy = user.ReferredBy,
-                    ReferralCode = user.ReferralCode
+                    ReferralCode = user.ReferralCode,
+                    IsPasswordSet = !string.IsNullOrEmpty(user.PasswordHash)
                 };
             }
 
@@ -255,7 +258,7 @@ public class IdentityService : IUserIdentityService
                 LastName = user.LastName,
                 Email = user.Email,
                 PhoneNumber = user.PhoneNumber,
-                EmailConfirmed = true,
+                EmailConfirmed = user.EmailConfirmed,
                 PhoneNumberConfirmed = user.PhoneNumberConfirmed,
                 TwoFactorEnabled = user.TwoFactorEnabled,
                 FromPath = user.FromPath.HasValue ? user.FromPath.Value.ToString() : null,
@@ -265,7 +268,8 @@ public class IdentityService : IUserIdentityService
                 MemberSince = user.CreatedAt,
                 LastLogin = user.LastLoginAt,
                 ReferredBy = user.ReferredBy,
-                ReferralCode = user.ReferralCode
+                ReferralCode = user.ReferralCode,
+                IsPasswordSet = !string.IsNullOrEmpty(user.PasswordHash)
             };
         }
         catch (Exception ex) when (ex is not DomainException)
@@ -297,6 +301,9 @@ public class IdentityService : IUserIdentityService
                 errorCode: ErrorCodes.EmailAlreadyConfirmed);
         }
 
+        await EmailCooldownChecks(user, lifeSpanInHours: 24, isTpcUser: false);
+
+        /*
         if (user.LastEmailConfirmationSentAt.HasValue)
         {
             var timeSinceLastSent = DateTime.UtcNow - user.LastEmailConfirmationSentAt.Value;
@@ -320,11 +327,15 @@ public class IdentityService : IUserIdentityService
                 }
             }
         }
+        */
 
         var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
         var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
         var formattedUserId = _encryptionService.FormatUserId(user.Id);
-        await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, formattedUserId, encodedToken);
+
+        bool result = await _emailService.SendEmailConfirmationAsync(user.Email, user.FirstName, formattedUserId, encodedToken);
+        if (!result) await HandleFailedEmailSend();
+
         user.LastEmailConfirmationSentAt = DateTime.UtcNow;
         await _userManager.UpdateAsync(user);
     }
@@ -385,7 +396,7 @@ public class IdentityService : IUserIdentityService
         {
             var errors = string.Join(", ", result.Errors.Select(e => e.Description));
             throw new DomainException(
-                userMessage: "Password change failed. Please check your current password",
+                userMessage: "Password change failed. Please check your current password or try again.",
                 logMessage: $"User {userId}: password change failed. Identity errors: {errors}",
                 errorCode: ErrorCodes.OperationFailed);
         }
@@ -417,7 +428,8 @@ public class IdentityService : IUserIdentityService
             CreatedAt = user.CreatedAt,
             IsActive = !user.LockoutEnabled || user.LockoutEnd == null || user.LockoutEnd <= DateTimeOffset.UtcNow,
             MemberSince = user.CreatedAt,
-            LastLogin = user.LastLoginAt
+            LastLogin = user.LastLoginAt,
+            IsPasswordSet = !string.IsNullOrEmpty(user.PasswordHash)
         };
     }
 
@@ -462,7 +474,8 @@ public class IdentityService : IUserIdentityService
                 CreatedAt = user.CreatedAt,
                 IsActive = isActive,
                 MemberSince = user.CreatedAt,
-                LastLogin = user.LastLoginAt
+                LastLogin = user.LastLoginAt,
+                IsPasswordSet = !string.IsNullOrEmpty(user.PasswordHash)
             });
         }
 
@@ -476,7 +489,8 @@ public class IdentityService : IUserIdentityService
         string lastName,
         string phoneNumber,
         string role,
-        bool skipEmailConfirmation = false)
+        bool skipEmailConfirmation = false,
+        Guid? createdBy = null)
     {
         if (!Enum.GetNames(typeof(UserRole)).Contains(role))
         {
@@ -517,7 +531,8 @@ public class IdentityService : IUserIdentityService
             LastName = lastName,
             PhoneNumber = phoneNumber,
             EmailConfirmed = skipEmailConfirmation,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = createdBy
         };
 
         var result = await _userManager.CreateAsync(user, password);
@@ -751,4 +766,137 @@ public class IdentityService : IUserIdentityService
 
         return _mapper.Map<ApplicationIdentityUser, User>(identityUser);
     }
+
+    /// <summary>
+    /// Creates a TaxPractitionerClient account without a password.
+    /// The account remains inactive until the client accepts an invitation via <see cref="SendTpcInvitationAsync"/>.
+    /// </summary>
+    public async Task<Guid> CreateTpcUserAsync(string email, string firstName, string lastName, string phoneNumber, Guid createdBy)
+    {
+        var existingEmail = await _userManager.FindByEmailAsync(email);
+        if (existingEmail != null)
+            throw new DomainException(
+                userMessage: "An account with this email already exists.",
+                logMessage: $"TPC creation failed: email {email} already exists (userId={existingEmail.Id})",
+                errorCode: ErrorCodes.ResourceAlreadyExists,
+                statusCode: StatusCodes.Conflict);
+
+        var existingPhone = await _userManager.Users.AsNoTracking().FirstOrDefaultAsync(u => u.PhoneNumber == phoneNumber);
+        if (existingPhone != null)
+            throw new DomainException(
+                userMessage: "An account with this phone number already exists.",
+                logMessage: $"TPC creation failed: phone {phoneNumber} already exists (userId={existingPhone.Id})",
+                errorCode: ErrorCodes.ResourceAlreadyExists,
+                statusCode: StatusCodes.Conflict);
+
+        var user = new ApplicationIdentityUser
+        {
+            Id = Domain.Common.UUID.CreateVersion7(),
+            UserName = email,
+            Email = email,
+            FirstName = firstName,
+            LastName = lastName,
+            PhoneNumber = phoneNumber,
+            EmailConfirmed = false,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = createdBy
+        };
+
+        // No password at this stage — the account is activated via the invitation/set-password flow.
+        var result = await _userManager.CreateAsync(user);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new DomainException(
+                userMessage: "Unable to create client account. Please try again or contact support.",
+                logMessage: $"TPC user creation failed for {email}: {errors}",
+                errorCode: ErrorCodes.OperationFailed,
+                statusCode: StatusCodes.InternalServerError);
+        }
+
+        var roleName = UserRole.TaxPractitionerClient.ToString();
+        if (!await _roleManager.RoleExistsAsync(roleName))
+            await _roleManager.CreateAsync(new IdentityRole<Guid> { Id = Domain.Common.UUID.CreateVersion7(), Name = roleName });
+
+        await _userManager.AddToRoleAsync(user, roleName);
+
+        _loggerManager.LogInfo("TPC account created for {Email} (userId={UserId}) by TPN {CreatedBy}", email, user.Id, createdBy);
+        return user.Id;
+    }
+
+    public async Task SendTpcInvitationAsync(Guid clientId, string practitionerName)
+    {
+        var user = await _userManager.FindByIdAsync(clientId.ToString())
+            ?? throw new DomainException(
+                userMessage: "Client account not found.",
+                logMessage: $"SendTpcInvitation failed: user {clientId} not found",
+                errorCode: ErrorCodes.ResourceNotFound,
+                statusCode: StatusCodes.NotFound);
+
+        if (user.EmailConfirmed)
+            throw new DomainException(
+                userMessage: "This client has already accepted their invitation.",
+                logMessage: $"SendTpcInvitation skipped: user {clientId} email already confirmed",
+                errorCode: ErrorCodes.InvalidOperation,
+                statusCode: StatusCodes.Conflict);
+
+        await EmailCooldownChecks(user, lifeSpanInHours: 12, isTpcUser: true);
+
+        // override email for test
+        //user.Email = "tpc2-fmt@yopmail.com";
+
+        var token = await _userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encodedToken = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(token));
+        var formattedClientId = _encryptionService.FormatUserId(user.Id);
+
+        bool result = await _emailService.SendTPCInviteEmailAsync(user.Email, user.FirstName, practitionerName, formattedClientId, encodedToken);
+        if (!result) await HandleFailedEmailSend();
+
+        user.LastEmailConfirmationSentAt = DateTime.UtcNow;
+        await _userManager.UpdateAsync(user);
+    }
+
+    private async Task HandleFailedEmailSend()
+    {
+        throw new DomainException(
+            userMessage: $"Error occurred sending email. Please try again or contact support.",
+            logMessage: $"Failed to send email...",
+            errorCode: ErrorCodes.OperationFailed,
+            statusCode: StatusCodes.InternalServerError);
+    }
+
+    private async Task EmailCooldownChecks(ApplicationIdentityUser user, int? lifeSpanInHours, bool isTpcUser)
+    {
+        string? userMessage = null;
+        if (user.LastEmailConfirmationSentAt.HasValue)
+        {
+            var timeSinceLastSent = DateTime.UtcNow - user.LastEmailConfirmationSentAt.Value;
+            var tokenLifespan = TimeSpan.FromHours(lifeSpanInHours ?? 24); // Email confirmation token lifespan is 24 hours
+
+            if (timeSinceLastSent < tokenLifespan)
+            {
+                var timeLeftOnToken = tokenLifespan - timeSinceLastSent;
+                var cooldownHours = (int)timeLeftOnToken.Hours;
+                var cooldownMinutes = (int)timeLeftOnToken.Minutes;
+                var cooldownTotalMinutes = (int)timeLeftOnToken.TotalMinutes;
+
+                if (isTpcUser)
+                {
+                    userMessage = $"Activation email was recently sent to this client inbox or spam folder. Please resend a new one in {(cooldownHours > 0 ? $"{cooldownHours} hour{(cooldownHours > 1 ? "s" : "")} {(cooldownMinutes > 0 ? $"and {cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}" : "")}"
+                        : $"{cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}")}.";
+                }
+
+                if (cooldownTotalMinutes > 0)
+                {
+                    throw new DomainException(
+                        userMessage: userMessage ?? $"Verification email was recently sent. Please check your inbox and spam messages or try again in {(cooldownHours > 0 ? $"{cooldownHours} hour{(cooldownHours > 1 ? "s" : "")} {(cooldownMinutes > 0 ? $"and {cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}" : "")}"
+                        : $"{cooldownMinutes} minute{(cooldownMinutes > 1 ? "s" : "")}")}.",
+                        logMessage: $"User {user.Id} ({user.Email}): email confirmation cooldown active. Last sent: {user.LastEmailConfirmationSentAt}",
+                        errorCode: ErrorCodes.EmailConfirmationCooldown,
+                        statusCode: StatusCodes.TooManyRequests);
+                }
+            }
+        }
+    }
+
 }
