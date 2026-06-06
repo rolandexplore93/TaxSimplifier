@@ -10,11 +10,6 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Auth;
 
-/// <summary>
-/// Command to change password for authenticated user
-/// This class now serves as BOTH the DTO and Command (eliminating ChangePasswordRequest duplication)
-/// </summary>
-
 // User can only change their own password (owner access)
 [Authorize(AuthorizationMethod.Update, AuthorizationResource.Users, AllowOwnerAccess = true)]
 public class ChangePasswordCommand : IRequest<Unit>

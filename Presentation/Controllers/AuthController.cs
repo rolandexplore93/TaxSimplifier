@@ -167,6 +167,13 @@ public class AuthController : ControllerBase
         return Ok(new BaseResponse<object>(true, "Password changed successfully", null));
     }
 
+    [HttpPost("set-password")]
+    public async Task<ActionResult<BaseResponse<object>>> SetPassword([FromBody] SetPasswordCommand command)
+    {
+        await _mediator.Send(command);
+        return Ok(new BaseResponse<object>(true, "Password set successfully", null));
+    }
+
     /*
     [HttpPost("verify-token")]
     public async Task<ActionResult<BaseResponse<VerifyTokenResult>>> VerifyToken([FromBody] VerifyTokenQuery query)

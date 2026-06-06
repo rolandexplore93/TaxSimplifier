@@ -106,4 +106,15 @@ public class UserController : ControllerBase
         var result = await _mediator.Send(command);
         return Ok(new BaseResponse<SendTpcInvitationResult>(true, result.Summary, result));
     }
+
+    /// <summary>
+    /// Retrieve the list of TPC clients created by a TPN.
+    /// </summary>
+    [HttpGet("tpn/clients")]
+    public async Task<ActionResult<BaseResponse<GetTpnClientsResult>>> GetTpnClients([FromQuery] int page = 1)
+    {
+        var query = new GetTpnClientsQuery { Page = page };
+        var result = await _mediator.Send(query);
+        return Ok(new BaseResponse<GetTpnClientsResult>(true, $"Retrieved {result.Clients.Count} client(s)", result));
+    }
 }

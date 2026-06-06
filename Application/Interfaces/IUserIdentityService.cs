@@ -1,5 +1,6 @@
 using Application.Commands.Auth;
 using Application.DTOs.User;
+using Application.Queries.Users;
 
 namespace Application.Interfaces;
 
@@ -14,6 +15,7 @@ public interface IUserIdentityService
     Task SendPasswordResetEmailAsync(string email);
     Task ResetUserPasswordAsync(string email, string token, string newPassword);
     Task ChangeUserPasswordAsync(Guid userId, string currentPassword, string newPassword);
+    Task SetUserPasswordAsync(Guid userId, string newPassword);
     
     // Email operations
     Task SendEmailConfirmationAsync(string email);
@@ -27,6 +29,7 @@ public interface IUserIdentityService
     // User management operations
     Task<Guid> CreateUserWithRoleAsync(string email, string password, string firstName, string lastName, string phoneNumber, string role, bool skipEmailConfirmation = false, Guid? createdBy = null);
     Task<Guid> CreateTpcUserAsync(string email, string firstName, string lastName, string phoneNumber, Guid createdBy);
+    Task<(IReadOnlyList<TpnClientItem> clients, int totalCount)> GetTpcClientsByTpnAsync(Guid tpnUserId, int page, int pageSize);
     Task SendTpcInvitationAsync(Guid clientId, string practitionerName);
     Task UpdateUserAsync(Guid userId, string? firstName = null, string? lastName = null, string? phoneNumber = null, string? email = null, string? tin = null, string? nin = null);
     Task DeactivateUserAsync(Guid userId);

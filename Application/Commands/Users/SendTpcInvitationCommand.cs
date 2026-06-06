@@ -24,6 +24,7 @@ public class SendTpcInvitationCommand : IRequest<SendTpcInvitationResult>
 
 public record TpcInvitationRequest
 {
+    [Required]
     public Guid ClientUserId { get; set; }
     [Required]
     public string ClientName { get; set; }
@@ -36,7 +37,7 @@ public class SendTpcInvitationResult
     public string Summary => $"{Sent.Count} invitation(s) sent" +  (Failed.Count > 0 ? $", {Failed.Count} failed." : ".");
 }
 
-public record TpcInvitationFailedItem(string UserId, string Reason);
+public record TpcInvitationFailedItem(string ClientName, string Reason);
 
 public class SendTpcInvitationCommandValidator : AbstractValidator<SendTpcInvitationCommand>
 {
@@ -128,7 +129,7 @@ public class SendTpcInvitationCommandHandler : IRequestHandler<SendTpcInvitation
                 requestPayload: new
                 {
                     Sent = result.Sent,
-                    FailedUserIds = result.Failed.Select(f => f.UserId)
+                    FailedClientNames = result.Failed.Select(f => f.ClientName)
                 },
                 severity: AuditSeverity.Information);
         }

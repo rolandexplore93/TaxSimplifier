@@ -3,6 +3,7 @@ using Application.Common.Logging;
 using Application.DTOs.User;
 using Application.Exceptions;
 using Application.Interfaces;
+using Application.Queries.Users;
 using AutoMapper;
 using Domain.Entities;
 using Domain.Enums;
@@ -24,6 +25,7 @@ public class IdentityService : IUserIdentityService
     private readonly IEmailService _emailService;
     private readonly IUserIdEncryptionService _encryptionService;
     private readonly ILoggerManager _loggerManager;
+    private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
 
     public IdentityService(
         IMapper mapper,
@@ -32,7 +34,8 @@ public class IdentityService : IUserIdentityService
         SignInManager<ApplicationIdentityUser> signInManager,
         IEmailService emailService,
         IUserIdEncryptionService encryptionService,
-        ILoggerManager loggerManager)
+        ILoggerManager loggerManager,
+        ITaxFilingCaseRepository taxFilingCaseRepository)
     {
         _mapper = mapper;
         _userManager = userManager;
@@ -41,6 +44,7 @@ public class IdentityService : IUserIdentityService
         _emailService = emailService;
         _encryptionService = encryptionService;
         _loggerManager = loggerManager;
+        _taxFilingCaseRepository = taxFilingCaseRepository;
     }
 
     public async Task<Guid> CreateUserAsync(RegisterUserCommand request, Guid? referrerId = null, string? referralCode = null, string? ipAddress = null)
@@ -375,6 +379,29 @@ public class IdentityService : IUserIdentityService
                 userMessage: "Password reset failed. The link may be invalid or expired",
                 logMessage: $"User {email}: password reset failed. Identity errors: {errors}",
                 errorCode: ErrorCodes.OperationFailed);
+        }
+    }
+
+    public async Task SetUserPasswordAsync(Guid userId, string newPassword)
+    {
+        var user = await _userManager.FindByIdAsync(userId.ToString());
+        if (user == null)
+        {
+            throw new DomainException(
+                userMessage: "Unable to set password. User account not found",
+                logMessage: $"User {userId}: set password attempted for non-existent user",
+                errorCode: ErrorCodes.ResourceNotFound,
+                statusCode: 404);
+        }
+        var result = await _userManager.AddPasswordAsync(user, newPassword);
+        if (!result.Succeeded)
+        {
+            var errors = string.Join(", ", result.Errors.Select(e => e.Description));
+            throw new DomainException(
+                userMessage: "Failed to set password. Please try again or contact support",
+                logMessage: $"User {userId}: set password failed. Identity errors: {errors}",
+                errorCode: ErrorCodes.OperationFailed,
+                statusCode: 500);
         }
     }
 
@@ -765,6 +792,36 @@ public class IdentityService : IUserIdentityService
             throw new NotFoundException();
 
         return _mapper.Map<ApplicationIdentityUser, User>(identityUser);
+    }
+
+    public async Task<(IReadOnlyList<TpnClientItem> clients, int totalCount)> GetTpcClientsByTpnAsync(Guid tpnUserId, int page, int pageSize)
+    {
+        var allClients = await _userManager.Users
+            .AsNoTracking()
+            .Where(u => u.CreatedBy == tpnUserId)
+            .OrderBy(u => u.CreatedAt)
+            .ToListAsync();
+
+        var totalCount = allClients.Count;
+        var paged = allClients.Skip((page - 1) * pageSize).Take(pageSize).ToList();
+
+        var result = new List<TpnClientItem>(paged.Count);
+
+        foreach (var user in paged)
+        {
+            var taxCases = await _taxFilingCaseRepository.GetByUserIdAsync(user.Id);
+            result.Add(new TpnClientItem
+            {
+                UserId = user.Id,
+                TaxPayer = $"{user.FirstName} {user.LastName}",
+                Email = user.Email!,
+                Phone = user.PhoneNumber,
+                TaxProfilesCount = taxCases.Count(),
+                Status = user.EmailConfirmed && !string.IsNullOrEmpty(user.PasswordHash)
+            });
+        }
+
+        return (result, totalCount);
     }
 
     /// <summary>

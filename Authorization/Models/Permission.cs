@@ -286,6 +286,7 @@ public static class RolePermissions
                 new(AuthorizationMethod.Update, AuthorizationResource.VATRecords),
 
                 // TPC Management
+                new(AuthorizationMethod.Read, AuthorizationResource.TPC),
                 new(AuthorizationMethod.Write, AuthorizationResource.TPC),
 
 

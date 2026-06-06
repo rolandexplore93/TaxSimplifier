@@ -13,6 +13,7 @@ public static class AuditActionTags
     public const string USER_LOGOUT = "USER_LOGOUT";
     public const string PASSWORD_CHANGED = "PASSWORD_CHANGED";
     public const string PASSWORD_RESET_SUCCESS = "PASSWORD_RESET_SUCCESS";
+    public const string PASSWORD_SET_SUCCESS = "PASSWORD_SET_SUCCESS";
     public const string EMAIL_CONFIRMED = "EMAIL_CONFIRMED";
     public const string RESENT_EMAIL_CONFIRMATION_LINK = "RESENT_EMAIL_CONFIRMATION_LINK";
 
