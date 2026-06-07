@@ -164,9 +164,7 @@ public class SubscriptionService : ISubscriptionService
     private async Task<string> GenerateInternalReferenceNoAsync(int taxYear, string className)
     {
         var nextNumber = await _taxFilingCaseRepository.GetNextSequentialNumberForTaxYearAsync(taxYear);
-        //return $"FMT{taxYear}NG{nextNumber:D6}";
-        var classPrefix = className.ToUpper().Replace(" ", "").Substring(0, Math.Min(3, className.Length));
-        return $"FMTNG{classPrefix}{taxYear}{nextNumber:D6}";
+        return DomainUtil.GenerateTaxFilingInternalReferenceNo(taxYear, className, nextNumber);
     }
 
     private async Task CreateVATRemittanceRowsAsync(Guid taxFilingCaseId, int taxYear)

@@ -268,6 +268,13 @@ public static class DomainUtil
         };
     }
 
+    public static string GenerateTaxFilingInternalReferenceNo(int taxYear, string className, int sequentialNumber)
+    {
+        className = string.IsNullOrWhiteSpace(className) ? "GEN" : className.Trim();
+        var classPrefix = className.ToUpper().Replace(" ", "").Substring(0, Math.Min(3, className.Length));
+        return $"FMTNG{classPrefix}{taxYear}{sequentialNumber:D6}";
+    }
+
 
     /// Maps a month number (1–12) to the corresponding VATRemittanceSingle PaymentForService enum value.
     /// </summary>

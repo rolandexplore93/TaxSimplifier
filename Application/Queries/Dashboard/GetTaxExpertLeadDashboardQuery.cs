@@ -38,7 +38,17 @@ public class GetTaxExpertLeadDashboardQueryHandler : IRequestHandler<GetTaxExper
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: StatusCodes.Unauthorized);
 
-        var allCases = (await _taxFilingCaseRepository.GetAllCasesAsync()).ToList();
+        var allCasesRaw = (await _taxFilingCaseRepository.GetAllCasesAsync()).ToList();
+        var allUsers = (await _userIdentityService.GetAllUsersAsync()).ToList();
+
+        var userRolesLookup = allUsers.ToDictionary(u => u.UserId, u => u.Roles ?? []);
+
+        static bool HasRole(IReadOnlyCollection<string> roles, UserRole role) =>
+            roles.Any(r => string.Equals(r, role.ToString(), StringComparison.OrdinalIgnoreCase));
+
+        // Exclude TPC-owned tax filings from TEL dashboard report.
+        var allCases = allCasesRaw.Where(c => !userRolesLookup.TryGetValue(c.UserId, out var ownerRoles)  || !HasRole(ownerRoles, UserRole.TaxPractitionerClient))
+                                    .ToList();
 
         // --- FilingsSummary ---
         var totalFilings = allCases.Count;
@@ -53,7 +63,14 @@ public class GetTaxExpertLeadDashboardQueryHandler : IRequestHandler<GetTaxExper
 
         // --- TeamPerformance ---
         var assignedCases = allCases.Where(c => c.AssignedTo.HasValue && c.AssignedTo != userId).ToList();
-        var teamExpertIds = assignedCases.Select(c => c.AssignedTo!.Value).Distinct().ToList();
+        var teamExpertIds = assignedCases
+            .Select(c => c.AssignedTo!.Value)
+            .Where(assigneeId =>
+                userRolesLookup.TryGetValue(assigneeId, out var assigneeRoles)
+                && (HasRole(assigneeRoles, UserRole.TaxExpertLead) || HasRole(assigneeRoles, UserRole.TaxExpert))
+                && !HasRole(assigneeRoles, UserRole.TaxPractitioner))
+            .Distinct()
+            .ToList();
 
         // --- RecentActivities (last 10 by most recent UpdatedAt or CreatedAt) ---
         var recentCases = allCases

@@ -452,8 +452,7 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
     private async Task<string> GenerateTaxFilingReferenceAsync(int taxYear, string className)
     {
         var sequentialNumber = await _taxFilingCaseRepository.GetNextSequentialNumberForTaxYearAsync(taxYear);
-        var classPrefix = className.ToUpper().Replace(" ", "").Substring(0, Math.Min(3, className.Length));
-        return $"FMTNG{classPrefix}{taxYear}{sequentialNumber:D6}";
+        return DomainUtil.GenerateTaxFilingInternalReferenceNo(taxYear, className, sequentialNumber);
     }
 
     private async Task UpgradeFeatureEntitlementsAsync(Guid subscriptionId, Guid userId, Guid taxFilingCaseId, TaxReturnsPackageKey packageKey)

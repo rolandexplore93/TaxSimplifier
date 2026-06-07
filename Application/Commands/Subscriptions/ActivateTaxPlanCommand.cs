@@ -167,7 +167,7 @@ public class ActivateTaxPlanCommandHandler : IRequestHandler<ActivateTaxPlanComm
             await _serviceIntentRepository.UpdateAsync(serviceIntent);
 
             var nextRefNo = await _taxFilingCaseRepository.GetNextSequentialNumberForTaxYearAsync(request.TaxYear);
-            var internalReferenceNo = $"FMT{request.TaxYear}NG{nextRefNo:D6}";
+            var internalReferenceNo = DomainUtil.GenerateTaxFilingInternalReferenceNo(request.TaxYear, fmtClass.ClassName, nextRefNo);
 
             var taxFilingCase = new TaxFilingCase
             {

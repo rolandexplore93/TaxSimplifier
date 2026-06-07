@@ -49,13 +49,24 @@ public class TaxReturnsController : ControllerBase
     /// </summary>
     /// <param name="query">Pagination parameters (default: page 1, 50 items per page)</param>
     [HttpGet("tax-filing-cases")]
-    [Authorize(Roles = "TaxExpertLead,Admin")]
-    public async Task<ActionResult<BaseResponse<GetTaxFilingCasesResult>>> GetActiveTaxFilingCases(
+    [Authorize(Roles = "TaxExpertLead,Admin,Support,Developer")]
+    public async Task<ActionResult<BaseResponse<GetTaxFilingCasesResponse>>> GetActiveTaxFilingCases(
         [FromQuery] GetTaxFilingCasesQuery query)
     {
         var result = await _mediator.Send(query);
 
-        return Ok(new BaseResponse<GetTaxFilingCasesResult>(true, "Tax filing cases retrieved successfully", result));
+        return Ok(new BaseResponse<GetTaxFilingCasesResponse>(true, "Tax filing cases retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Get assigned tax filings for the current TEL/TE/TPN user.
+    /// </summary>
+    [HttpGet("assigned-tax-filings")]
+    [Authorize(Roles = "TaxExpertLead,TaxExpert,TaxPractitioner")]
+    public async Task<ActionResult<BaseResponse<GetAssignedTaxFilingsResponse>>> GetAssignedTaxFilings([FromQuery] GetAssignedTaxFilingsQuery query)
+    {
+        var result = await _mediator.Send(query);
+        return Ok(new BaseResponse<GetAssignedTaxFilingsResponse>(true, "Assigned tax filings retrieved successfully", result));
     }
 
     /// <summary>
@@ -64,8 +75,7 @@ public class TaxReturnsController : ControllerBase
     /// <param name="command">Assignment details including tax filing case ID and assignee user ID</param>
     [HttpPost("tax-filing-case/assign")]
     [Authorize(Roles = "TaxExpertLead,Admin")]
-    public async Task<ActionResult<BaseResponse<AssignTaxExpertResult>>> AssignTaxExpert(
-        [FromBody] AssignTaxExpertCommand command)
+    public async Task<ActionResult<BaseResponse<AssignTaxExpertResult>>> AssignTaxExpert([FromBody] AssignTaxExpertCommand command)
     {
         var result = await _mediator.Send(command);
 

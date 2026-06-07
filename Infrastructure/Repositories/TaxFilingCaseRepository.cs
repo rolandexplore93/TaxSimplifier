@@ -3,6 +3,7 @@ using Application.Interfaces;
 using Domain.Aggregations;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Helpers;
 using Infrastructure.Persistence;
 using Infrastructure.Persistence.Models;
 using Microsoft.Data.SqlClient;
@@ -88,7 +89,12 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
                 {
                     _dbContext.Entry(taxFilingCase).State = EntityState.Detached;
                     var nextNumber = await GetNextSequentialNumberForTaxYearAsync(taxYear);
-                    taxFilingCase.InternalReferenceNo = $"FMT{taxYear}NG{nextNumber:D6}";
+                    var className = taxFilingCase.FMTClass?.ClassName;
+                    if (string.IsNullOrWhiteSpace(className))
+                    {
+                        className = taxFilingCase.InternalReferenceNo?.Length >= 8 ? taxFilingCase.InternalReferenceNo.Substring(5, 3) : "GEN";
+                    }
+                    taxFilingCase.InternalReferenceNo = DomainUtil.GenerateTaxFilingInternalReferenceNo(taxYear, className, nextNumber);
                 }
 
                 await _dbSet.AddAsync(taxFilingCase);
@@ -114,6 +120,9 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
     {
         return await _dbSet
             .AsNoTracking()
+            .Include(x => x.Subscription)
+            .Include(x => x.FMTClass)
+                .ThenInclude(f => f.TaxCategory)
             .Where(x => x.UserId == userId)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
@@ -123,6 +132,9 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
     {
         return await _dbSet
             .AsNoTracking()
+            .Include(x => x.Subscription)
+            .Include(x => x.FMTClass)
+                .ThenInclude(f => f.TaxCategory)
             .Where(x => x.AssignedTo == assignedToUserId)
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync();
