@@ -53,5 +53,10 @@ public enum AuthorizationMethod
     /// <summary>
     /// Share operation - Sharing resources with others
     /// </summary>
-    Share = 10
+    Share = 10,
+
+    /// <summary>
+    /// Activate a new tax profile by TPN
+    /// </summary>
+    Activate = 11,
 }

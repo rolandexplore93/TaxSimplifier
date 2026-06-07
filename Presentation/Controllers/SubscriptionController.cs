@@ -41,4 +41,18 @@ public class SubscriptionController : ControllerBase
             "Free trial activated successfully",
             result));
     }
+
+    /// <summary>
+    /// Activate tax profile for a TPC client by TPN.
+    /// </summary>
+    [HttpPost("tpc/clients/{clientUserId}/activate")]
+    public async Task<ActionResult<BaseResponse<object>>> ActivateForTpcClient(
+        Guid clientUserId,
+        [FromBody] ActivateTaxPlanCommand command)
+    {
+        command.ClientUserId = clientUserId;
+        await _mediator.Send(command);
+
+        return Ok(new BaseResponse<object>(true, "Tax profile activated successfully", null));
+    }
 }

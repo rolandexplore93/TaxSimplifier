@@ -192,6 +192,7 @@ public static class ConfigureServices
         services.AddScoped<IPaymentFulfillmentService, PaymentFulfillmentService>();
         services.AddScoped<IPaymentCalculationService, PaymentCalculationService>();
         services.AddScoped<IExchangeRateService, ExchangeRateService>();
+        services.AddScoped<IExecutionStrategyTransactionService, ExecutionStrategyTransactionService>();
 
         services.AddScoped<PaystackService>();
         services.AddScoped<FlutterwaveService>();

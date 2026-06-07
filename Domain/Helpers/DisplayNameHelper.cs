@@ -38,6 +38,7 @@ public static class DisplayNameHelper
         SubscriptionStatus.Terminated_NoInstallmentPaymentMade => "Terminated - No Installment Payment",
         SubscriptionStatus.Terminated_NoUpgradingPaymentMade => "Terminated - No Upgrade Payment",
         SubscriptionStatus.Terminated => "Terminated",
+        SubscriptionStatus.InActive => "Inactive",
         _ => "Unknown"
     };
 

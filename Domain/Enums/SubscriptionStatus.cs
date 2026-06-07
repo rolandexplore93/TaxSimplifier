@@ -11,5 +11,6 @@ public enum SubscriptionStatus
     Paused_PlanUpgradeRequired,
     Terminated_NoInstallmentPaymentMade,
     Terminated_NoUpgradingPaymentMade,
-    Terminated
+    Terminated,
+    InActive // TPN is yet to pay for the tax profiles they activated for their TPC
 }

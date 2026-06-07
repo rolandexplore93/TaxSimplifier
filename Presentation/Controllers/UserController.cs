@@ -117,4 +117,19 @@ public class UserController : ControllerBase
         var result = await _mediator.Send(query);
         return Ok(new BaseResponse<GetTpnClientsResult>(true, $"Retrieved {result.Clients.Count} client(s)", result));
     }
+
+    /// <summary>
+    /// Retrieve a TPC client detail
+    /// </summary>
+    [HttpGet("tpc/clients/{id}")]
+    public async Task<ActionResult<BaseResponse<TPCData>>> GetTPCUserById(Guid id)
+    {
+        var query = new GetTPCUserByIdQuery { UserId = id };
+        var result = await _mediator.Send(query);
+
+        if (result == null)
+            return NotFound(new BaseResponse<object>(false, "TPC client not found", null));
+
+        return Ok(new BaseResponse<TPCData>(true, "TPC client retrieved successfully", result));
+    }
 }

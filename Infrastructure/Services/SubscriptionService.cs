@@ -177,22 +177,4 @@ public class SubscriptionService : ISubscriptionService
 
         await _vatRemittanceRepository.CreateBulkAsync(rows);
     }
-
-    private List<FeatureEntitlement> CreateFullFeatureEntitlements(Guid userId, Guid subscriptionId)
-    {
-        var allFeatures = Enum.GetValues<FeatureKey>();
-        return allFeatures.Select(feature => new FeatureEntitlement
-        {
-            Id = UUID.CreateVersion7(),
-            UserId = userId,
-            SubscriptionId = subscriptionId,
-            FeatureKey = feature,
-            IsEnabled = true,
-            UsageLimit = null,
-            UsedCount = 0,
-            PeriodStarts = DateTime.UtcNow,
-            PeriodEnd = null,
-            CreatedAt = DateTime.UtcNow
-        }).ToList();
-    }
 }

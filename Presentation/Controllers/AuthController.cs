@@ -317,6 +317,19 @@ public class AuthController : ControllerBase
             return Ok(new BaseResponse<TaxExpertDashboardResult>(true, "Dashboard retrieved successfully", result));
         }
 
+
+        if (roles.Contains(UserRole.TaxPractitioner.ToString()))
+        {
+            var result = await _mediator.Send(new GetTPNDashboardQuery());
+            return Ok(new BaseResponse<TPNDashboardResponse>(true, "Dashboard retrieved successfully", result));
+        }
+
+        if (roles.Contains(UserRole.TaxPractitionerClient.ToString()))
+        {
+            var result = await _mediator.Send(new GetTPCDashboardQuery());
+            return Ok(new BaseResponse<TPCDashboardResponse>(true, "Dashboard retrieved successfully", result));
+        }
+
         if (roles.Contains(UserRole.TaxPayer.ToString()))
         {
             var result = await _mediator.Send(new GetTaxPayerDashboardQuery());
