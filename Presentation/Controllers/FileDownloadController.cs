@@ -31,6 +31,15 @@ public class FileDownloadController : ControllerBase
     private readonly ICurrentUserService _currentUserService;
     private readonly IAuditService _auditService;
     private readonly ILoggerManager _logger;
+    private static readonly HashSet<string> ElevatedDownloadRoles = new(StringComparer.OrdinalIgnoreCase)
+    {
+        UserRole.TaxExpert.ToString(),
+        UserRole.TaxExpertLead.ToString(),
+        UserRole.TaxPractitioner.ToString(),
+        UserRole.Admin.ToString(),
+        UserRole.Support.ToString(),
+        UserRole.Developer.ToString()
+    };
 
     public FileDownloadController(
         IMediaRepository mediaRepository,
@@ -66,6 +75,8 @@ public class FileDownloadController : ControllerBase
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: AppStatusCodes.Unauthorized);
 
+        var hasElevatedAccess = userContext.Roles.Any(r => ElevatedDownloadRoles.Contains(r));
+
         var media = await _mediaRepository.GetByIdAsync(id);
         if (media == null)
         {
@@ -77,7 +88,7 @@ public class FileDownloadController : ControllerBase
         }
 
         var bookkeeping = await _bookkeepingRepository.GetByIdAsync(media.BookkeepingId);
-        if (bookkeeping == null || bookkeeping.UserId != userId)
+        if (bookkeeping == null || (!hasElevatedAccess && bookkeeping.UserId != userId))
         {
             throw new DomainException(
                 userMessage: UserMessages.Forbidden,
@@ -100,8 +111,7 @@ public class FileDownloadController : ControllerBase
             new { MediaId = id, BookkeepingId = media.BookkeepingId, FileName = media.OriginalFileName },
             AuditSeverity.Information);
 
-        _logger.LogInfo("File downloaded: Media {MediaId} by User {UserId} from IP {IpAddress}",
-            id, userId, userContext.IpAddress);
+        _logger.LogInfo("File downloaded: Media {MediaId} by User {UserId} from IP {IpAddress}", id, userId, userContext.IpAddress);
 
         var fileName = media.OriginalFileName ?? $"file{Path.GetExtension(media.CloudPublicId)}";
         return File(decryptedStream, downloadResult.ContentType, fileName);
@@ -121,6 +131,8 @@ public class FileDownloadController : ControllerBase
             errorCode: ErrorCodes.ResourceNotFound,
             statusCode: AppStatusCodes.Unauthorized);
 
+        var hasElevatedAccess = userContext.Roles.Any(r => ElevatedDownloadRoles.Contains(r));
+
         var statement = await _bankStatementRepository.GetByIdAsync(id);
         if (statement == null)
         {
@@ -131,7 +143,7 @@ public class FileDownloadController : ControllerBase
                 statusCode: AppStatusCodes.NotFound);
         }
 
-        if (statement.UserId != userId)
+        if (!hasElevatedAccess && statement.UserId != userId)
         {
             throw new DomainException(
                 userMessage: UserMessages.Forbidden,

@@ -45,6 +45,19 @@ public class TaxReturnsController : ControllerBase
     }
 
     /// <summary>
+    /// Get FMT tax return detail for staff and practitioner roles by tax filing case ID.
+    /// </summary>
+    [HttpGet("fmt/{taxFilingCaseId}")]
+    [Authorize(Roles = "TaxExpertLead,TaxExpert,TaxPractitioner,Admin,Support,Developer")]
+    public async Task<ActionResult<BaseResponse<FMTTaxReturnDetailResponse>>> GetFMTTaxReturnDetail(Guid taxFilingCaseId)
+    {
+        var query = new GetFMTTaxReturnDetailQuery { TaxFilingCaseId = taxFilingCaseId };
+        var result = await _mediator.Send(query);
+
+        return Ok(new BaseResponse<FMTTaxReturnDetailResponse>(true, "Tax return details retrieved successfully", result));
+    }
+
+    /// <summary>
     /// Get tax filing cases for TEL and admin users
     /// </summary>
     /// <param name="query">Pagination parameters (default: page 1, 50 items per page)</param>

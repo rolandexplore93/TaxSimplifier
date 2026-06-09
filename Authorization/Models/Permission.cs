@@ -275,7 +275,6 @@ public static class RolePermissions
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Reject, AuthorizationResource.TaxReturns),
-                new(AuthorizationMethod.Activate, AuthorizationResource.TaxReturns),
 
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
