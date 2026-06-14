@@ -4,6 +4,7 @@ using Application.Interfaces;
 using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 using System.ComponentModel.DataAnnotations;
@@ -102,7 +103,8 @@ public class GetVatMonthDetailQueryHandler : IRequestHandler<GetVatMonthDetailQu
                 statusCode: StatusCodes.NotFound);
         }
 
-        if (taxFilingCase.UserId != userId)
+        var hasElevatedAccess = DomainUtil.HasAnyRole(userContext.Roles, DomainUtil.GetSet4Roles());
+        if (!hasElevatedAccess && taxFilingCase.UserId != userId)
         {
             throw new DomainException(
                 userMessage: UserMessages.Forbidden,

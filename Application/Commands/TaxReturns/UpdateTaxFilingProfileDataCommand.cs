@@ -145,7 +145,8 @@ public class UpdateTaxFilingProfileDataCommandHandler : IRequestHandler<UpdateTa
                 statusCode: StatusCodes.NotFound);
         }
 
-        if (taxFilingCase.UserId != userId)
+        var hasElevatedAccess = DomainUtil.HasAnyRole(userContext.Roles, DomainUtil.GetSet4Roles());
+        if (!hasElevatedAccess && taxFilingCase.UserId != userId)
         {
             throw new DomainException(
                 userMessage: UserMessages.Forbidden,

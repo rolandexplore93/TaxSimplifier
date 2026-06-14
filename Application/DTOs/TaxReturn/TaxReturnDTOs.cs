@@ -128,9 +128,11 @@ public class BookkeepingResult
 
 public class BookkeepingItemResult
 {
+    //public int SN { get; set; }
     public Guid Id { get; set; }
     public string? ItemName { get; set; }
     public decimal Amount { get; set; }
+    public decimal AmountInNaira { get; set; }
     public bool? IsDeductible { get; set; }
 }
 

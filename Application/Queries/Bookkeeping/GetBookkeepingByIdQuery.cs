@@ -7,6 +7,7 @@ using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Entities;
 using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 using System.Globalization;
@@ -140,11 +141,14 @@ public class GetBookkeepingByIdQueryHandler : IRequestHandler<GetBookkeepingById
             var bookkeepingItems = await _bookkeepingItemRepository.GetByBookkeepingIdAsync(entry.Id, cancellationToken);
             if (bookkeepingItems.Any())
             {
-                items = bookkeepingItems.Select(i => new BookkeepingItemResult
+                var rate = entry.ConversionRate ?? 1m;
+                items = bookkeepingItems.Select((i, index) => new BookkeepingItemResult
                 {
+                    //SN = index + 1,
                     Id = i.Id,
                     ItemName = i.ItemName,
                     Amount = i.Amount,
+                    AmountInNaira = i.Amount * rate,
                     IsDeductible = i.IsDeductible
                 }).ToList();
             }

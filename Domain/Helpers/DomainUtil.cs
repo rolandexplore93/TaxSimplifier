@@ -275,6 +275,14 @@ public static class DomainUtil
         return $"FMTNG{classPrefix}{taxYear}{sequentialNumber:D6}";
     }
 
+    public static decimal ResolveAmountInNaira(decimal? amountNaira, decimal amount, decimal? conversionRate)
+    {
+        if (amountNaira.HasValue)
+            return amountNaira.Value;
+
+        var rate = conversionRate ?? 1m;
+        return amount * rate;
+    }
 
     /// Maps a month number (1–12) to the corresponding VATRemittanceSingle PaymentForService enum value.
     /// </summary>
@@ -294,4 +302,40 @@ public static class DomainUtil
         12 => PaymentForService.VATRemittanceSingleDecember,
         _ => throw new ArgumentOutOfRangeException(nameof(month), $"Invalid month number: {month}")
     };
+
+    #region Role Sets and Role Checking
+    public const string Set1 = "Admin,Support,Developer,CRO,Sales";
+    public const string Set2 = "Admin,Support,Developer,CRO,Sales,TaxExpertLead,TaxExpert,TaxPractitioner";
+    public const string Set3 = "Admin,Support,Developer,Sales,TaxPayer,TaxExpertLead,TaxExpert,CRO,TaxPractitioner,TaxPractitionerClient";
+    public const string Set4 = "Admin,Support,Developer,TaxExpertLead,TaxExpert,TaxPractitioner";
+    public const string Set5 = "Admin,Support,Developer,TaxExpertLead,TaxExpert,TaxPractitioner,TaxPayer,TaxPractitionerClient";
+
+    private static readonly HashSet<string> Set1Roles = CreateRoleSet(Set1);
+    private static readonly HashSet<string> Set2Roles = CreateRoleSet(Set2);
+    private static readonly HashSet<string> Set3Roles = CreateRoleSet(Set3);
+    private static readonly HashSet<string> Set4Roles = CreateRoleSet(Set4);
+    private static readonly HashSet<string> Set5Roles = CreateRoleSet(Set5);
+
+    public static IReadOnlySet<string> GetSet1Roles() => Set1Roles;
+    public static IReadOnlySet<string> GetSet2Roles() => Set2Roles;
+    public static IReadOnlySet<string> GetSet3Roles() => Set3Roles;
+    public static IReadOnlySet<string> GetSet4Roles() => Set4Roles;
+    public static IReadOnlySet<string> GetSet5Roles() => Set5Roles;
+
+    public static bool HasAnyRole(IEnumerable<string>? userRoles, IReadOnlySet<string> allowedRoles)
+    {
+        if (userRoles == null)
+            return false;
+
+        return userRoles.Any(allowedRoles.Contains);
+    }
+
+    private static HashSet<string> CreateRoleSet(string csvRoles)
+    {
+        return csvRoles
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
+    #endregion
+
 }

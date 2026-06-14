@@ -54,7 +54,26 @@ public class EmailTemplateService : IEmailTemplateService
 
     public async Task<string> RenderTemplateAsync(string templateName, Dictionary<string, string> replacements)
     {
+        replacements ??= new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
+        if (!replacements.ContainsKey("DisclaimerMessage"))
+        {
+            replacements["DisclaimerMessage"] = GetDefaultDisclaimerMessage(templateName);
+        }
+
         var template = await LoadTemplateAsync(templateName);
+
+        if (template.Contains("{{CommonFooter}}", StringComparison.Ordinal))
+        {
+            var commonFooter = await LoadTemplateAsync("CommonFooter");
+            template = template.Replace("{{CommonFooter}}", commonFooter, StringComparison.Ordinal);
+        }
+
+        if (template.Contains("{{CommonDisclaimer}}", StringComparison.Ordinal))
+        {
+            var commonDisclaimer = await LoadTemplateAsync("CommonDisclaimer");
+            template = template.Replace("{{CommonDisclaimer}}", commonDisclaimer, StringComparison.Ordinal);
+        }
 
         foreach (var replacement in replacements)
         {
@@ -65,5 +84,15 @@ public class EmailTemplateService : IEmailTemplateService
         }
 
         return template;
+    }
+
+    private static string GetDefaultDisclaimerMessage(string templateName)
+    {
+        return templateName switch
+        {
+            "SendTPCInviteEmail" => "You're receiving this email because a Tax Practitioner has created an account for you on FileMyTax.<br>If this wasn't expected, please ignore this message.",
+            "PasswordReset" or "PasswordResetConfirmation" => "You're receiving this email because you have a profile on FileMyTax.<br>If this wasn't you, please ignore this message.",
+            _ => "You're receiving this email because you recently created an account on FileMyTax.<br>If this wasn't you, please ignore this message."
+        };
     }
 }

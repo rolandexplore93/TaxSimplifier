@@ -5,6 +5,7 @@ using Authorization.Attributes;
 using Authorization.Behaviors;
 using Authorization.Models;
 using Domain.Enums;
+using Domain.Helpers;
 using FluentValidation;
 using MediatR;
 
@@ -99,17 +100,20 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
                 var bookkeepingItems = await _bookkeepingItemRepository.GetByBookkeepingIdAsync(r.Id, cancellationToken);
                 if (bookkeepingItems.Any())
                 {
-                    items = bookkeepingItems.Select(i => new BookkeepingItemResult
+                    var rate = r.ConversionRate ?? 1m;
+                    items = bookkeepingItems.Select((i, index) => new BookkeepingItemResult
                     {
+                        //SN = index + 1,
                         Id = i.Id,
                         ItemName = i.ItemName,
                         Amount = i.Amount,
+                        AmountInNaira = i.Amount * rate,
                         IsDeductible = i.IsDeductible
                     }).ToList();
 
-                    totalDeductibleAmount += bookkeepingItems
+                    totalDeductibleAmount += items
                         .Where(i => i.IsDeductible == true)
-                        .Sum(i => i.Amount);
+                        .Sum(i => i.AmountInNaira);
                 }
             }
 
@@ -158,10 +162,11 @@ public class GetBookkeepingByTaxFilingCaseQueryHandler : IRequestHandler<GetBook
         {
             TotalInflowCount = inflowRecords.Count,
             TotalExpenseCount = expenseRecords.Count,
-            TotalInflowAmount = inflowRecords.Sum(x => x.TotalAmount),
-            TotalExpenseAmount = expenseRecords.Sum(x => x.TotalAmount),
+            TotalInflowAmount = inflowRecords.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate)),
+            TotalExpenseAmount = expenseRecords.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate)),
             TotalDeductibleAmount = totalDeductibleAmount,
-            NetAmount = inflowRecords.Sum(x => x.TotalAmount) - expenseRecords.Sum(x => x.TotalAmount)
+            NetAmount = inflowRecords.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate))
+                - expenseRecords.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate))
         };
 
         return new GetBookkeepingByTaxFilingCaseResult

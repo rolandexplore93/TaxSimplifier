@@ -136,7 +136,7 @@ public class GetFMTTaxReturnDetailQueryHandler : IRequestHandler<GetFMTTaxReturn
             {
                 expenseEntries.Add(mapped);
                 if (mapped.Items != null)
-                    totalDeductibleAmount += mapped.Items.Where(i => i.IsDeductible == true).Sum(i => i.Amount);
+                    totalDeductibleAmount += mapped.Items.Where(i => i.IsDeductible == true).Sum(i => i.AmountInNaira);
             }
         }
 
@@ -157,8 +157,8 @@ public class GetFMTTaxReturnDetailQueryHandler : IRequestHandler<GetFMTTaxReturn
         {
             TotalInflowCount = incomeEntries.Count,
             TotalExpenseCount = expenseEntries.Count,
-            TotalInflowAmount = incomeEntries.Sum(x => x.TotalAmount),
-            TotalExpenseAmount = expenseEntries.Sum(x => x.TotalAmount),
+            TotalInflowAmount = incomeEntries.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate)),
+            TotalExpenseAmount = expenseEntries.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate)),
             TotalDeductibleAmount = totalDeductibleAmount
         };
 
@@ -225,11 +225,14 @@ public class GetFMTTaxReturnDetailQueryHandler : IRequestHandler<GetFMTTaxReturn
             var bookkeepingItems = await _bookkeepingItemRepository.GetByBookkeepingIdAsync(entry.Id, cancellationToken);
             if (bookkeepingItems.Any())
             {
-                items = bookkeepingItems.Select(i => new FMTBookkeepingItemResult
+                var rate = entry.ConversionRate ?? 1m;
+                items = bookkeepingItems.Select((i, index) => new FMTBookkeepingItemResult
                 {
+                    //SN = index + 1,
                     Id = i.Id,
                     ItemName = i.ItemName,
                     Amount = i.Amount,
+                    AmountInNaira = i.Amount * rate,
                     IsDeductible = i.IsDeductible
                 }).ToList();
             }
@@ -274,4 +277,5 @@ public class GetFMTTaxReturnDetailQueryHandler : IRequestHandler<GetFMTTaxReturn
             ModifiedAt = entry.ModifiedAt
         };
     }
+
 }

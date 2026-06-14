@@ -154,7 +154,7 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
                 {
                     totalDeductibleAmount += bookkeepingResult.Items
                         .Where(i => i.IsDeductible == true)
-                        .Sum(i => i.Amount);
+                        .Sum(i => i.AmountInNaira);
                 }
             }
         }
@@ -181,10 +181,11 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
         {
             TotalInflowCount = incomeEntries.Count,
             TotalExpenseCount = expenseEntries.Count,
-            TotalInflowAmount = incomeEntries.Sum(x => x.TotalAmount),
-            TotalExpenseAmount = expenseEntries.Sum(x => x.TotalAmount),
+            TotalInflowAmount = incomeEntries.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate)),
+            TotalExpenseAmount = expenseEntries.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate)),
             TotalDeductibleAmount = totalDeductibleAmount,
-            NetAmount = incomeEntries.Sum(x => x.TotalAmount) - expenseEntries.Sum(x => x.TotalAmount)
+            NetAmount = incomeEntries.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate))
+                - expenseEntries.Sum(x => DomainUtil.ResolveAmountInNaira(x.TotalAmountNaira, x.TotalAmount, x.ConversionRate))
         };
 
         var featureLimits = await GetFeatureLimitsAsync(subscription.Id, request.TaxFilingCaseId, bankStatementResults.Count);
@@ -254,11 +255,14 @@ public class GetTaxReturnDetailQueryHandler : IRequestHandler<GetTaxReturnDetail
             var bookkeepingItems = await _bookkeepingItemRepository.GetByBookkeepingIdAsync(entry.Id, cancellationToken);
             if (bookkeepingItems.Any())
             {
-                items = bookkeepingItems.Select(i => new BookkeepingItemResult
+                var rate = entry.ConversionRate ?? 1m;
+                items = bookkeepingItems.Select((i, index) => new BookkeepingItemResult
                 {
+                    //SN = index + 1,
                     Id = i.Id,
                     ItemName = i.ItemName,
                     Amount = i.Amount,
+                    AmountInNaira = i.Amount * rate,
                     IsDeductible = i.IsDeductible
                 }).ToList();
             }

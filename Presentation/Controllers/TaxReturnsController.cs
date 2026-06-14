@@ -1,6 +1,7 @@
 using Application.Commands.TaxReturns;
 using Application.DTOs.TaxReturn;
 using Application.Queries.TaxReturns;
+using Domain.Helpers;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -110,6 +111,7 @@ public class TaxReturnsController : ControllerBase
     /// Business: CAC must exist before TIN.
     /// </remarks>
     [HttpPatch("{taxFilingCaseId}/profile-data")]
+    [Authorize(Roles = DomainUtil.Set5)]
     public async Task<ActionResult<BaseResponse<object>>> UpdateTaxFilingProfileData(Guid taxFilingCaseId, [FromBody] UpdateTaxFilingProfileDataCommand command)
     {
         command.TaxFilingCaseId = taxFilingCaseId;
@@ -137,6 +139,7 @@ public class TaxReturnsController : ControllerBase
     /// </summary>
     /// <remarks>
     [HttpGet("vat-summary/year")]
+    [Authorize(Roles = DomainUtil.Set5)]
     public async Task<ActionResult<BaseResponse<GetVatYearSummaryResult>>> GetVatYearSummary([FromQuery] GetVatYearSummaryQuery query, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(query, cancellationToken);
@@ -148,6 +151,7 @@ public class TaxReturnsController : ControllerBase
     /// </summary>
     /// <remarks>
     [HttpGet("vat-summary/month")]
+    [Authorize(Roles = DomainUtil.Set5)]
     public async Task<ActionResult<BaseResponse<GetVatMonthDetailResult>>> GetVatMonthDetail([FromQuery] GetVatMonthDetailQuery query, CancellationToken cancellationToken)
     {
         var result = await _mediator.Send(query, cancellationToken);
@@ -158,6 +162,7 @@ public class TaxReturnsController : ControllerBase
     /// Update VAT remittance status for a specific month of a tax filing case.
     /// </summary>
     [HttpPatch("{taxFilingCaseId}/vat-remittance")]
+    [Authorize(Roles = DomainUtil.Set5)]
     public async Task<ActionResult<BaseResponse<UpdateVATRemittanceStatusResult>>> UpdateVATRemittanceStatus(
         Guid taxFilingCaseId,
         [FromBody] UpdateVATRemittanceStatusCommand command,
