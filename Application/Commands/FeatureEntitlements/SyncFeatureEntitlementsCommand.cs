@@ -18,7 +18,7 @@ namespace Application.Commands.FeatureEntitlements;
 /// - Updates existing entitlements whose limits/enabled state differ from current config.
 /// - Preserves UsedCount on existing rows.
 /// </summary>
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements)]
+[Authorize(AuthorizationMethod.Execute, AuthorizationResource.Admin)]
 public class SyncFeatureEntitlementsCommand : IRequest<SyncFeatureEntitlementsResult>
 {
 }

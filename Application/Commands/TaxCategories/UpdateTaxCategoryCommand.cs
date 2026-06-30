@@ -14,7 +14,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.TaxCategories;
 
-[Authorize(AuthorizationMethod.Write, AuthorizationResource.TaxCategory)]
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.TaxCategory)]
 public class UpdateTaxCategoryCommand : IRequest<UpdateTaxCategoryResult>
 {
     [JsonIgnore]

@@ -12,7 +12,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Media;
 
-[Authorize(AuthorizationMethod.Delete, AuthorizationResource.Documents)]
+[Authorize(AuthorizationMethod.Delete, AuthorizationResource.TransactionProof)]
 public class DeleteMediaCommand : IRequest<Unit>
 {
     public Guid Id { get; set; }

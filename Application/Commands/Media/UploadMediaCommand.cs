@@ -13,7 +13,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Media;
 
-[Authorize(AuthorizationMethod.Write, AuthorizationResource.Documents)]
+[Authorize(AuthorizationMethod.Write, AuthorizationResource.TransactionProof)]
 public class UploadMediaCommand : IRequest<UploadMediaResult>
 {
     public Guid BookkeepingId { get; set; }

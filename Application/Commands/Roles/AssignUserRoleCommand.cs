@@ -14,7 +14,7 @@ namespace Application.Commands.Roles;
 /// <summary>
 /// Command to assign a role to a user (Admin operation)
 /// </summary>
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.Users)]
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.Roles)]
 public class AssignUserRoleCommand : IRequest<Unit>
 {
     [Required]

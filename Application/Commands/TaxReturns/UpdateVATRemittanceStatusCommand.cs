@@ -13,7 +13,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.TaxReturns;
 
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.VATRecords)]
+[Authorize(AuthorizationMethod.Approve, AuthorizationResource.VATRecords)]
 public class UpdateVATRemittanceStatusCommand : IRequest<UpdateVATRemittanceStatusResult>
 {
     [JsonIgnore]

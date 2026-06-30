@@ -18,8 +18,8 @@ public enum AuthorizationResource
     VATRecords = 51,
     TPC = 52,
 
-    // Documents & Files
-    Documents = 80,
+    // Files
+    TransactionProof = 80,
     BankStatements = 81,
 
     // Entitlements

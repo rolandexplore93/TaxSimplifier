@@ -16,7 +16,7 @@ using System.Globalization;
 
 namespace Application.Commands.Payments;
 
-[Authorize(AuthorizationMethod.Write, AuthorizationResource.TPC)]
+[Authorize(AuthorizationMethod.Activate, AuthorizationResource.TPC)]
 public class InitializeTaxProfileActivationPaymentCommand : IRequest<InitializePaymentResult>
 {
     public List<Guid> TaxFilingCaseIds { get; set; } = [];

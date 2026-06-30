@@ -13,7 +13,7 @@ namespace Application.Commands.Admin;
 /// System-wide backfill: ensures every TaxFilingCase has 12 VATRemittance rows (Jan–Dec)
 /// for its TaxYear. Idempotent — skips months that already exist.
 /// </summary>
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements)]
+[Authorize(AuthorizationMethod.Execute, AuthorizationResource.Admin)]
 public class BackfillVATRemittanceCommand : IRequest<BackfillVATRemittanceResult>
 {
 }

@@ -11,7 +11,7 @@ using MediatR;
 
 namespace Application.Commands.FeatureEntitlements;
 
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.FeatureEntitlements)]
+[Authorize(AuthorizationMethod.Execute, AuthorizationResource.Admin)]
 public class BackfillEntitlementTaxFilingCaseCommand : IRequest<BackfillEntitlementTaxFilingCaseResult>
 {
 }

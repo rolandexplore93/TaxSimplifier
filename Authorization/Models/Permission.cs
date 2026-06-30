@@ -113,7 +113,31 @@ public static class RolePermissions
 
                 // VAT
                 new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
-                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Approve, AuthorizationResource.VATRecords),
+
+                // TPC (Admin oversight of TPN-owned clients)
+                new(AuthorizationMethod.Read, AuthorizationResource.TPC),
+                new(AuthorizationMethod.Write, AuthorizationResource.TPC),
+                new(AuthorizationMethod.Update, AuthorizationResource.TPC),
+                new(AuthorizationMethod.Activate, AuthorizationResource.TPC),
+
+                // Transaction Proof (uploaded receipts/proof for bookkeeping)
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Write, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TransactionProof),
+
+                // Service Intents (admin visibility into pending intents)
+                new(AuthorizationMethod.Read, AuthorizationResource.ServiceIntents),
+                new(AuthorizationMethod.Update, AuthorizationResource.ServiceIntents),
+
+                // Referrals (admin reward-tier maintenance and dashboards)
+                new(AuthorizationMethod.Read, AuthorizationResource.Referrals),
+                new(AuthorizationMethod.Write, AuthorizationResource.Referrals),
+                new(AuthorizationMethod.Update, AuthorizationResource.Referrals),
+
+                // System-wide admin operations (backfills, syncs, manual fulfilment, purges)
+                new(AuthorizationMethod.Execute, AuthorizationResource.Admin)
             }
         },
 
@@ -128,7 +152,10 @@ public static class RolePermissions
 
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
                 new(AuthorizationMethod.Read, AuthorizationResource.Waitlists),
+                new(AuthorizationMethod.Read, AuthorizationResource.ServiceIntents),
+                new(AuthorizationMethod.Read, AuthorizationResource.Referrals),
 
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
@@ -187,21 +214,30 @@ public static class RolePermissions
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Delete, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Activate, AuthorizationResource.TaxReturns),
 
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Delete, AuthorizationResource.BankStatements),
 
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Write, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TransactionProof),
+
                 new(AuthorizationMethod.Read, AuthorizationResource.Payments),
                 new(AuthorizationMethod.Write, AuthorizationResource.Payments),
+
+                new(AuthorizationMethod.Read, AuthorizationResource.ServiceIntents),
+                new(AuthorizationMethod.Update, AuthorizationResource.ServiceIntents),
+
+                new(AuthorizationMethod.Read, AuthorizationResource.Referrals),
+                new(AuthorizationMethod.Write, AuthorizationResource.Referrals),
 
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
                 new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
                 new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
-
-
             }
         },
 
@@ -214,8 +250,16 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Write, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
+                new(AuthorizationMethod.Activate, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Write, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Read, AuthorizationResource.ServiceIntents),
+                new(AuthorizationMethod.Update, AuthorizationResource.ServiceIntents),
+                new(AuthorizationMethod.Read, AuthorizationResource.Referrals),
+                new(AuthorizationMethod.Write, AuthorizationResource.Referrals),
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
                 // VAT
                 new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
@@ -237,11 +281,15 @@ public static class RolePermissions
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
 
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Write, AuthorizationResource.TransactionProof),
+
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
                 // VAT
                 new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
-                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords)
+                new(AuthorizationMethod.Update, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Approve, AuthorizationResource.VATRecords)
             }
         },
 
@@ -255,6 +303,9 @@ public static class RolePermissions
                 new(AuthorizationMethod.Update, AuthorizationResource.TaxReturns),
                 new(AuthorizationMethod.Read, AuthorizationResource.BankStatements),
                 new(AuthorizationMethod.Write, AuthorizationResource.BankStatements),
+
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Write, AuthorizationResource.TransactionProof),
 
                 new(AuthorizationMethod.Write, AuthorizationResource.Feedback),
 
@@ -284,12 +335,22 @@ public static class RolePermissions
                 // VAT
                 new(AuthorizationMethod.Read, AuthorizationResource.VATRecords),
                 new(AuthorizationMethod.Update, AuthorizationResource.VATRecords),
+                new(AuthorizationMethod.Approve, AuthorizationResource.VATRecords),
 
                 // TPC Management
                 new(AuthorizationMethod.Read, AuthorizationResource.TPC),
                 new(AuthorizationMethod.Write, AuthorizationResource.TPC),
+                new(AuthorizationMethod.Update, AuthorizationResource.TPC),
+                new(AuthorizationMethod.Activate, AuthorizationResource.TPC),
 
+                // Transaction proofs uploaded on behalf of TPC clients
+                new(AuthorizationMethod.Read, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Write, AuthorizationResource.TransactionProof),
+                new(AuthorizationMethod.Delete, AuthorizationResource.TransactionProof),
 
+                // Payments (TPN funds activation for selected client tax profiles)
+                new(AuthorizationMethod.Read, AuthorizationResource.Payments),
+                new(AuthorizationMethod.Write, AuthorizationResource.Payments)
             }
         }
     };

@@ -12,7 +12,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.TaxReturns;
 
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.TaxReturns)]
+[Authorize(AuthorizationMethod.Approve, AuthorizationResource.TaxReturns)]
 public class AssignTaxExpertCommand : IRequest<AssignTaxExpertResult>
 {
     [Required(ErrorMessage = "Tax filing case ID is required")]

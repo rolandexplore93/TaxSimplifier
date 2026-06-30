@@ -13,7 +13,7 @@ using System.Text.Json.Serialization;
 
 namespace Application.Commands.Payments;
 
-[Authorize(AuthorizationMethod.Write, AuthorizationResource.Payments)]
+[Authorize(AuthorizationMethod.Write, AuthorizationResource.Admin)]
 public class ManualFulfillPaymentCommand : IRequest<ManualFulfillPaymentResult>
 {
     [Required]

@@ -9,7 +9,7 @@ using MediatR;
 
 namespace Application.Queries.Media;
 
-[Authorize(AuthorizationMethod.Read, AuthorizationResource.Documents)]
+[Authorize(AuthorizationMethod.Read, AuthorizationResource.TransactionProof)]
 public class GetMediaByBookkeepingIdQuery : IRequest<GetMediaByBookkeepingIdResult>
 {
     public Guid BookkeepingId { get; set; }

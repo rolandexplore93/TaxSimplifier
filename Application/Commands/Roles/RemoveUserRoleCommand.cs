@@ -14,7 +14,7 @@ namespace Application.Commands.Roles;
 /// <summary>
 /// Command to remove a role from a user (Admin operation)
 /// </summary>
-[Authorize(AuthorizationMethod.Update, AuthorizationResource.Users)]
+[Authorize(AuthorizationMethod.Update, AuthorizationResource.Roles)]
 public class RemoveUserRoleCommand : IRequest<Unit>
 {
     [Required]
