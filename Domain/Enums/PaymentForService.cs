@@ -9,6 +9,7 @@ public enum PaymentForService
     TaxReturnsInstallment3 = 105,
     TaxReturnsInstallment4 = 106,
     TaxReturnsComplete = 107,
+    TaxProfileActivation = 108, // Tax profile activation paid by a TPN
     TINRegistration = 201,
     CACRegistration = 301,
     NINRegistration = 401,

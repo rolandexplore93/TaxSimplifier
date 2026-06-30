@@ -140,6 +140,23 @@ public class TaxFilingCaseRepository : RepositoryCrud<TaxFilingCase, Guid>, ITax
             .ToListAsync();
     }
 
+    /// <summary>
+    /// Overrides the base bulk-id lookup to load <see cref="TaxFilingCase.Subscription"/>,
+    /// which downstream activation/eligibility checks rely on.
+    /// </summary>
+    public override async Task<IEnumerable<TaxFilingCase>> GetByIdsAsync(IEnumerable<Guid> ids, CancellationToken cancellationToken = default)
+    {
+        var idList = ids?.Distinct().ToList() ?? new List<Guid>();
+        if (idList.Count == 0)
+            return Array.Empty<TaxFilingCase>();
+
+        return await _dbSet
+            .AsNoTracking()
+            .Include(x => x.Subscription)
+            .Where(x => idList.Contains(x.Id))
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IEnumerable<TaxFilingCase>> GetAllCasesAsync()
     {
         return await _dbSet

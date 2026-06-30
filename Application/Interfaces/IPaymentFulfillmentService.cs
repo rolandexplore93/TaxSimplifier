@@ -48,4 +48,19 @@ public interface IPaymentFulfillmentService
         string? businessName,
         int? installmentNumber,
         decimal serviceValue);
+
+    /// <summary>
+    /// Fulfill a Tax Practitioner (TPN) tax-profile activation payment.
+    /// For each tax filing case, marks its subscription <see cref="Domain.Enums.SubscriptionStatus.Active"/>
+    /// and settles its billing (PayOnce, fully paid).
+    /// </summary>
+    /// <param name="paymentSessionId">The payment session ID</param>
+    /// <param name="userId">The TPN user ID who made the payment</param>
+    /// <param name="taxFilingCaseIds">The tax filing case (tax profile) IDs being activated</param>
+    /// <param name="pricePerProfile">The flat price charged per activated tax profile (before VAT/discount)</param>
+    Task FulfillTaxProfileActivationPaymentAsync(
+        Guid paymentSessionId,
+        Guid userId,
+        List<Guid> taxFilingCaseIds,
+        decimal pricePerProfile);
 }

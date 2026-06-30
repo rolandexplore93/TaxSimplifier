@@ -5,6 +5,7 @@ using Domain.Entities;
 using Domain.Enums;
 using FluentValidation;
 using MediatR;
+using System.Globalization;
 using System.Text.Json;
 
 namespace Application.Commands.Payments;
@@ -195,6 +196,11 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
                     paymentSession.UserId,
                     businessName,
                     paymentSession.ExpectedAmount);
+            }
+            else if (paymentSession.PaymentForService == PaymentForService.TaxProfileActivation)
+            {
+                // TPN activating tax profile for their TPC
+                await FulfillTaxProfileActivationFromMetadataAsync(paymentSession, webhookData.Data.Metadata);
             }
             else if (paymentSession.ServiceType == ServiceType.TaxReturns)
             {
@@ -413,6 +419,48 @@ public class ProcessPaymentWebhookCommandHandler : IRequestHandler<ProcessPaymen
         }
 
         _logger.LogInfo("User {UserId}: VAT remittance fulfilled for PaymentReference: {PaymentReference}. Updated {Count} month(s) to {Status}.", paymentSession.UserId, paymentSession.PaymentReference, updatedCount, newStatus);
+    }
+
+    private async Task FulfillTaxProfileActivationFromMetadataAsync(PaymentSession paymentSession, Dictionary<string, string>? metadata)
+    {
+        if (metadata == null)
+        {
+            _logger.LogWarning("TPN {UserId}: No metadata for tax profile activation fulfillment. PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        if (!metadata.TryGetValue("tax_filing_case_ids", out var caseIdsCsv) || string.IsNullOrWhiteSpace(caseIdsCsv))
+        {
+            _logger.LogWarning("TPN {UserId}: Missing tax_filing_case_ids in metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        var taxFilingCaseIds = caseIdsCsv.Split(',', StringSplitOptions.RemoveEmptyEntries)
+            .Select(id => Guid.TryParse(id.Trim(), out var parsed) ? (Guid?)parsed : null)
+            .Where(id => id.HasValue)
+            .Select(id => id!.Value)
+            .Distinct()
+            .ToList();
+
+        if (taxFilingCaseIds.Count == 0)
+        {
+            _logger.LogWarning("TPN {UserId}: No valid tax filing case ids parsed from metadata for PaymentReference: {PaymentReference}", paymentSession.UserId, paymentSession.PaymentReference);
+            return;
+        }
+
+        decimal pricePerProfile = 0m;
+        if (metadata.TryGetValue("price_per_profile", out var pricePerProfileStr))
+        {
+            decimal.TryParse(pricePerProfileStr, NumberStyles.Number, CultureInfo.InvariantCulture, out pricePerProfile);
+        }
+
+        await _fulfillmentService.FulfillTaxProfileActivationPaymentAsync(
+            paymentSession.Id,
+            paymentSession.UserId,
+            taxFilingCaseIds,
+            pricePerProfile);
+
+        _logger.LogInfo("TPN {UserId}: Tax profile activation fulfilled for PaymentReference: {PaymentReference}, Profiles: {Count}", paymentSession.UserId, paymentSession.PaymentReference, taxFilingCaseIds.Count);
     }
 
     private class PaystackWebhookPayload

@@ -90,9 +90,6 @@ public class InitializeTaxPlanPaymentCommandValidator : AbstractValidator<Initia
 
 public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<InitializeTaxPlanPaymentCommand, InitializePaymentResult>
 {
-    private const decimal MinimumAmountNGN = 50m;
-    private const string Currency = "NGN";
-
     private readonly ISubscriptionRepository _subscriptionRepository;
     private readonly ISubscriptionBillingRepository _subscriptionBillingRepository;
     private readonly IPaymentSessionRepository _paymentSessionRepository;
@@ -347,10 +344,10 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             couponResult.DiscountAmount,
             _paymentSettings.VATRate);
 
-        if (breakdown.FinalAmount < MinimumAmountNGN)
+        if (breakdown.FinalAmount < _paymentSettings.MinimumAmount)
         {
             throw new DomainException(
-                $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
+                $"Minimum payment amount is {_paymentSettings.MinimumAmount:N2} {_paymentSettings.Currency}",
                 "Payment below minimum",
                 ErrorCodes.PaymentAmountBelowMinimum,
                 StatusCodes.BadRequest);
@@ -374,7 +371,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             ServiceIntentId = null,
             SubscriptionId = subscriptionId,
             PaymentDate = DateTime.UtcNow,
-            ProviderChannel = ProviderChannel.Paystack,
+            ProviderChannel = _paymentSettings.GetDefaultProviderChannel(),
             PlanType = request.PlanType!.Value,
             InstallmentNumber = installmentNumber,
             ExpectedAmount = breakdown.ExpectedAmount,
@@ -385,7 +382,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
             FinalAmount = breakdown.FinalAmount,
             CouponCode = couponResult.NormalizedCouponCode,
             PaymentStatus = PaymentStatus.Initialized,
-            Currency = Currency,
+            Currency = _paymentSettings.Currency,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -395,7 +392,7 @@ public class InitializeTaxPlanPaymentCommandHandler : IRequestHandler<Initialize
         var initializationResponse = await provider.InitializePaymentAsync(
             email,
             breakdown.FinalAmount,
-            Currency,
+            _paymentSettings.Currency,
             paymentReference,
             callbackUrl,
             new Dictionary<string, string>

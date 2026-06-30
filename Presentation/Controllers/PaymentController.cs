@@ -1,4 +1,5 @@
 using Application.Commands.Payments;
+using Application.DTOs.Payment;
 using Application.Queries.Payments;
 using Application.Settings;
 using Domain.Enums;
@@ -17,13 +18,16 @@ public class PaymentController : ControllerBase
 {
     private readonly IMediator _mediator;
     private readonly AppSettings _appSettings;
+    private readonly PaymentSettings _paymentSettings;
 
     public PaymentController(
         IMediator mediator,
-        IOptions<AppSettings> appSettings)
+        IOptions<AppSettings> appSettings,
+        IOptions<PaymentSettings> paymentSettings)
     {
         _mediator = mediator;
         _appSettings = appSettings.Value;
+        _paymentSettings = paymentSettings.Value;
     }
 
     /// <summary>
@@ -44,6 +48,16 @@ public class PaymentController : ControllerBase
     {
         var result = await _mediator.Send(query, cancellationToken);
         return Ok(new BaseResponse<VATRemittanceCheckoutSummaryResult>(true, "VAT remittance checkout summary retrieved successfully", result));
+    }
+
+    /// <summary>
+    /// Get checkout summary for tpc to activate tax profiles.
+    /// </summary>
+    [HttpPost("tax-profile-activation-checkout-summary")]
+    public async Task<ActionResult<BaseResponse<CheckoutSummaryResult>>> GetTaxProfileActivationCheckoutSummary([FromBody] GetTaxProfileActivationCheckoutSummaryQuery query, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(query, cancellationToken);
+        return Ok(new BaseResponse<CheckoutSummaryResult>(true, "Tax profile activation checkout summary retrieved successfully", result));
     }
 
     /// <summary>
@@ -85,6 +99,16 @@ public class PaymentController : ControllerBase
     }
 
     /// <summary>
+    /// Initialize payment for tpn to activate tax profiles.
+    /// </summary>
+    [HttpPost("initialize-tax-profile-activation")]
+    public async Task<ActionResult<BaseResponse<InitializePaymentResult>>> InitializeTaxProfileActivationPayment([FromBody] InitializeTaxProfileActivationPaymentCommand command, CancellationToken cancellationToken)
+    {
+        var result = await _mediator.Send(command, cancellationToken);
+        return Ok(new BaseResponse<InitializePaymentResult>(true, "Tax profile activation payment initialized successfully. Redirect user to authorization URL", result));
+    }
+
+    /// <summary>
     /// Get payment session details by ID
     /// </summary>
     //[HttpGet("{paymentSessionId}")]
@@ -119,7 +143,7 @@ public class PaymentController : ControllerBase
 
         try
         {
-            var provider = paymentProviderFactory.GetProvider(Domain.Enums.ProviderChannel.Paystack);
+            var provider = paymentProviderFactory.GetProvider(_paymentSettings.GetDefaultProviderChannel());
             var verification = await provider.VerifyPaymentAsync(reference);
 
             if (verification.Success && verification.Status == "success")

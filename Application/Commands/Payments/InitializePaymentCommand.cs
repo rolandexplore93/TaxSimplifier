@@ -60,9 +60,6 @@ public class InitializePaymentCommandValidator : AbstractValidator<InitializePay
 
 public class InitializePaymentCommandHandler : IRequestHandler<InitializePaymentCommand, InitializePaymentResult>
 {
-    private const decimal MinimumAmountNGN = 50m;
-    private const string Currency = "NGN";
-
     private readonly IServiceIntentRepository _serviceIntentRepository;
     private readonly IPaymentSessionRepository _paymentSessionRepository;
     private readonly IFMTClassRepository _fmtClassRepository;
@@ -224,11 +221,11 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             couponResult.DiscountAmount,
             _paymentSettings.VATRate);
 
-        if (breakdown.FinalAmount < MinimumAmountNGN)
+        if (breakdown.FinalAmount < _paymentSettings.MinimumAmount)
         {
             throw new DomainException(
-                userMessage: $"Minimum payment amount is {MinimumAmountNGN:N2} NGN",
-                logMessage: $"Payment amount {breakdown.FinalAmount} is below minimum {MinimumAmountNGN}",
+                userMessage: $"Minimum payment amount is {_paymentSettings.MinimumAmount:N2} {_paymentSettings.Currency}",
+                logMessage: $"Payment amount {breakdown.FinalAmount} is below minimum {_paymentSettings.MinimumAmount}",
                 errorCode: ErrorCodes.PaymentAmountBelowMinimum,
                 statusCode: StatusCodes.BadRequest);
         }
@@ -251,7 +248,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             ServiceType = serviceIntent.ServiceType,
             ServiceIntentId = serviceIntent.Id,
             PaymentDate = DateTime.UtcNow,
-            ProviderChannel = ProviderChannel.Paystack,
+            ProviderChannel = _paymentSettings.GetDefaultProviderChannel(),
             PlanType = serviceIntent.PlanType,
             InstallmentNumber = installmentNumber,
             ExpectedAmount = breakdown.ExpectedAmount,
@@ -262,7 +259,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             FinalAmount = breakdown.FinalAmount,
             CouponCode = couponResult.NormalizedCouponCode,
             PaymentStatus = PaymentStatus.Initialized,
-            Currency = Currency,
+            Currency = _paymentSettings.Currency,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -281,7 +278,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
         var initializationResponse = await provider.InitializePaymentAsync(
             userContext.Email ?? string.Empty,
             breakdown.FinalAmount,
-            Currency,
+            _paymentSettings.Currency,
             paymentReference,
             callbackUrl,
             metadata);
@@ -302,7 +299,7 @@ public class InitializePaymentCommandHandler : IRequestHandler<InitializePayment
             userContext.IpAddress,
             null,
             null,
-            $"Payment initiated: {paymentReference}, Amount: {breakdown.FinalAmount} {Currency}",
+            $"Payment initiated: {paymentReference}, Amount: {breakdown.FinalAmount} {_paymentSettings.Currency}",
             AuditSeverity.Information);
 
         _logger.LogInfo("Payment initialized successfully: {PaymentReference}", paymentReference);

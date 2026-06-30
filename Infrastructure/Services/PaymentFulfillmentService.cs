@@ -449,6 +449,79 @@ public class PaymentFulfillmentService : IPaymentFulfillmentService
         return subscription.Id;
     }
 
+    public async Task FulfillTaxProfileActivationPaymentAsync(
+        Guid paymentSessionId,
+        Guid userId,
+        List<Guid> taxFilingCaseIds,
+        decimal pricePerProfile)
+    {
+        if (taxFilingCaseIds == null || taxFilingCaseIds.Count == 0)
+        {
+            _logger.LogWarning("FulfillTaxProfileActivation: No tax filing case ids provided for PaymentSession {PaymentSessionId}", paymentSessionId);
+            return;
+        }
+
+        var activatedCount = 0;
+
+        foreach (var taxFilingCaseId in taxFilingCaseIds.Distinct())
+        {
+            var taxFilingCase = await _taxFilingCaseRepository.GetByIdAsync(taxFilingCaseId);
+            if (taxFilingCase == null)
+            {
+                _logger.LogWarning("FulfillTaxProfileActivation: TaxFilingCase {TaxFilingCaseId} not found. Skipping.", taxFilingCaseId);
+                continue;
+            }
+
+            var subscription = await _subscriptionRepository.GetByIdAsync(taxFilingCase.SubscriptionId);
+            if (subscription == null)
+            {
+                _logger.LogWarning("FulfillTaxProfileActivation: Subscription {SubscriptionId} not found for TaxFilingCase {TaxFilingCaseId}. Skipping.", taxFilingCase.SubscriptionId, taxFilingCaseId);
+                continue;
+            }
+
+            // Activate the subscription (idempotent — safe to re-run on webhook retries)
+            subscription.SubscriptionStatus = SubscriptionStatus.Active;
+            subscription.UpdatedAt = DateTime.UtcNow;
+            await _subscriptionRepository.UpdateAsync(subscription);
+
+            var billing = await _subscriptionBillingRepository.GetBySubscriptionIdAsync(subscription.Id);
+            if (billing == null)
+            {
+                billing = new SubscriptionBilling
+                {
+                    Id = UUID.CreateVersion7(),
+                    SubscriptionId = subscription.Id,
+                    BillingPlan = BillingPlan.PayOnce,
+                    Price = pricePerProfile,
+                    AmountPaid = pricePerProfile,
+                    BalanceRemaining = 0,
+                    NextPaymentDueAt = null,
+                    LastPaymentAt = DateTime.UtcNow,
+                    BillingStatus = BillingStatus.Settled,
+                    CreatedAt = DateTime.UtcNow
+                };
+                await _subscriptionBillingRepository.CreateAsync(billing);
+            }
+            else
+            {
+                billing.BillingPlan = BillingPlan.PayOnce;
+                billing.Price = pricePerProfile;
+                billing.AmountPaid = pricePerProfile;
+                billing.BalanceRemaining = 0;
+                billing.NextPaymentDueAt = null;
+                billing.LastPaymentAt = DateTime.UtcNow;
+                billing.BillingStatus = BillingStatus.Settled;
+                billing.UpdatedAt = DateTime.UtcNow;
+                await _subscriptionBillingRepository.UpdateAsync(billing);
+            }
+
+            activatedCount++;
+            _logger.LogInfo("FulfillTaxProfileActivation: Activated Subscription {SubscriptionId} (TaxFilingCase {TaxFilingCaseId}) for TPN {UserId}", subscription.Id, taxFilingCaseId, userId);
+        }
+
+        _logger.LogInfo("FulfillTaxProfileActivation: Activated {Count} tax profile(s) for PaymentSession {PaymentSessionId}, TPN {UserId}", activatedCount, paymentSessionId, userId);
+    }
+
     private async Task<string> GenerateTaxFilingReferenceAsync(int taxYear, string className)
     {
         var sequentialNumber = await _taxFilingCaseRepository.GetNextSequentialNumberForTaxYearAsync(taxYear);

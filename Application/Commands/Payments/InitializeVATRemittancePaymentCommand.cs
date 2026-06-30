@@ -68,9 +68,6 @@ public class InitializeVATRemittancePaymentCommandValidator : AbstractValidator<
 
 public class InitializeVATRemittancePaymentCommandHandler : IRequestHandler<InitializeVATRemittancePaymentCommand, InitializePaymentResult>
 {
-    private const decimal MinimumAmountNGN = 50m;
-    private const string Currency = "NGN";
-
     private readonly IVATRemittanceRepository _vatRemittanceRepository;
     private readonly ITaxFilingCaseRepository _taxFilingCaseRepository;
     private readonly IPaymentSessionRepository _paymentSessionRepository;
@@ -175,8 +172,8 @@ public class InitializeVATRemittancePaymentCommandHandler : IRequestHandler<Init
 
         var breakdown = _paymentCalculationService.CalculatePaymentBreakdown(subtotal, couponResult.DiscountAmount, _paymentSettings.VATRate);
 
-        if (breakdown.FinalAmount < MinimumAmountNGN)
-            throw new DomainException($"Minimum payment amount is {MinimumAmountNGN:N2} NGN", "Payment below minimum", ErrorCodes.PaymentAmountBelowMinimum, StatusCodes.BadRequest);
+        if (breakdown.FinalAmount < _paymentSettings.MinimumAmount)
+            throw new DomainException($"Minimum payment amount is {_paymentSettings.MinimumAmount:N2} {_paymentSettings.Currency}", "Payment below minimum", ErrorCodes.PaymentAmountBelowMinimum, StatusCodes.BadRequest);
 
         var paymentReference = _paymentCalculationService.GeneratePaymentReference();
         var callbackUrl = $"{_paymentSettings.CallbackUrl}?reference={paymentReference}";
@@ -193,7 +190,7 @@ public class InitializeVATRemittancePaymentCommandHandler : IRequestHandler<Init
             ServiceIntentId = null,
             SubscriptionId = null,
             PaymentDate = DateTime.UtcNow,
-            ProviderChannel = ProviderChannel.Paystack,
+            ProviderChannel = _paymentSettings.GetDefaultProviderChannel(),
             PlanType = PlanType.PayOnce,
             InstallmentNumber = null,
             ExpectedAmount = breakdown.ExpectedAmount,
@@ -204,7 +201,7 @@ public class InitializeVATRemittancePaymentCommandHandler : IRequestHandler<Init
             FinalAmount = breakdown.FinalAmount,
             CouponCode = couponResult.NormalizedCouponCode,
             PaymentStatus = PaymentStatus.Initialized,
-            Currency = Currency,
+            Currency = _paymentSettings.Currency,
             CreatedAt = DateTime.UtcNow
         };
 
@@ -214,7 +211,7 @@ public class InitializeVATRemittancePaymentCommandHandler : IRequestHandler<Init
         var initializationResponse = await provider.InitializePaymentAsync(
             email,
             breakdown.FinalAmount,
-            Currency,
+            _paymentSettings.Currency,
             paymentReference,
             callbackUrl,
             new Dictionary<string, string>
@@ -243,7 +240,7 @@ public class InitializeVATRemittancePaymentCommandHandler : IRequestHandler<Init
             userContext.IpAddress,
             null,
             null,
-            $"VAT remittance payment initiated: {paymentReference}, Months: {monthsCsv}, Amount: {breakdown.FinalAmount} {Currency}",
+            $"VAT remittance payment initiated: {paymentReference}, Months: {monthsCsv}, Amount: {breakdown.FinalAmount} {_paymentSettings.Currency}",
             AuditSeverity.Information);
 
         _logger.LogInfo("User {UserId}: VAT remittance payment initialized: {PaymentReference}, Months: {Months}", userId, paymentReference, monthsCsv);
